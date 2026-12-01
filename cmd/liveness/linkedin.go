@@ -5,6 +5,7 @@ import (
 	"log"
 	"math/rand/v2"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -17,6 +18,9 @@ import (
 // LinkedIn's bounded discovery cannot re-reach every old posting. Check a
 // rotating, paced sample after 48h unseen; only explicit removal earns a strike.
 func applyLinkedInVerdicts(ctx context.Context, client *http.Client, q *db.Queries, rows []candidate, s *stats) {
+	// Activity posts have no guest job-detail endpoint and must not consume the
+	// sample or stop verification of native jobs with an uncertain verdict.
+	rows = slices.DeleteFunc(rows, func(c candidate) bool { return strings.HasPrefix(strings.TrimPrefix(c.externalID, ":"), "post-") })
 	rand.Shuffle(len(rows), func(i, j int) { rows[i], rows[j] = rows[j], rows[i] })
 	if len(rows) > 100 {
 		rows = rows[:100]

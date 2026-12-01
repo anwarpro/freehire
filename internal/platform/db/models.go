@@ -1076,6 +1076,26 @@ type LearnedAtsDomain struct {
 	OtherHits     int64              `json:"other_hits"`
 }
 
+type LinkedinFeedPost struct {
+	URL         string             `json:"url"`
+	ContentHash string             `json:"content_hash"`
+	Jobs        []byte             `json:"jobs"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+type LinkedinFeedSource struct {
+	ID            int64              `json:"id"`
+	Name          string             `json:"name"`
+	URL           string             `json:"url"`
+	Enabled       bool               `json:"enabled"`
+	Version       int64              `json:"version"`
+	LastAttemptAt pgtype.Timestamptz `json:"last_attempt_at"`
+	LastSuccessAt pgtype.Timestamptz `json:"last_success_at"`
+	LastError     string             `json:"last_error"`
+	LastJobs      int64              `json:"last_jobs"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+}
+
 type Mailbox struct {
 	ID        int64              `json:"id"`
 	UserID    int64              `json:"user_id"`
