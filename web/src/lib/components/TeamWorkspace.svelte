@@ -6,6 +6,7 @@
   import type { TeamAccess, TeamReview, TeamQueue, TeamQueueFilter } from '#lib/teamReview.js';
   import type { Job } from '#lib/types.js';
   import { Button } from '#lib/ui/index.js';
+  import FacebookSources from './FacebookSources.svelte';
   import LinkedInSources from './LinkedInSources.svelte';
   import TeamMembersView from './TeamMembersView.svelte';
   import TeamJobDiscussion from './TeamJobDiscussion.svelte';
@@ -13,7 +14,7 @@
   import CurriculumWorkspace from './CurriculumWorkspace.svelte';
   import TeamReviewButton from './TeamReviewButton.svelte';
   let access = $state.raw<TeamAccess | null>(null);
-  let view = $state<'assignments' | 'members' | 'curriculum' | 'students' | 'bot' | 'linkedin'>('assignments');
+  let view = $state<'assignments' | 'members' | 'curriculum' | 'students' | 'bot' | 'linkedin' | 'facebook'>('assignments');
   let scope = $state<'all' | 'mine' | 'unassigned'>('mine');
   let status = $state('');
   let overdue = $state(false);
@@ -78,11 +79,12 @@
         <Button variant={view === 'curriculum' ? 'primary' : 'outline'} onclick={() => (view = 'curriculum')}>Curriculum jobs</Button>
         <Button variant={view === 'students' ? 'primary' : 'outline'} onclick={() => (view = 'students')}>Student follow-ups</Button>
         <Button variant={view === 'bot' ? 'primary' : 'outline'} onclick={() => (view = 'bot')}>Discuss jobs</Button>
-        {#if access.role === 'admin'}<Button variant={view === 'linkedin' ? 'primary' : 'outline'} onclick={() => (view = 'linkedin')}>LinkedIn sources</Button><Button variant={view === 'members' ? 'primary' : 'outline'} onclick={() => (view = 'members')}>Team members</Button>{/if}
+        {#if access.role === 'admin'}<Button variant={view === 'facebook' ? 'primary' : 'outline'} onclick={() => (view = 'facebook')}>Facebook groups</Button><Button variant={view === 'linkedin' ? 'primary' : 'outline'} onclick={() => (view = 'linkedin')}>LinkedIn sources</Button><Button variant={view === 'members' ? 'primary' : 'outline'} onclick={() => (view = 'members')}>Team members</Button>{/if}
       </nav>
     {#if view === 'curriculum'}<CurriculumWorkspace role={access.role} />
     {:else if view === 'bot'}<TeamJobDiscussion />
     {:else if view === 'students'}<StudentFollowups />
+    {:else if view === 'facebook' && access.role === 'admin'}<FacebookSources />
     {:else if view === 'linkedin' && access.role === 'admin'}<LinkedInSources />
     {:else if view === 'members' && access.role === 'admin'}<TeamMembersView />
     {:else}

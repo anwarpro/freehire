@@ -15,6 +15,13 @@ class CollectionRotationTests(unittest.TestCase):
             state = Path(directory)
             self.assertEqual(module.choose(rows, {'greenhouse'}, state, 10000000000), ('careerpage', 'https://company.test/jobs?x=1', ''))
             self.assertEqual(module.choose(rows, {'greenhouse'}, state, 0), ('greenhouse', '', ''))
+    def test_facebook_joins_provider_rotation_and_respects_enabled_policy(self):
+        rows = [dict(provider='facebook', board='', region='', surface='curator')]
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            self.assertEqual(module.choose(rows, {'facebook'}, state, 0), ('facebook', '', ''))
+            self.assertEqual(module.choose(rows, set(), state, 0), ('', '', ''))
+
     def test_invalid_provider_and_control_characters_do_not_become_arguments(self):
         rows = [dict(provider='bad;command', board='x', region='', surface='company-career'),
                 dict(provider='careerpage', board='bad\nboard', region='', surface='company-career')]

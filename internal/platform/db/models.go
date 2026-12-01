@@ -721,6 +721,36 @@ type ExperienceEmployment struct {
 	PeriodEndMonth   pgtype.Int2        `json:"period_end_month"`
 }
 
+type FacebookGroupPost struct {
+	URL         string             `json:"url"`
+	SourceID    int64              `json:"source_id"`
+	PostID      string             `json:"post_id"`
+	TextContent string             `json:"text_content"`
+	Media       []byte             `json:"media"`
+	PostedAt    pgtype.Timestamptz `json:"posted_at"`
+	ContentHash string             `json:"content_hash"`
+	Jobs        []byte             `json:"jobs"`
+	LastRunID   string             `json:"last_run_id"`
+	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
+}
+
+type FacebookGroupSource struct {
+	ID                 int64              `json:"id"`
+	Name               string             `json:"name"`
+	URL                string             `json:"url"`
+	Enabled            bool               `json:"enabled"`
+	Version            int64              `json:"version"`
+	LastAttemptAt      pgtype.Timestamptz `json:"last_attempt_at"`
+	LastSuccessAt      pgtype.Timestamptz `json:"last_success_at"`
+	CollectedThroughAt pgtype.Timestamptz `json:"collected_through_at"`
+	LastError          string             `json:"last_error"`
+	LastJobs           int64              `json:"last_jobs"`
+	LastPosts          int64              `json:"last_posts"`
+	LastUnreadable     int64              `json:"last_unreadable"`
+	LastRunID          string             `json:"last_run_id"`
+	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+}
+
 type GhostReport struct {
 	ID          int64              `json:"id"`
 	UserID      int64              `json:"user_id"`
