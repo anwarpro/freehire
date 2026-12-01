@@ -9,6 +9,27 @@ import (
 	"context"
 )
 
+const claimLinkedInFeedSource = `-- name: ClaimLinkedInFeedSource :one
+UPDATE linkedin_feed_sources
+SET last_attempt_at = now(), last_error = 'collection_pending', last_jobs = 0
+WHERE id = $1 AND enabled
+  AND (last_attempt_at IS NULL OR last_attempt_at <= now() - ($2::integer * INTERVAL '1 hour'))
+RETURNING id
+`
+
+type ClaimLinkedInFeedSourceParams struct {
+	ID            int64 `json:"id"`
+	IntervalHours int32 `json:"interval_hours"`
+}
+
+// Reserve the paid attempt before contacting Apify, including across worker crashes.
+func (q *Queries) ClaimLinkedInFeedSource(ctx context.Context, arg ClaimLinkedInFeedSourceParams) (int64, error) {
+	row := q.db.QueryRow(ctx, claimLinkedInFeedSource, arg.ID, arg.IntervalHours)
+	var id int64
+	err := row.Scan(&id)
+	return id, err
+}
+
 const createLinkedInFeedSource = `-- name: CreateLinkedInFeedSource :one
 INSERT INTO linkedin_feed_sources (name, url) VALUES ($1, $2) RETURNING id, name, url, enabled, version, last_attempt_at, last_success_at, last_error, last_jobs, created_at
 `

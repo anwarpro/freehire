@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/strelov1/freehire/internal/ingest/sources"
@@ -18,7 +19,10 @@ import (
 	"golang.org/x/net/html"
 )
 
-type Post struct{ ID, URL, Text string }
+type Post struct {
+	ID, URL, Text string
+	PostedAt      *time.Time
+}
 
 var activityID = regexp.MustCompile(`^urn:li:activity:([1-9][0-9]{0,24})$`)
 
@@ -82,7 +86,12 @@ type PostCache interface {
 	GetLinkedInFeedPost(context.Context, string) (db.LinkedinFeedPost, error)
 	SaveLinkedInFeedPost(context.Context, db.SaveLinkedInFeedPostParams) error
 }
+type PostFetcher interface {
+	FetchPosts(context.Context, string) ([]Post, error)
+}
+
 type Collector struct {
+	Posts     PostFetcher
 	HTTP      sources.HTMLGetter
 	Extractor telegram.Extractor
 	Cache     PostCache
@@ -93,17 +102,27 @@ func (c Collector) Fetch(ctx context.Context, raw string) ([]sources.Job, error)
 	if err != nil {
 		return nil, err
 	}
-	root, err := c.HTTP.GetHTML(ctx, target)
-	if err != nil {
-		return nil, fmt.Errorf("LinkedIn public feed unavailable: %w", err)
+	var posts []Post
+	if c.Posts != nil {
+		posts, err = c.Posts.FetchPosts(ctx, target)
+	} else {
+		var root *html.Node
+		root, err = c.HTTP.GetHTML(ctx, target)
+		if err != nil {
+			return nil, fmt.Errorf("LinkedIn public feed unavailable: %w", err)
+		}
+		posts, err = Parse(root)
 	}
-	posts, err := Parse(root)
 	if err != nil {
 		return nil, err
 	}
 	jobs := []sources.Job{}
 	for _, post := range posts {
-		sum := sha256.Sum256([]byte(post.Text))
+		posted := ""
+		if post.PostedAt != nil {
+			posted = post.PostedAt.UTC().Format(time.RFC3339Nano)
+		}
+		sum := sha256.Sum256([]byte(post.Text + "\n" + posted))
 		hash := hex.EncodeToString(sum[:])
 		cached, err := c.Cache.GetLinkedInFeedPost(ctx, post.URL)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -137,7 +156,7 @@ func (c Collector) Fetch(ctx context.Context, raw string) ([]sources.Job, error)
 				continue
 			}
 			identities[id] = true
-			extracted = append(extracted, sources.Job{ExternalID: id, URL: post.URL, Title: j.Title, Company: j.Company, Location: j.Location, Remote: j.Remote, Description: htmltext.Sanitize(j.Description)})
+			extracted = append(extracted, sources.Job{ExternalID: id, URL: post.URL, Title: j.Title, Company: j.Company, Location: j.Location, Remote: j.Remote, PostedAt: post.PostedAt, Description: htmltext.Sanitize(j.Description)})
 		}
 		body, err := json.Marshal(extracted)
 		if err != nil {

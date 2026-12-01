@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"github.com/jackc/pgx/v5"
 	"log"
 	"time"
 
@@ -38,6 +40,7 @@ func collectLinkedInFeeds(ctx context.Context, pool *pgxpool.Pool, store pipelin
 	if len(feeds) == 0 {
 		return 0
 	}
+	feedConfig, configErr := linkedinfeed.LoadConfig()
 	var extractor telegram.Extractor
 	cfg := config.LoadLLM()
 	if cfg.Require() == nil {
@@ -50,16 +53,45 @@ func collectLinkedInFeeds(ctx context.Context, pool *pgxpool.Pool, store pipelin
 		}
 	}
 	collector := linkedinfeed.Collector{HTTP: sources.NewClient(), Extractor: extractor, Cache: q}
+	if configErr == nil && feedConfig.Provider == "apify" {
+		collector.Posts = linkedinfeed.NewApify(feedConfig)
+	}
 	failed := 0
 	for _, feed := range feeds {
+		if configErr == nil && !feedConfig.Due(feed.LastAttemptAt.Time, time.Now()) {
+			continue
+		}
 		if ctx.Err() != nil {
 			return failed + 1
 		}
 		// Bound each source so one blocked feed cannot consume the entire crawl.
-		feedCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
+		sourceTimeout := 90 * time.Second
+		if feedConfig.Provider == "apify" {
+			sourceTimeout = 180 * time.Second
+		}
+		feedCtx, cancel := context.WithTimeout(ctx, sourceTimeout)
 		adapter := &linkedInFeedAdapter{collector: collector, url: feed.URL}
 		runner := pipeline.Runner{Registry: map[string]sources.Source{"linkedin": adapter}, Store: store}
-		stats, runErr := runner.Run(feedCtx, []sources.CompanyEntry{{Provider: "linkedin"}})
+		var stats pipeline.RunStats
+		var runErr error
+		if configErr != nil {
+			runErr = configErr
+		} else if !feedConfig.Configured {
+			runErr = fmt.Errorf("%s", feedConfig.Message)
+		} else if extractor == nil {
+			runErr = fmt.Errorf("configure LLM_BASE_URL, LLM_API_KEY and LLM_MODEL before LinkedIn post collection")
+		} else {
+			_, claimErr := q.ClaimLinkedInFeedSource(feedCtx, db.ClaimLinkedInFeedSourceParams{ID: feed.ID, IntervalHours: int32(feedConfig.IntervalHours)})
+			if errors.Is(claimErr, pgx.ErrNoRows) {
+				cancel()
+				continue
+			}
+			if claimErr != nil {
+				runErr = claimErr
+			} else {
+				stats, runErr = runner.Run(feedCtx, []sources.CompanyEntry{{Provider: "linkedin"}})
+			}
+		}
 		cancel()
 		total := stats.Total()
 		message := ""

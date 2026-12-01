@@ -92,7 +92,8 @@ original posting URL. Link intake shares the same guest access and can also fail
 - [Apify's Bebity scraper](https://apify.com/bebity/linkedin-jobs-scraper) offers
   managed public-job collection and structured output. Its advertised starting
   price at review was $1 per 1,000 results; selected options may cost more. It
-  needs an account/token and usage budget. It was researched, not run or integrated.
+  needs an account/token and usage budget. This native-job actor was researched,
+  not integrated; the company/group post actors described below are implemented.
   The [dataset API](https://docs.apify.com/api/v2/actor-run-sync-get-dataset-items-post)
   could support a future adapter if managed collection is chosen.
 - LinkedIn's [Job Posting API](https://learn.microsoft.com/en-us/linkedin/talent/job-postings/api/overview)
@@ -115,32 +116,105 @@ walls. Deployment and production collection remain separate verification steps.
 
 Team admins can open **Team workspace → LinkedIn sources**, add an HTTPS company
 page, company posts page, or group URL, and pause or re-enable it. URLs are
-canonicalized, so company root/posts links and tracking variants cannot create
+canonicalized so company root/posts links and tracking variants cannot create
 separate sources. Reviewers and ordinary accounts cannot read or change this
 configuration. Migration `0220` seeds Talent Mesh Tech, NextIntern Bangladesh and
 group 40257012; apply it before rolling out the server and tools image.
 
-The existing `ingest linkedin` scheduled run also attempts enabled feeds, oldest
-attempt first, with 90 seconds per source. Each feed reads at most 20 publicly
-visible text posts from its initial page. It reuses the existing vacancy extractor
-(`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`); posts with unchanged text reuse cached
-results, including non-vacancies. Changed posts are extracted again. Jobs use
-`source=linkedin` and a post/activity plus title/employer identity, and retain the
-original activity URL. Existing ingest normalization, deduplication and search
-outbox writes apply. A title or employer correction can produce a new identity;
-review the previous posting manually in that case. Missing posts are never closure
-evidence. Post-derived jobs require manual closure; guest job-detail liveness only
-recognizes native job URLs. No publication date or expiry is invented.
+### Apify collection
 
-Source cards report last attempt, last successful collection, jobs saved on the
-last attempt and the current error. A readable post with no vacancies is a
-successful zero-job result; a login page or an unrecognized/empty feed is an error.
-One failed source does not stop the remaining feeds or normal LinkedIn discovery.
-Pausing affects the next run and retains already collected jobs.
+Company and group feeds default to Apify. Native LinkedIn job search/detail
+collection remains on the existing guest adapter. The default actors are
+[automatic/linkedin-company-posts-scraper](https://apify.com/automatic/linkedin-company-posts-scraper)
+and [steadyfetch/linkedin-group-posts-scraper](https://apify.com/steadyfetch/linkedin-group-posts-scraper).
+These are separate actor contracts for company posts and public groups. Company
+posts URLs are mapped to company root URLs for the company actor. Group post
+permalinks retain their native `groupPost` identity.
 
-On 2026-12-01, anonymous HTTP probes of both supplied company pages returned 999;
-the group returned a sign-in page. These three sources are configured for attempts,
-not verified automated coverage. No credentials, login-wall bypass, private group
-access, image OCR, complete feed history or pagination is implemented. Use manual
-job intake for inaccessible or image-only vacancies. Production access must be
-verified separately after deployment.
+Configure the following in `/opt/hero-jobs/.env` (mode 600), used by both server
+and tools through the deployment's existing `env_file`. Keep credentials out of
+Git and chat; refresh the app/tools containers after changing their environment.
+The admin page reports configuration presence and limits without returning tokens.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `APIFY_TOKEN` | Required for Apify | API token with actor run/read/abort, dataset read, and company OUTPUT read access; the group actor also needs its documented account-memory store permissions |
+| `LINKEDIN_FEED_PROVIDER` | `apify` | `apify` or the optional `direct` public HTML adapter |
+| `LINKEDIN_APIFY_MAX_POSTS` | `20` | 1–20 posts per source attempt |
+| `LINKEDIN_APIFY_MAX_CHARGE_USD` | `0.10` | Actor charge cap per source run, 0.01–1.00 USD |
+| `LINKEDIN_FEED_INTERVAL_HOURS` | `6` | Minimum 6–168 hours between source attempts |
+
+The existing `ingest linkedin` schedule attempts due enabled feeds after native
+job discovery. A database claim reserves an attempt before the paid request and
+rechecks enabled state and interval atomically: overlapping workers and worker
+crashes cannot immediately start another paid attempt. An interrupted claim says
+`collection_pending`; its next eligible attempt is after the interval. Source
+cards distinguish that state from completed failures.
+
+Apify starts are not retried automatically. Runs receive a 60-second remote
+execution timeout, 256 MiB memory and an explicit `maxTotalChargeUsd`; polling is
+locally bounded and cancellation attempts to abort a known unfinished run.
+Each source has a 180-second collection/extraction deadline (90 for direct HTML).
+Repeated company retrievals can still be billed even when our job cache deduplicates
+results. With the defaults and three enabled sources, scheduled actor caps sum to
+at most $0.30 per cycle and four cycles per day; other Apify account/API charges
+and explicitly invoked probes are separate. No plan purchase is automated.
+
+A successful actor run must also return valid source-attributed records. Samples,
+wrong-company/group results, unsafe post URLs, private groups, failed runs,
+malformed output and budget/access error rows fail visibly. An explicitly
+attributed `no_data`/date-window/repeat status may return zero posts. Image-only
+posts need manual intake; there is no OCR. Group runs request `includeSeen` so
+provider-side history cannot suppress a retry after local extraction fails.
+
+Posts reuse the existing vacancy extractor (`LLM_BASE_URL`, `LLM_API_KEY`,
+`LLM_MODEL`); missing extraction setup prevents a paid run. Cached results include
+non-vacancies. Changed text or a changed exact timestamp is extracted again.
+Only supplied non-estimated publication timestamps are retained. Jobs use
+`source=linkedin` with canonical original activity/UGC post links and stable
+post/title/employer identities. Existing ingest normalization, deduplication and
+search outbox writes apply. A title/employer correction can create a new identity;
+review the previous posting manually. Missing posts never prove closure.
+Post-derived jobs require manual closure and are excluded from guest job-detail
+liveness checks. Pausing retains already collected jobs and prevents subsequent claims; an in-flight
+run may finish.
+
+### Test the supplied URLs before enabling production collection
+
+The tools image includes a bounded probe (no LLM and no database writes):
+
+```sh
+docker compose run --rm -T --entrypoint /app/linkedin-feed-probe tools \
+  https://www.linkedin.com/company/talent-mesh-tech/ \
+  https://www.linkedin.com/company/nextintern-bangladesh/posts/ \
+  https://www.linkedin.com/groups/40257012/
+```
+
+From the source checkout, `go run ./cmd/linkedin-feed-probe <URLs...>` uses the
+same client. It accepts at most three distinct sources and at most three posts
+each, with the configured per-run charge cap. Its JSON contains real returned
+posts or explicit errors, never the token. A zero exit status alone does not mean
+there were vacancies: inspect actual text, source URLs, dates and counts.
+
+### Live access verified on 2026-12-01
+
+With the configured deployment token, the bounded Apify pilot returned three real
+posts each from Talent Mesh Tech, NextIntern Bangladesh and group 40257012: nine
+posts total, with original permalinks and publication timestamps. NextIntern
+included an IDLC internship announcement; the group included NeuraTech's Network
+& System Administrator vacancy and a junior Laravel/React developer vacancy.
+Talent Mesh's sample included link-only posts; retrieving a post does not itself
+establish that enough vacancy text exists to create a job.
+
+The first company runs exposed a root-URL requirement, and the first group run
+exposed `delivered`/`input_note` statuses and native `groupPost` permalinks. Those
+observed contracts are now covered by tests. The corrected live pilot succeeded
+for all three sources; it did not insert jobs, deploy code, or verify complete
+history, images, future availability or the quality of every extracted vacancy.
+
+Direct HTTP still returned 999 for company posts pages and a sign-in page for the
+group. Apify therefore establishes an alternate retrieval method for these
+sources. Private group membership is not supplied. Image-only and link-only
+vacancies can require manual intake; there is no OCR or automatic following of
+article links. Returned article/application links are preserved in extraction text.
+Production merge/deployment and end-to-end scheduled acceptance remain separate.

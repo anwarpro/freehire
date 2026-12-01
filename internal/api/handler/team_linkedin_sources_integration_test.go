@@ -80,9 +80,13 @@ func TestAdminLinkedInSources(t *testing.T) {
 		want("PATCH", "/linkedin-sources/1", cookie, map[string]any{"name": "Test", "enabled": false, "expected_version": 1}, 403)
 	}
 	want("GET", "/linkedin-sources", "", nil, 401)
+	t.Setenv("APIFY_TOKEN", "admin-test-secret-apify-token")
 	initial := want("GET", "/linkedin-sources", adminCookie, nil, 200)
 	if !strings.Contains(string(initial), "talent-mesh-tech") || !strings.Contains(string(initial), "40257012") {
 		t.Fatal("seed sources missing")
+	}
+	if strings.Contains(string(initial), "admin-test-secret-apify-token") || !strings.Contains(string(initial), `"provider":"apify"`) {
+		t.Fatal("unsafe or missing collection metadata")
 	}
 	input := map[string]any{"name": "Extra company", "url": "https://www.linkedin.com/company/extra/?trk=shared"}
 	raw := want("POST", "/linkedin-sources", adminCookie, input, 201)

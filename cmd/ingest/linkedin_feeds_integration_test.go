@@ -4,9 +4,11 @@ package main
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/strelov1/freehire/internal/ingest/linkedinfeed"
 	"github.com/strelov1/freehire/internal/ingest/pipeline"
 	"github.com/strelov1/freehire/internal/ingest/sources"
@@ -63,5 +65,41 @@ func TestLinkedInFeedJobsUseSharedStorageAndCache(t *testing.T) {
 	var queued int
 	if err := pool.QueryRow(ctx, `SELECT count(*) FROM search_outbox WHERE job_id=$1`, before.ID).Scan(&queued); err != nil || queued != 1 {
 		t.Fatalf("search outbox count=%d: %v", queued, err)
+	}
+}
+
+func TestLinkedInFeedPaidAttemptIsReservedAcrossWorkers(t *testing.T) {
+	pool := testdb.Pool(t)
+	ctx := context.Background()
+	q := db.New(pool)
+	feeds, err := q.ListEnabledLinkedInFeedSources(ctx)
+	if err != nil || len(feeds) == 0 {
+		t.Fatal(err)
+	}
+	input := db.ClaimLinkedInFeedSourceParams{ID: feeds[0].ID, IntervalHours: 6}
+	if _, err = q.ClaimLinkedInFeedSource(ctx, input); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = q.ClaimLinkedInFeedSource(ctx, input); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatalf("duplicate paid attempt allowed: %v", err)
+	}
+	stored, err := q.ListLinkedInFeedSources(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if stored[0].LastError != "collection_pending" {
+		t.Fatal("crash would look like a completed run")
+	}
+	if _, err = pool.Exec(ctx, `UPDATE linkedin_feed_sources SET enabled=false,last_attempt_at=now()-interval '7 hours' WHERE id=$1`, input.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = q.ClaimLinkedInFeedSource(ctx, input); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatalf("paused source claimed: %v", err)
+	}
+	if _, err = pool.Exec(ctx, `UPDATE linkedin_feed_sources SET enabled=true WHERE id=$1`, input.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = q.ClaimLinkedInFeedSource(ctx, input); err != nil {
+		t.Fatal(err)
 	}
 }

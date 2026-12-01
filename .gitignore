@@ -278,3 +278,6 @@ extension/*.zip
 /company-careers
 
 /curriculum-match
+
+# Bounded LinkedIn Apify access probe.
+/linkedin-feed-probe

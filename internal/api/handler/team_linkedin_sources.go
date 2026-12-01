@@ -2,6 +2,7 @@ package handler
 
 import (
 	"github.com/gofiber/fiber/v2"
+	"github.com/strelov1/freehire/internal/ingest/linkedinfeed"
 	"github.com/strelov1/freehire/internal/ingest/teamreview"
 )
 
@@ -14,7 +15,12 @@ func (h *teamReviewHandlers) linkedInSources(c *fiber.Ctx) error {
 	if err != nil {
 		return teamError(err)
 	}
-	return c.JSON(fiber.Map{"data": rows})
+	config, configErr := linkedinfeed.LoadConfig()
+	if configErr != nil {
+		config.Settings.Configured = false
+		config.Settings.Message = configErr.Error()
+	}
+	return c.JSON(fiber.Map{"data": rows, "meta": config.Settings})
 }
 func (h *teamReviewHandlers) createLinkedInSource(c *fiber.Ctx) error {
 	actor, err := requireUserID(c)

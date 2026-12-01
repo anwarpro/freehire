@@ -5,6 +5,7 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/strelov1/freehire/internal/ingest/telegram"
@@ -119,5 +120,29 @@ func TestCollectionRequiresExtractorAndRejectsFailedExtraction(t *testing.T) {
 	c.Extractor = &fakeExtract{err: errors.New("model unavailable")}
 	if _, err := c.Fetch(context.Background(), "https://www.linkedin.com/groups/123/"); err == nil {
 		t.Fatal("failed extraction succeeded")
+	}
+}
+
+type fixturePosts struct{ posts []Post }
+
+func (f *fixturePosts) FetchPosts(context.Context, string) ([]Post, error) { return f.posts, nil }
+func TestApifyPostsShareExtractionCacheAndExactPublicationDates(t *testing.T) {
+	when := time.Date(2026, 12, 1, 5, 0, 0, 0, time.UTC)
+	posts := &fixturePosts{posts: []Post{{ID: "12345", URL: "https://www.linkedin.com/feed/update/urn:li:activity:12345/", Text: "Hiring Python developers", PostedAt: &when}}}
+	cache := &fakeCache{posts: map[string]db.LinkedinFeedPost{}}
+	extract := &fakeExtract{}
+	c := Collector{Posts: posts, Cache: cache, Extractor: extract}
+	first, err := c.Fetch(context.Background(), companyTarget)
+	if err != nil || len(first) != 1 || first[0].PostedAt == nil || !first[0].PostedAt.Equal(when) {
+		t.Fatalf("%+v %v", first, err)
+	}
+	if _, err = c.Fetch(context.Background(), companyTarget); err != nil || extract.calls != 1 {
+		t.Fatal(extract.calls, err)
+	}
+	edited := when.Add(-time.Hour)
+	posts.posts[0].PostedAt = &edited
+	refreshed, err := c.Fetch(context.Background(), companyTarget)
+	if err != nil || extract.calls != 2 || !refreshed[0].PostedAt.Equal(edited) || refreshed[0].ExternalID != first[0].ExternalID {
+		t.Fatalf("%+v %v", refreshed, err)
 	}
 }
