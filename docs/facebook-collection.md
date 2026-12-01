@@ -31,7 +31,7 @@ reservation lasts until the normal interval; run IDs, when obtained, aid recover
 Raw text, timestamps, attachments and run provenance are stored before extraction.
 Existing extraction machinery classifies posts into zero, one or several jobs,
 with Facebook-specific Bangla/English, job-seeker, service-advertisement and paid
-project instructions. No English-only keyword gate is used. Content hashes cache
+project instructions. A generic request to contact an expert is not a vacancy without clear hiring intent or a concrete work task. No English-only keyword gate is used. Content hashes cache
 unchanged results, including non-vacancies. Title/employer-based role IDs survive
 model output reordering. A changed title/employer can create a new identity; the
 collector does not infer that the previous role closed.

@@ -56,7 +56,7 @@ func (c Collector) Extract(ctx context.Context, sourceID int64, result Result) (
 		if post.Unreadable {
 			continue
 		}
-		sum := sha256.Sum256([]byte("facebook-v1\n" + post.Text + "\n" + stamp))
+		sum := sha256.Sum256([]byte("facebook-v2\n" + post.Text + "\n" + stamp))
 		hash := hex.EncodeToString(sum[:])
 		if cached.ContentHash == hash {
 			var saved []sources.Job
