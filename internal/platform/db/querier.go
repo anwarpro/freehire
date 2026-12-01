@@ -560,6 +560,8 @@ type Querier interface {
 	// lease predicate reclaims entries whose worker died (stale claimed_at), so no
 	// separate reaper process is needed.
 	ClaimEnrichmentBatch(ctx context.Context, arg ClaimEnrichmentBatchParams) ([]ClaimEnrichmentBatchRow, error)
+	// Claim before any paid request. Concurrent workers cannot buy duplicate runs.
+	ClaimFacebookGroupSource(ctx context.Context, arg ClaimFacebookGroupSourceParams) (FacebookGroupSource, error)
 	// Reserve the paid attempt before contacting Apify, including across worker crashes.
 	ClaimLinkedInFeedSource(ctx context.Context, arg ClaimLinkedInFeedSourceParams) (int64, error)
 	// Claim-and-delete a bounded batch, oldest first, joined to jobs for the fields the
@@ -1363,6 +1365,7 @@ type Querier interface {
 	// these. Returns the metadata the list and detail responses need.
 	CreateCV(ctx context.Context, arg CreateCVParams) (CreateCVRow, error)
 	CreateExperienceEmployment(ctx context.Context, arg CreateExperienceEmploymentParams) (CreateExperienceEmploymentRow, error)
+	CreateFacebookGroupSource(ctx context.Context, arg CreateFacebookGroupSourceParams) (FacebookGroupSource, error)
 	// File one person's claim that they applied to a posting and were never answered.
 	//
 	// Two of the three refusals are STRUCTURAL rather than checks the service performs:
@@ -2593,6 +2596,7 @@ type Querier interface {
 	// One employment owned by the caller. A foreign or missing id returns no row, which the
 	// handler maps to 404 — so a probe cannot tell the two apart.
 	GetExperienceEmployment(ctx context.Context, arg GetExperienceEmploymentParams) (GetExperienceEmploymentRow, error)
+	GetFacebookGroupPost(ctx context.Context, url string) (FacebookGroupPost, error)
 	// ---------------------------------------------------------------------------
 	// Global and per-user application response rate (the reply-rate benchmark)
 	// ---------------------------------------------------------------------------
@@ -4074,6 +4078,7 @@ type Querier interface {
 	// Ordered oldest-evidence-first and capped by max_boards, same convention as ListChronicBoards;
 	// total is the FULL count before the cap.
 	ListEmptyFeedBoards(ctx context.Context, arg ListEmptyFeedBoardsParams) ([]ListEmptyFeedBoardsRow, error)
+	ListEnabledFacebookGroupSources(ctx context.Context) ([]FacebookGroupSource, error)
 	ListEnabledLinkedInFeedSources(ctx context.Context) ([]LinkedinFeedSource, error)
 	// Every atom the caller owns. Retrieval reads the whole set and scores it in Go: a
 	// requirement can match on skills OR on text alone, so there is no prefilter that would not
@@ -4107,6 +4112,7 @@ type Querier interface {
 	// account has already installed it, so "only those without it" is not a query this
 	// schema can answer.
 	ListExtensionCandidates(ctx context.Context, arg ListExtensionCandidatesParams) ([]ListExtensionCandidatesRow, error)
+	ListFacebookGroupSources(ctx context.Context) ([]FacebookGroupSource, error)
 	// The whole snapshot, ordered by facet then count DESC so the reader can take the
 	// top-N per facet without re-sorting. Aggregate only — per-value counts, no
 	// record-level data.
@@ -6014,6 +6020,7 @@ type Querier interface {
 	//
 	// The age bound still exists so an entry nothing can ever serve stops eventually.
 	RecordEnrichmentFailure(ctx context.Context, arg RecordEnrichmentFailureParams) (RecordEnrichmentFailureRow, error)
+	RecordFacebookGroupAttempt(ctx context.Context, arg RecordFacebookGroupAttemptParams) error
 	// Record what a grant covers, as the provider reported it. Replacing rather than unioning,
 	// for the reason above: a list that only grows cannot express a scope the candidate took
 	// away. An empty list means the exchange did not say, and keeps what we held.
@@ -6689,6 +6696,7 @@ type Querier interface {
 	// cannot type, and the surplus is bounded: a page holds few distinct companies, and a
 	// fingerprint belonging to another of them simply has no rows.
 	RoleClusterCountsFor(ctx context.Context, arg RoleClusterCountsForParams) ([]RoleClusterCountsForRow, error)
+	SaveFacebookGroupExtraction(ctx context.Context, arg SaveFacebookGroupExtractionParams) error
 	// Save (bookmark) a job for a user. Idempotent and independent of a prior view:
 	// it inserts the row (viewed_at defaults) or refreshes saved_at in place.
 	SaveJob(ctx context.Context, arg SaveJobParams) (SaveJobRow, error)
@@ -7330,6 +7338,8 @@ type Querier interface {
 	// earlier read, so a block committing in between cannot slip a conversation through; no
 	// row then means the pair is blocked.
 	StartConversation(ctx context.Context, arg StartConversationParams) (StartConversationRow, error)
+	// Store raw content before extraction; cached jobs remain until extraction succeeds.
+	StoreFacebookGroupPost(ctx context.Context, arg StoreFacebookGroupPostParams) error
 	// Record the credential a person has just signed in for.
 	//
 	// obtained_at moves and refreshed_at is cleared, because both describe THIS grant: the
@@ -7607,6 +7617,7 @@ type Querier interface {
 	// A full owner-scoped replacement, used by the profile UI where the user is editing the
 	// fields directly and means what they typed — including blanking one.
 	UpdateExperienceEmployment(ctx context.Context, arg UpdateExperienceEmploymentParams) (UpdateExperienceEmploymentRow, error)
+	UpdateFacebookGroupSource(ctx context.Context, arg UpdateFacebookGroupSourceParams) (FacebookGroupSource, error)
 	// One-off re-derive (cmd/backfill-derive): rewrite in a single pass every column that
 	// ingest computes as a pure function of a row's own raw/immutable fields — the
 	// deterministic dictionary facets (countries, regions, cities, work_mode, skills,

@@ -1,3 +1,4 @@
+import type { FacebookSource, FacebookSourceList } from './facebookSources.js';
 import type { LinkedInSource, LinkedInSourceList } from './linkedinSources.js';
 import type { SessionSummary, StoredMessage } from './assistant/wire.js';
 import type { StudentFollowup, StudentFollowupCreate, StudentFollowupUpdate, StudentContactInput, StudentFollowupEvent, StudentFollowupQueue, StudentFollowupFilter } from './studentFollowups.js';
@@ -3229,6 +3230,9 @@ export function createApi(
   async function linkedInSources(): Promise<LinkedInSourceList> { return request('/api/v1/team/linkedin-sources'); }
   async function createLinkedInSource(input: { name: string; url: string }): Promise<LinkedInSource> { return requestData('/api/v1/team/linkedin-sources', jsonBody('POST', input)); }
   async function updateLinkedInSource(id: number, input: { name: string; enabled: boolean; expected_version: number }): Promise<LinkedInSource> { return requestData(`/api/v1/team/linkedin-sources/${id}`, jsonBody('PATCH', input)); }
+  async function facebookSources(): Promise<FacebookSourceList> { return request('/api/v1/team/facebook-sources'); }
+  async function createFacebookSource(input: { name: string; url: string }): Promise<FacebookSource> { return requestData('/api/v1/team/facebook-sources', jsonBody('POST', input)); }
+  async function updateFacebookSource(id: number, input: { name: string; enabled: boolean; expected_version: number }): Promise<FacebookSource> { return requestData(`/api/v1/team/facebook-sources/${id}`, jsonBody('PATCH', input)); }
   async function teamAccess(): Promise<TeamAccess> { return requestData('/api/v1/team/me'); }
   async function teamMembers(): Promise<TeamMember[]> { return requestData('/api/v1/team/members'); }
   async function createTeamMember(input: TeamMemberInput): Promise<{ id: number }> { return requestData('/api/v1/team/members', jsonBody('POST', input)); }
@@ -3261,7 +3265,7 @@ export function createApi(
   return {
     studentFollowups, studentFollowup, createStudentFollowup, updateStudentFollowup, recordStudentContact, studentFollowupHistory,
     teamBotStatus, teamBotSessions, createTeamBotSession, teamBotSession, deleteTeamBotSession,
-    linkedInSources, createLinkedInSource, updateLinkedInSource, teamAccess,
+    facebookSources, createFacebookSource, updateFacebookSource, linkedInSources, createLinkedInSource, updateLinkedInSource, teamAccess,
     curriculumSettings, saveCurriculumSettings, curriculumConfigHistory, curriculumJobs, curriculumJob, reviewCurriculum, curriculumHistory, teamMembers, createTeamMember, updateTeamMember, teamMemberHistory, teamReviews, teamReview, saveTeamReview, teamReviewHistory,
     listJobs,
     getJob,

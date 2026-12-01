@@ -21,6 +21,9 @@ func newTeamReviewHandlers(pool *pgxpool.Pool, q *db.Queries) *teamReviewHandler
 func (h *teamReviewHandlers) register(api fiber.Router, mw middleware) {
 	group := api.Group("/team", mw.cookie, func(c *fiber.Ctx) error { c.Set("Cache-Control", "private, no-store"); return c.Next() })
 	group.Get("/me", h.Me)
+	group.Get("/facebook-sources", h.facebookSources)
+	group.Post("/facebook-sources", h.createFacebookSource)
+	group.Patch("/facebook-sources/:id", h.updateFacebookSource)
 	group.Get("/linkedin-sources", h.linkedInSources)
 	group.Post("/linkedin-sources", h.createLinkedInSource)
 	group.Patch("/linkedin-sources/:id", h.updateLinkedInSource)

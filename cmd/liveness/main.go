@@ -65,9 +65,9 @@ const (
 
 // unsignalledSources carry no close signal at all: no re-crawl that could stop seeing
 // them, no change feed, and a stored URL that is a container outliving the vacancy rather
-// than the vacancy's own page — so a liveness probe can never reach a death verdict. Only
-// telegram qualifies today: its URL is usually the Telegram post (see cmd/tg-extract), which
-// stays live after the job is filled. A single-vacancy post that names its apply link stores
+// than the vacancy's own page — so a liveness probe can never reach a death verdict.
+// Facebook group posts outlive the advertised roles. Telegram also qualifies: its
+// URL is usually the Telegram post (see cmd/tg-extract), which stays live after the job is filled. A single-vacancy post that names its apply link stores
 // that link instead (telegram.applyURL), but it is a page on someone else's site — mostly
 // LinkedIn, which answers a bot with a login wall rather than a verdict — so the source as a
 // whole stays age-closed rather than probing a mix. (habr_career/geekjob are already excluded as registered
@@ -77,7 +77,7 @@ const (
 // sources are excluded from the probe BECAUSE probing them is futile, and closed by age
 // INSTEAD. Keeping it single means a source can never be dropped from the probe without
 // something else taking over its closes.
-var unsignalledSources = []string{"telegram"}
+var unsignalledSources = []string{"telegram", "facebook"}
 
 // expiryWindow is how old a posting from an unsignalledSource must be before it is
 // presumed filled. Deliberately generous: this is the only close in the lifecycle that

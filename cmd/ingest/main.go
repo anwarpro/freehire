@@ -211,6 +211,11 @@ func run() int {
 	// the cheap path actually reached rather than leaving it to be assumed (see writeTally).
 	tally := newWriteTally()
 	store := newDBStore(pool, enrich.Version, crawled, tally, seen)
+	if provider == "facebook" {
+		crawlCtx, cancel := budget.crawlContext(ctx, started)
+		defer cancel()
+		return worker.ExitCode(collectFacebookGroups(crawlCtx, pool, store), 0)
+	}
 	runner := pipeline.Runner{
 		Registry:    registry,
 		Store:       store,

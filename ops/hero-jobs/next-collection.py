@@ -53,7 +53,7 @@ def choose(rows, enabled, state, now):
 def main():
     result = subprocess.run(
         ['docker', 'compose', 'exec', '-T', 'db', 'psql', '-U', 'hire', '-d', 'hire', '-Atc',
-         "SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT DISTINCT provider, ''::text AS board, ''::text AS region, 'curator'::text AS surface FROM boards WHERE status IN ('active','pending') UNION ALL SELECT provider, board, region, surface FROM boards WHERE status IN ('active','pending') AND surface='company-career') t"],
+         "SELECT COALESCE(json_agg(t), '[]'::json) FROM (SELECT DISTINCT provider, ''::text AS board, ''::text AS region, 'curator'::text AS surface FROM boards WHERE status IN ('active','pending') UNION SELECT 'facebook', '', '', 'curator' FROM facebook_group_sources WHERE enabled UNION ALL SELECT provider, board, region, surface FROM boards WHERE status IN ('active','pending') AND surface='company-career') t"],
         check=True, capture_output=True, text=True,
     )
     policy = Path('enabled-providers.txt')

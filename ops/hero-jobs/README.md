@@ -174,3 +174,11 @@ methods and four explicit fallbacks are tracked separately. Managed company
 boards receive bounded priority in the existing five-minute collection rotation;
 raw failures retain per-board logs. The full deployment verifies/enables the
 supported shortlist and records initialization separately from service health.
+
+## Facebook group sources
+
+Admins add or pause public groups in **Team workspace → Facebook groups**.
+The existing provider rotation picks up `facebook`; each group has its own
+six-hour minimum interval and bounded Apify charge. Apply migration 0221 before
+installing the new selector. See [Facebook collection](../../docs/facebook-collection.md)
+for environment settings, coverage limits and release checks.
