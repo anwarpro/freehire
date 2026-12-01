@@ -1,9 +1,10 @@
 # LinkedIn job collection
 
-LinkedIn collection searches worldwide by default. Bangladesh is an optional
+Native LinkedIn job collection searches worldwide by default. Bangladesh is an optional
 location filter, not an eligibility requirement. Public job descriptions flow
 through existing normalization, search, source health and team assignment tools.
-No LinkedIn account, cookies, paid service or Python worker is required.
+No LinkedIn account, cookies, paid service or Python worker is required for native
+job listings. Admin-managed company/group post intake is described below.
 
 ## Search scope and configuration
 
@@ -109,3 +110,37 @@ failure/closure distinctions. Database tests cover link-first then crawl identit
 edits, failure preservation, explicit closure/reopening and search-outbox updates.
 Liveness tests distinguish active details, explicit removal, redirects and access
 walls. Deployment and production collection remain separate verification steps.
+
+## Admin company and group sources
+
+Team admins can open **Team workspace → LinkedIn sources**, add an HTTPS company
+page, company posts page, or group URL, and pause or re-enable it. URLs are
+canonicalized, so company root/posts links and tracking variants cannot create
+separate sources. Reviewers and ordinary accounts cannot read or change this
+configuration. Migration `0220` seeds Talent Mesh Tech, NextIntern Bangladesh and
+group 40257012; apply it before rolling out the server and tools image.
+
+The existing `ingest linkedin` scheduled run also attempts enabled feeds, oldest
+attempt first, with 90 seconds per source. Each feed reads at most 20 publicly
+visible text posts from its initial page. It reuses the existing vacancy extractor
+(`LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`); posts with unchanged text reuse cached
+results, including non-vacancies. Changed posts are extracted again. Jobs use
+`source=linkedin` and a post/activity plus title/employer identity, and retain the
+original activity URL. Existing ingest normalization, deduplication and search
+outbox writes apply. A title or employer correction can produce a new identity;
+review the previous posting manually in that case. Missing posts are never closure
+evidence. Post-derived jobs require manual closure; guest job-detail liveness only
+recognizes native job URLs. No publication date or expiry is invented.
+
+Source cards report last attempt, last successful collection, jobs saved on the
+last attempt and the current error. A readable post with no vacancies is a
+successful zero-job result; a login page or an unrecognized/empty feed is an error.
+One failed source does not stop the remaining feeds or normal LinkedIn discovery.
+Pausing affects the next run and retains already collected jobs.
+
+On 2026-12-01, anonymous HTTP probes of both supplied company pages returned 999;
+the group returned a sign-in page. These three sources are configured for attempts,
+not verified automated coverage. No credentials, login-wall bypass, private group
+access, image OCR, complete feed history or pagination is implemented. Use manual
+job intake for inaccessible or image-only vacancies. Production access must be
+verified separately after deployment.

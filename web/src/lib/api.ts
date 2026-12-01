@@ -1,3 +1,4 @@
+import type { LinkedInSource } from './linkedinSources.js';
 import type { SessionSummary, StoredMessage } from './assistant/wire.js';
 import type { StudentFollowup, StudentFollowupCreate, StudentFollowupUpdate, StudentContactInput, StudentFollowupEvent, StudentFollowupQueue, StudentFollowupFilter } from './studentFollowups.js';
 import type { CurriculumSettings, CurriculumDetail, CurriculumReviewInput, CurriculumQueue, CurriculumFilter, CurriculumEvent, CurriculumConfigEvent } from './curriculum.js';
@@ -3225,6 +3226,9 @@ export function createApi(
   async function createTeamBotSession(): Promise<SessionSummary> { return requestData('/api/v1/team/bot/sessions', jsonBody('POST', {})); }
   async function teamBotSession(id: string): Promise<{ session: SessionSummary; messages: StoredMessage[] }> { return requestData(`/api/v1/team/bot/sessions/${encodeURIComponent(id)}`); }
   async function deleteTeamBotSession(id: string): Promise<void> { await call(`/api/v1/team/bot/sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }); }
+  async function linkedInSources(): Promise<LinkedInSource[]> { return requestData('/api/v1/team/linkedin-sources'); }
+  async function createLinkedInSource(input: { name: string; url: string }): Promise<LinkedInSource> { return requestData('/api/v1/team/linkedin-sources', jsonBody('POST', input)); }
+  async function updateLinkedInSource(id: number, input: { name: string; enabled: boolean; expected_version: number }): Promise<LinkedInSource> { return requestData(`/api/v1/team/linkedin-sources/${id}`, jsonBody('PATCH', input)); }
   async function teamAccess(): Promise<TeamAccess> { return requestData('/api/v1/team/me'); }
   async function teamMembers(): Promise<TeamMember[]> { return requestData('/api/v1/team/members'); }
   async function createTeamMember(input: TeamMemberInput): Promise<{ id: number }> { return requestData('/api/v1/team/members', jsonBody('POST', input)); }
@@ -3257,7 +3261,7 @@ export function createApi(
   return {
     studentFollowups, studentFollowup, createStudentFollowup, updateStudentFollowup, recordStudentContact, studentFollowupHistory,
     teamBotStatus, teamBotSessions, createTeamBotSession, teamBotSession, deleteTeamBotSession,
-    teamAccess,
+    linkedInSources, createLinkedInSource, updateLinkedInSource, teamAccess,
     curriculumSettings, saveCurriculumSettings, curriculumConfigHistory, curriculumJobs, curriculumJob, reviewCurriculum, curriculumHistory, teamMembers, createTeamMember, updateTeamMember, teamMemberHistory, teamReviews, teamReview, saveTeamReview, teamReviewHistory,
     listJobs,
     getJob,

@@ -61,3 +61,8 @@ func TestLinkedInLivenessRefusesRedirectAndInvalidID(t *testing.T) {
 		t.Fatal("invalid ID reached the network")
 	}
 }
+
+func TestLinkedInActivityPostsDoNotEnterGuestJobProbes(t *testing.T) {
+	// No client or database is needed: activity IDs must be removed before probing.
+	applyLinkedInVerdicts(context.Background(), nil, nil, []candidate{{externalID: ":post-123-abcd"}, {externalID: "post-456-efgh"}}, nil)
+}

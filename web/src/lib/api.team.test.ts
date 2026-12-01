@@ -23,6 +23,8 @@ describe('team workspace HTTP contract', () => {
     { name: 'student reference creation', method: 'POST', path: '/api/v1/team/jobs/a%2Fb/students', body: student, invoke: c => c.createStudentFollowup('a/b', student) },
     { name: 'student outcome', method: 'PUT', path: '/api/v1/team/jobs/a%2Fb/students/7', body: outcome, invoke: c => c.updateStudentFollowup('a/b', 7, outcome) },
     { name: 'manual student contact', method: 'POST', path: '/api/v1/team/jobs/a%2Fb/students/7/contacts', body: contact, invoke: c => c.recordStudentContact('a/b', 7, contact) },
+    { name: 'LinkedIn source creation', method: 'POST', path: '/api/v1/team/linkedin-sources', body: { name: 'Example', url: 'https://www.linkedin.com/company/example/' }, invoke: c => c.createLinkedInSource({ name: 'Example', url: 'https://www.linkedin.com/company/example/' }) },
+    { name: 'LinkedIn source pause', method: 'PATCH', path: '/api/v1/team/linkedin-sources/3', body: { name: 'Example', enabled: false, expected_version: 2 }, invoke: c => c.updateLinkedInSource(3, { name: 'Example', enabled: false, expected_version: 2 }) },
     { name: 'conversation creation', method: 'POST', path: '/api/v1/team/bot/sessions', body: {}, invoke: c => c.createTeamBotSession() },
   ];
 

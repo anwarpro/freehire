@@ -1377,6 +1377,7 @@ type Querier interface {
 	// Because all four outcomes are "no row", the repository asks GhostReportRefusalReason
 	// which one it was. That costs an extra query only on the failure path.
 	CreateGhostReport(ctx context.Context, arg CreateGhostReportParams) (GhostReport, error)
+	CreateLinkedInFeedSource(ctx context.Context, arg CreateLinkedInFeedSourceParams) (LinkedinFeedSource, error)
 	// One availability row, weekly or dated. Which shape it is comes from which of weekday
 	// and on_date is non-NULL; the mentor_availability_shape_check CHECK rejects a row that
 	// sets both or neither, and the Go type cannot construct one either way.
@@ -2681,6 +2682,7 @@ type Querier interface {
 	// projected out of the enrichment JSONB (absent keys → NULL) so a card can render
 	// a compensation line only when one is known.
 	GetJobsForDigest(ctx context.Context, jobIds []int64) ([]GetJobsForDigestRow, error)
+	GetLinkedInFeedPost(ctx context.Context, url string) (LinkedinFeedPost, error)
 	// Existence check: does this account have a hosted mailbox at all. address is not
 	// selected — it is retired in favor of the derived <users.username>@<domain> address
 	// (see the add-username-claim change) and no longer read by any caller.
@@ -4070,6 +4072,7 @@ type Querier interface {
 	// Ordered oldest-evidence-first and capped by max_boards, same convention as ListChronicBoards;
 	// total is the FULL count before the cap.
 	ListEmptyFeedBoards(ctx context.Context, arg ListEmptyFeedBoardsParams) ([]ListEmptyFeedBoardsRow, error)
+	ListEnabledLinkedInFeedSources(ctx context.Context) ([]LinkedinFeedSource, error)
 	// Every atom the caller owns. Retrieval reads the whole set and scores it in Go: a
 	// requirement can match on skills OR on text alone, so there is no prefilter that would not
 	// drop real evidence. Ordered by employment so a consumer can group without a second pass.
@@ -4449,6 +4452,7 @@ type Querier interface {
 	// The tier check mirrors plan.TierOf's own rule directly rather than calling it: free
 	// is "neither until reaches past now", and a NULL until reads the same as a past one.
 	ListLimitHitUsersMissingNudgeEmail(ctx context.Context, arg ListLimitHitUsersMissingNudgeEmailParams) ([]ListLimitHitUsersMissingNudgeEmailRow, error)
+	ListLinkedInFeedSources(ctx context.Context) ([]LinkedinFeedSource, error)
 	// Id-only projection of ListLiveJobsByIDAfter, for the same corruption-degrade path
 	// ListJobIDsAfter serves. The predicate must match its wide sibling exactly: a
 	// degraded re-read that scanned a different window would skip rows silently.
@@ -6028,6 +6032,7 @@ type Querier interface {
 	// The column list and its order mirror user_jobs' own, so the Go layer's
 	// db.UserJob(row) conversion keeps working across every query in this file.
 	RecordJobView(ctx context.Context, arg RecordJobViewParams) (RecordJobViewRow, error)
+	RecordLinkedInFeedAttempt(ctx context.Context, arg RecordLinkedInFeedAttemptParams) error
 	// Count a failed delivery for a subscription's claimed jobs: bump attempts, record
 	// the error, and dead-letter (set failed_at) once attempts reach the max. claimed_at
 	// is left in place — its expiry gates the retry to a later pass and doubles as the
@@ -6685,6 +6690,7 @@ type Querier interface {
 	// Save (bookmark) a job for a user. Idempotent and independent of a prior view:
 	// it inserts the row (viewed_at defaults) or refreshes saved_at in place.
 	SaveJob(ctx context.Context, arg SaveJobParams) (SaveJobRow, error)
+	SaveLinkedInFeedPost(ctx context.Context, arg SaveLinkedInFeedPostParams) error
 	SaveTeamReview(ctx context.Context, arg SaveTeamReviewParams) (JobReview, error)
 	// Same shape and same reasoning as SearchOutboxMetrics, over the removal side of the
 	// facet index.
@@ -7627,6 +7633,7 @@ type Querier interface {
 	// row re-indexes. Stamps updated_at so `reindex --since` also captures it. Only the description
 	// and hash move; the deterministic facets are re-derived separately by cmd/backfill-derive.
 	UpdateJobDescription(ctx context.Context, arg UpdateJobDescriptionParams) (int64, error)
+	UpdateLinkedInFeedSource(ctx context.Context, arg UpdateLinkedInFeedSourceParams) (LinkedinFeedSource, error)
 	// Moderator edit of a hand-curated job, addressed by public_slug and scoped to
 	// created_by IS NOT NULL so this path can only rewrite a moderator-authored posting,
 	// never an automated-source (ingest/telegram) one — regardless of the declared source.

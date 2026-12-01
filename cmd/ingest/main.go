@@ -227,6 +227,10 @@ func run() int {
 
 	crawlCtx, cancelCrawl := budget.crawlContext(ctx, started)
 	runStats, crawlErr := runner.Run(crawlCtx, sourceCfg.Sources)
+	feedFailures := 0
+	if provider == "linkedin" {
+		feedFailures = collectLinkedInFeeds(crawlCtx, pool, store)
+	}
 	cancelCrawl()
 
 	// Everything after the crawl runs on its own context, detached from the crawl's: the crawl
@@ -254,7 +258,7 @@ func run() int {
 
 	// A failed board is counted in total.Failed; surface it (and any sweep failure
 	// below) through the exit code so cron alerts on a degraded run.
-	failed := total.Failed
+	failed := total.Failed + feedFailures
 	// A truncated run did not crawl what it was asked to, which is a degraded run however
 	// cleanly it stopped; the exit code says so, as it did when the unit's timeout killed it.
 	if truncated {
