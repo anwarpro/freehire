@@ -45,6 +45,7 @@
   import FilterSummary from './filters/FilterSummary.svelte';
   import FilterModal from './filters/FilterModal.svelte';
   import SourceFilterButton from './filters/SourceFilterButton.svelte';
+  import ShareJobLinks from './ShareJobLinks.svelte';
   import RemoteJobFilters from './filters/RemoteJobFilters.svelte';
   import ListToolbar from './ListToolbar.svelte';
   import JobStatusTabs from './JobStatusTabs.svelte';
@@ -440,15 +441,19 @@
   // a hidden or filtered-out card drops (and an undone one returns) instantly. A job
   // with no skills has no percent to test (see computeClientMatch) and stays, matching
   // the card's own `no-skills` state, which shows no match at all rather than a false 0%.
-  const visibleJobs = $derived(
-    displayItems.filter((j) => {
-      if (isDismissed(j.public_slug)) return false;
-      if (matchFilterAvailable && minMatch != null && (j.skills ?? []).length > 0) {
-        return computeClientMatch(j.skills ?? [], profileSkills).percent >= minMatch;
-      }
-      return true;
-    }),
-  );
+  function includeJob(job: Job): boolean {
+    if (isDismissed(job.public_slug)) return false;
+    if (matchFilterAvailable && minMatch != null && (job.skills ?? []).length > 0) {
+      return computeClientMatch(job.skills ?? [], profileSkills).percent >= minMatch;
+    }
+    return true;
+  }
+  const visibleJobs = $derived(displayItems.filter(includeJob));
+  const shareParams = $derived.by(() => {
+    const params = filtersToParams(filters.value);
+    for (const [key, value] of Object.entries(scope)) params.set(key, value);
+    return params.toString();
+  });
 
   // `jobs.total` is the server's raw count for the query — accurate for every facet,
   // which all narrow the actual search, but not for the match slider, which only
@@ -847,6 +852,12 @@
       controls={listControls}
       leading={standalone ? mapButton : undefined}
     />
+
+    {#key `${shareParams}:${minMatch}:${profileSkills.join(',')}:${matchFilterAvailable}`}
+      <div class="mb-4">
+        <ShareJobLinks params={shareParams} origin={page.url.origin} include={includeJob} />
+      </div>
+    {/key}
 
     <!-- Onboarding nudges sit UNDER the toolbar so the feed controls stay at the top;
          each shows once (until dismissed or completed), then retires. Never blocks
