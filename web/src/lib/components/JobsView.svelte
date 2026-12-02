@@ -45,6 +45,7 @@
   import FilterSummary from './filters/FilterSummary.svelte';
   import FilterModal from './filters/FilterModal.svelte';
   import SourceFilterButton from './filters/SourceFilterButton.svelte';
+  import RemoteJobFilters from './filters/RemoteJobFilters.svelte';
   import ListToolbar from './ListToolbar.svelte';
   import JobStatusTabs from './JobStatusTabs.svelte';
   import States from './States.svelte';
@@ -795,6 +796,9 @@
   {#if !excludeFacets.includes('source') && !('source' in scope) && !('source_exclude' in scope)}
     <SourceFilterButton selection={filters.facet('source')}
       open={modalOpen && modalSection === 'source'} onOpen={() => openFilters('source')} />
+  {/if}
+  {#if standalone}
+    <RemoteJobFilters filters={filters.value} onApply={(query) => filters.apply(query)} />
   {/if}
   {@render postedSelect()}
   <!-- Unconditional. This used to be guarded against a one-option select - a label
