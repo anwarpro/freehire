@@ -30,6 +30,9 @@ encoding. Keys have their own authentication table and can only access intake
 sources and their own receipts. Ordinary user/moderator API keys and cookies do
 not authenticate intake. Admin key-management routes require a team-admin browser
 session, never an intake key. Database stores only the key hash and display prefix.
+Deleting the issuing account deletes its integration keys and receipts, including
+queued intake content. Already stored canonical jobs and Facebook posts remain
+under their existing lifecycle rules.
 
 - `GET /api/v1/integrations/social-posts/sources`: authoritative source IDs, URLs,
   enabled/method flags and limits.
