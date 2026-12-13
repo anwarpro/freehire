@@ -1,5 +1,6 @@
 SHELL=/bin/sh
 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+10 21 * * * root python3 /opt/hero-jobs/disk-maintenance.py --apply >> /opt/hero-jobs/logs/disk-maintenance.log 2>&1
 */5 * * * * root /opt/hero-jobs/refresh-jobs.sh >> /opt/hero-jobs/logs/refresh.log 2>&1
 */2 * * * * root /opt/hero-jobs/index-jobs.sh >> /opt/hero-jobs/logs/index.log 2>&1
 17 */2 * * * root /opt/hero-jobs/discover-boards.sh >> /opt/hero-jobs/logs/discovery.log 2>&1
