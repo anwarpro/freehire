@@ -15,6 +15,7 @@ for file in next-collection.py notify-jobs.sh match-curriculum.sh check-linkedin
     install -m 644 "$config/$file" "$runtime/$file"
 done
 install -m 644 "$config/disk-maintenance.py" "$runtime/disk-maintenance.py"
+install -m 644 "$config/process-social-posts.sh" "$runtime/process-social-posts.sh"
 for file in "$runtime"/*.sh; do chmod 700 "$file"; done
 if [ ! -f "$runtime/.env" ]; then
     printf 'DB_PASSWORD=%s\nJWT_SECRET=%s\nMEILI_MASTER_KEY=%s\n' \

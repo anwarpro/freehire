@@ -749,6 +749,7 @@ type FacebookGroupSource struct {
 	LastUnreadable     int64              `json:"last_unreadable"`
 	LastRunID          string             `json:"last_run_id"`
 	CreatedAt          pgtype.Timestamptz `json:"created_at"`
+	CollectionMethod   string             `json:"collection_method"`
 }
 
 type GhostReport struct {
@@ -1501,6 +1502,48 @@ type SocialDigestPost struct {
 	JobID       int64              `json:"job_id"`
 	Slot        int32              `json:"slot"`
 	PublishedAt pgtype.Timestamptz `json:"published_at"`
+}
+
+type SocialIngestBatch struct {
+	ID            string             `json:"id"`
+	KeyID         int64              `json:"key_id"`
+	ClientBatchID string             `json:"client_batch_id"`
+	PayloadHash   string             `json:"payload_hash"`
+	ItemCount     int64              `json:"item_count"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+}
+
+type SocialIngestItem struct {
+	ID          string             `json:"id"`
+	BatchID     string             `json:"batch_id"`
+	ItemIndex   int64              `json:"item_index"`
+	SourceID    int64              `json:"source_id"`
+	PostID      string             `json:"post_id"`
+	URL         string             `json:"url"`
+	RawText     string             `json:"raw_text"`
+	PostedAt    pgtype.Timestamptz `json:"posted_at"`
+	ObservedAt  pgtype.Timestamptz `json:"observed_at"`
+	ContentHash string             `json:"content_hash"`
+	Status      string             `json:"status"`
+	DuplicateOf string             `json:"duplicate_of"`
+	JobsSaved   int64              `json:"jobs_saved"`
+	Error       string             `json:"error"`
+	Attempts    int64              `json:"attempts"`
+	LeaseAt     pgtype.Timestamptz `json:"lease_at"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type SocialIngestKey struct {
+	ID          int64              `json:"id"`
+	Name        string             `json:"name"`
+	TokenHash   string             `json:"token_hash"`
+	TokenPrefix string             `json:"token_prefix"`
+	SourceIds   []int64            `json:"source_ids"`
+	DailyLimit  int64              `json:"daily_limit"`
+	CreatedBy   int64              `json:"created_by"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	ExpiresAt   pgtype.Timestamptz `json:"expires_at"`
+	RevokedAt   pgtype.Timestamptz `json:"revoked_at"`
 }
 
 // The expiring credential a social publisher posts with, one row per channel. Written by cmd/linkedin-auth (a person signs in) and cmd/linkedin-token-refresh (a worker renews). Read by cmd/social-digest. Plaintext on purpose: this is our own service credential, of the same sensitivity as the webhook URL in .env, not a user's.

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import SocialIntakeKeys from './SocialIntakeKeys.svelte';
   import { api } from '#lib/api.js';
   import type { FacebookSource, FacebookCollectionSettings } from '#lib/facebookSources.js';
   import { Button } from '#lib/ui/index.js';
@@ -61,11 +62,12 @@
     {#each rows as row (row.id)}
       <li class="space-y-2 rounded-lg border border-border p-4">
         <div class="flex flex-wrap items-start justify-between gap-3"><div><h3 class="font-semibold">{row.name}</h3><a class="break-all text-sm underline" href={row.url} target="_blank" rel="external noopener noreferrer">{row.url}</a></div><Button variant="outline" disabled={saving || loading} onclick={() => toggle(row)}>{row.enabled ? 'Pause' : 'Enable'}</Button></div>
-        <p class="text-sm">{!row.enabled ? 'Paused' : row.last_error === 'collection_pending' ? 'Awaiting collection result' : row.last_error ? 'Collection needs attention' : row.last_success_at ? 'Last collection succeeded' : 'Awaiting first collection'}</p>
+        <p class="text-sm">{row.collection_method === 'external' ? 'External intake selected · Apify collection paused' : !row.enabled ? 'Paused' : row.last_error === 'collection_pending' ? 'Awaiting collection result' : row.last_error ? 'Collection needs attention' : row.last_success_at ? 'Last collection succeeded' : 'Awaiting first collection'}</p>
         {#if row.last_run_id}<a class="text-sm underline" href={`https://console.apify.com/view/runs/${encodeURIComponent(row.last_run_id)}`} target="_blank" rel="external noopener noreferrer">View last Apify run</a>{/if}
         <dl class="grid gap-2 text-sm text-muted-foreground sm:grid-cols-2"><div><dt>Last attempt</dt><dd>{date(row.last_attempt_at)}</dd></div><div><dt>Last success</dt><dd>{date(row.last_success_at)}</dd></div><div><dt>Jobs saved on last attempt</dt><dd>{row.last_jobs}</dd></div><div><dt>Posts / unreadable images</dt><dd>{row.last_posts} / {row.last_unreadable}</dd></div></dl>
-        {#if row.last_error}<p class="break-words text-sm text-destructive">{row.last_error === 'collection_pending' ? 'Collection started. Refresh to see the result; an interrupted attempt retries after the configured interval.' : row.last_error}</p>{/if}
+        {#if row.last_error && row.collection_method !== 'external'}<p class="break-words text-sm text-destructive">{row.last_error === 'collection_pending' ? 'Collection started. Refresh to see the result; an interrupted attempt retries after the configured interval.' : row.last_error}</p>{/if}
       </li>
     {/each}
   </ul>
+  <SocialIntakeKeys sources={rows} onchange={load} />
 </section>

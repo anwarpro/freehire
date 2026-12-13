@@ -15,9 +15,9 @@ const claimFacebookGroupSource = `-- name: ClaimFacebookGroupSource :one
 UPDATE facebook_group_sources
 SET last_attempt_at = now(), last_error = 'collection_pending', last_jobs = 0,
     last_posts = 0, last_unreadable = 0, last_run_id = ''
-WHERE id = $1 AND enabled
+WHERE id = $1 AND enabled AND collection_method='apify'
   AND (last_attempt_at IS NULL OR last_attempt_at <= now() - ($2::integer * INTERVAL '1 hour'))
-RETURNING id, name, url, enabled, version, last_attempt_at, last_success_at, collected_through_at, last_error, last_jobs, last_posts, last_unreadable, last_run_id, created_at
+RETURNING id, name, url, enabled, version, last_attempt_at, last_success_at, collected_through_at, last_error, last_jobs, last_posts, last_unreadable, last_run_id, created_at, collection_method
 `
 
 type ClaimFacebookGroupSourceParams struct {
@@ -44,12 +44,13 @@ func (q *Queries) ClaimFacebookGroupSource(ctx context.Context, arg ClaimFaceboo
 		&i.LastUnreadable,
 		&i.LastRunID,
 		&i.CreatedAt,
+		&i.CollectionMethod,
 	)
 	return i, err
 }
 
 const createFacebookGroupSource = `-- name: CreateFacebookGroupSource :one
-INSERT INTO facebook_group_sources (name, url) VALUES ($1, $2) RETURNING id, name, url, enabled, version, last_attempt_at, last_success_at, collected_through_at, last_error, last_jobs, last_posts, last_unreadable, last_run_id, created_at
+INSERT INTO facebook_group_sources (name, url) VALUES ($1, $2) RETURNING id, name, url, enabled, version, last_attempt_at, last_success_at, collected_through_at, last_error, last_jobs, last_posts, last_unreadable, last_run_id, created_at, collection_method
 `
 
 type CreateFacebookGroupSourceParams struct {
@@ -75,6 +76,7 @@ func (q *Queries) CreateFacebookGroupSource(ctx context.Context, arg CreateFaceb
 		&i.LastUnreadable,
 		&i.LastRunID,
 		&i.CreatedAt,
+		&i.CollectionMethod,
 	)
 	return i, err
 }
@@ -102,7 +104,7 @@ func (q *Queries) GetFacebookGroupPost(ctx context.Context, url string) (Faceboo
 }
 
 const listEnabledFacebookGroupSources = `-- name: ListEnabledFacebookGroupSources :many
-SELECT id, name, url, enabled, version, last_attempt_at, last_success_at, collected_through_at, last_error, last_jobs, last_posts, last_unreadable, last_run_id, created_at FROM facebook_group_sources WHERE enabled ORDER BY last_attempt_at NULLS FIRST, id LIMIT 100
+SELECT id, name, url, enabled, version, last_attempt_at, last_success_at, collected_through_at, last_error, last_jobs, last_posts, last_unreadable, last_run_id, created_at, collection_method FROM facebook_group_sources WHERE enabled AND collection_method='apify' ORDER BY last_attempt_at NULLS FIRST, id LIMIT 100
 `
 
 func (q *Queries) ListEnabledFacebookGroupSources(ctx context.Context) ([]FacebookGroupSource, error) {
@@ -129,6 +131,7 @@ func (q *Queries) ListEnabledFacebookGroupSources(ctx context.Context) ([]Facebo
 			&i.LastUnreadable,
 			&i.LastRunID,
 			&i.CreatedAt,
+			&i.CollectionMethod,
 		); err != nil {
 			return nil, err
 		}
@@ -141,7 +144,7 @@ func (q *Queries) ListEnabledFacebookGroupSources(ctx context.Context) ([]Facebo
 }
 
 const listFacebookGroupSources = `-- name: ListFacebookGroupSources :many
-SELECT id, name, url, enabled, version, last_attempt_at, last_success_at, collected_through_at, last_error, last_jobs, last_posts, last_unreadable, last_run_id, created_at FROM facebook_group_sources ORDER BY id
+SELECT id, name, url, enabled, version, last_attempt_at, last_success_at, collected_through_at, last_error, last_jobs, last_posts, last_unreadable, last_run_id, created_at, collection_method FROM facebook_group_sources ORDER BY id
 `
 
 func (q *Queries) ListFacebookGroupSources(ctx context.Context) ([]FacebookGroupSource, error) {
@@ -168,6 +171,7 @@ func (q *Queries) ListFacebookGroupSources(ctx context.Context) ([]FacebookGroup
 			&i.LastUnreadable,
 			&i.LastRunID,
 			&i.CreatedAt,
+			&i.CollectionMethod,
 		); err != nil {
 			return nil, err
 		}
@@ -263,7 +267,7 @@ func (q *Queries) StoreFacebookGroupPost(ctx context.Context, arg StoreFacebookG
 
 const updateFacebookGroupSource = `-- name: UpdateFacebookGroupSource :one
 UPDATE facebook_group_sources SET name = $2, enabled = $3, version = version + 1
-WHERE id = $1 AND version = $4 RETURNING id, name, url, enabled, version, last_attempt_at, last_success_at, collected_through_at, last_error, last_jobs, last_posts, last_unreadable, last_run_id, created_at
+WHERE id = $1 AND version = $4 RETURNING id, name, url, enabled, version, last_attempt_at, last_success_at, collected_through_at, last_error, last_jobs, last_posts, last_unreadable, last_run_id, created_at, collection_method
 `
 
 type UpdateFacebookGroupSourceParams struct {
@@ -296,6 +300,7 @@ func (q *Queries) UpdateFacebookGroupSource(ctx context.Context, arg UpdateFaceb
 		&i.LastUnreadable,
 		&i.LastRunID,
 		&i.CreatedAt,
+		&i.CollectionMethod,
 	)
 	return i, err
 }

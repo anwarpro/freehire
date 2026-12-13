@@ -211,6 +211,11 @@ func run() int {
 	// the cheap path actually reached rather than leaving it to be assumed (see writeTally).
 	tally := newWriteTally()
 	store := newDBStore(pool, enrich.Version, crawled, tally, seen)
+	if provider == "facebook-intake" {
+		crawlCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
+		defer cancel()
+		return worker.ExitCode(collectFacebookIntake(crawlCtx, pool, store), 0)
+	}
 	if provider == "facebook" {
 		crawlCtx, cancel := budget.crawlContext(ctx, started)
 		defer cancel()
