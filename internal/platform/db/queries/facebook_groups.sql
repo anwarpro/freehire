@@ -2,7 +2,7 @@
 SELECT * FROM facebook_group_sources ORDER BY id;
 
 -- name: ListEnabledFacebookGroupSources :many
-SELECT * FROM facebook_group_sources WHERE enabled ORDER BY last_attempt_at NULLS FIRST, id LIMIT 100;
+SELECT * FROM facebook_group_sources WHERE enabled AND collection_method='apify' ORDER BY last_attempt_at NULLS FIRST, id LIMIT 100;
 
 -- name: CreateFacebookGroupSource :one
 INSERT INTO facebook_group_sources (name, url) VALUES ($1, $2) RETURNING *;
@@ -16,7 +16,7 @@ WHERE id = $1 AND version = $4 RETURNING *;
 UPDATE facebook_group_sources
 SET last_attempt_at = now(), last_error = 'collection_pending', last_jobs = 0,
     last_posts = 0, last_unreadable = 0, last_run_id = ''
-WHERE id = $1 AND enabled
+WHERE id = $1 AND enabled AND collection_method='apify'
   AND (last_attempt_at IS NULL OR last_attempt_at <= now() - (sqlc.arg(interval_hours)::integer * INTERVAL '1 hour'))
 RETURNING *;
 

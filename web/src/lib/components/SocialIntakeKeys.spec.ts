@@ -1,0 +1,35 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
+import { beforeEach, expect, it, vi } from 'vitest';
+import SocialIntakeKeys from './SocialIntakeKeys.svelte';
+const { list, create, revoke } = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), revoke: vi.fn() }));
+vi.mock('#lib/api.js', () => ({ api: { socialIntakeKeys: list, createSocialIntakeKey: create, revokeSocialIntakeKey: revoke } }));
+const sources = [{ id: 1, name: 'Public test group', url: 'https://www.facebook.com/groups/test/', enabled: true, version: 1, last_attempt_at: null, last_success_at: null, last_error: '', last_jobs: 0, last_posts: 0, last_unreadable: 0, last_run_id: '' }];
+beforeEach(() => { vi.resetAllMocks(); list.mockResolvedValue({ data: [] }); create.mockResolvedValue({ id: 1, token: 'one-time-test-credential' }); revoke.mockResolvedValue(undefined); });
+it('requires group selection and public confirmation before creating a key and hides the secret on request', async () => {
+  const onchange = vi.fn().mockResolvedValue(undefined);
+  render(SocialIntakeKeys, { sources, onchange });
+  const button = screen.getByRole('button', { name: 'Create intake key' });
+  expect(button).toHaveProperty('disabled', true);
+  await fireEvent.click(screen.getByLabelText('Public test group'));
+  expect(button).toHaveProperty('disabled', true);
+  await fireEvent.click(screen.getByLabelText(/I verified these groups are public/));
+  await fireEvent.click(button);
+  await waitFor(() => expect(create).toHaveBeenCalledWith({ name: 'Muse public-group pilot', source_ids: [1], daily_limit: 100, public_groups_confirmed: true }));
+  const field = await screen.findByLabelText('New intake key');
+  expect(field).toHaveProperty('type', 'password');
+  expect(field).toHaveProperty('value', 'one-time-test-credential');
+  const copy = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: copy }, configurable: true });
+  await fireEvent.click(screen.getByRole('button', { name: 'Copy key' }));
+  await waitFor(() => expect(copy).toHaveBeenCalledWith('one-time-test-credential'));
+  await fireEvent.click(screen.getByRole('button', { name: 'Hide key' }));
+  expect(screen.queryByLabelText('New intake key')).toBeNull();
+  expect(onchange).toHaveBeenCalledOnce();
+});
+it('revokes a key without exposing its full token in the list', async () => {
+  list.mockResolvedValue({ data: [{ id: 7, name: 'Pilot key', token_prefix: 'fhk_prefix', daily_limit: 100, expires_at: '2027-01-01T00:00:00Z', revoked_at: null }] });
+  render(SocialIntakeKeys, { sources, onchange: async () => {} });
+  await fireEvent.click(await screen.findByRole('button', { name: 'Revoke' }));
+  await waitFor(() => expect(revoke).toHaveBeenCalledWith(7));
+  expect(screen.queryByLabelText('New intake key')).toBeNull();
+});

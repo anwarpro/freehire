@@ -3231,6 +3231,9 @@ export function createApi(
   async function createLinkedInSource(input: { name: string; url: string }): Promise<LinkedInSource> { return requestData('/api/v1/team/linkedin-sources', jsonBody('POST', input)); }
   async function updateLinkedInSource(id: number, input: { name: string; enabled: boolean; expected_version: number }): Promise<LinkedInSource> { return requestData(`/api/v1/team/linkedin-sources/${id}`, jsonBody('PATCH', input)); }
   async function facebookSources(): Promise<FacebookSourceList> { return request('/api/v1/team/facebook-sources'); }
+  async function socialIntakeKeys(): Promise<{ data: { id: number; name: string; token_prefix: string; source_ids: number[]; daily_limit: number; expires_at: string; revoked_at: string | null }[] }> { return request('/api/v1/team/social-intake-keys'); }
+  async function createSocialIntakeKey(input: { name: string; source_ids: number[]; daily_limit: number; public_groups_confirmed: boolean }): Promise<{ id: number; token: string; expires_at: string }> { return requestData('/api/v1/team/social-intake-keys', jsonBody('POST', input)); }
+  async function revokeSocialIntakeKey(id: number): Promise<void> { await call(`/api/v1/team/social-intake-keys/${id}`, { method: 'DELETE' }); }
   async function createFacebookSource(input: { name: string; url: string }): Promise<FacebookSource> { return requestData('/api/v1/team/facebook-sources', jsonBody('POST', input)); }
   async function updateFacebookSource(id: number, input: { name: string; enabled: boolean; expected_version: number }): Promise<FacebookSource> { return requestData(`/api/v1/team/facebook-sources/${id}`, jsonBody('PATCH', input)); }
   async function teamAccess(): Promise<TeamAccess> { return requestData('/api/v1/team/me'); }
@@ -3265,6 +3268,7 @@ export function createApi(
   return {
     studentFollowups, studentFollowup, createStudentFollowup, updateStudentFollowup, recordStudentContact, studentFollowupHistory,
     teamBotStatus, teamBotSessions, createTeamBotSession, teamBotSession, deleteTeamBotSession,
+    socialIntakeKeys, createSocialIntakeKey, revokeSocialIntakeKey,
     facebookSources, createFacebookSource, updateFacebookSource, linkedInSources, createLinkedInSource, updateLinkedInSource, teamAccess,
     curriculumSettings, saveCurriculumSettings, curriculumConfigHistory, curriculumJobs, curriculumJob, reviewCurriculum, curriculumHistory, teamMembers, createTeamMember, updateTeamMember, teamMemberHistory, teamReviews, teamReview, saveTeamReview, teamReviewHistory,
     listJobs,

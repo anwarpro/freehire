@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FacebookSources from './FacebookSources.svelte';
 const { list, create, update } = vi.hoisted(() => ({ list: vi.fn(), create: vi.fn(), update: vi.fn() }));
-vi.mock('#lib/api.js', () => ({ api: { facebookSources: list, createFacebookSource: create, updateFacebookSource: update } }));
+vi.mock('#lib/api.js', () => ({ api: { facebookSources: list, createFacebookSource: create, updateFacebookSource: update, socialIntakeKeys: async () => ({ data: [] }) } }));
 const row = { id: 1, name: 'Find Web Developer Bangladesh', url: 'https://www.facebook.com/groups/findwebdeveloperbd/', enabled: true, version: 2, last_attempt_at: null, last_success_at: null, last_error: '', last_jobs: 0, last_posts: 0, last_unreadable: 0, last_run_id: '' };
 const meta = { provider: 'apify', configured: false, message: 'Configure APIFY_TOKEN in the server and tools environment.', max_posts: 20, max_charge_usd: 0.1, interval_hours: 6 };
 beforeEach(() => { vi.resetAllMocks(); list.mockResolvedValue({ data: [row], meta }); create.mockResolvedValue(row); update.mockResolvedValue(row); });
@@ -15,7 +15,7 @@ describe('Facebook admin sources', () => {
   });
   it('adds a group URL and refreshes the saved list', async () => {
     render(FacebookSources);
-    await screen.findByText('Find Web Developer Bangladesh');
+    await screen.findByRole('heading', { name: 'Find Web Developer Bangladesh' });
     await fireEvent.input(screen.getByLabelText('Source name'), { target: { value: 'NextIntern' } });
     await fireEvent.input(screen.getByLabelText('Facebook group URL'), { target: { value: 'https://www.facebook.com/groups/nextintern/' } });
     await fireEvent.click(screen.getByRole('button', { name: 'Add source' }));
@@ -44,7 +44,7 @@ describe('Facebook admin sources', () => {
   it('preserves the form and shows a duplicate rejection', async () => {
     create.mockRejectedValue(new Error('This Facebook page is already saved'));
     render(FacebookSources);
-    await screen.findByText('Find Web Developer Bangladesh');
+    await screen.findByRole('heading', { name: 'Find Web Developer Bangladesh' });
     await fireEvent.input(screen.getByLabelText('Source name'), { target: { value: 'Duplicate' } });
     await fireEvent.input(screen.getByLabelText('Facebook group URL'), { target: { value: row.url } });
     await fireEvent.click(screen.getByRole('button', { name: 'Add source' }));

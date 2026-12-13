@@ -1120,6 +1120,7 @@ func Register(app *fiber.App, cfg Config) {
 	contributionsH.register(api, mw)
 	newCompanyCareerHandlers(queries).register(api, mw)
 	(&teamReviewHandlers{service: teamService}).register(api, mw)
+	newSocialIntakeHandlers(cfg.Pool, queries, teamService).register(api, mw)
 	jdResolveH.register(api, mw)
 
 	// Employee referrals (see referralHandlers).

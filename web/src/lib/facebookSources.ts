@@ -3,6 +3,7 @@ export interface FacebookSource {
   name: string;
   url: string;
   enabled: boolean;
+  collection_method?: 'apify' | 'external';
   version: number;
   last_attempt_at: string | null;
   last_success_at: string | null;

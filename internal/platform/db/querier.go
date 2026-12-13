@@ -198,6 +198,7 @@ type Querier interface {
 	// covers unknown, expired, and revoked-by-version-bump alike; the caller reads
 	// that as 401, same as AuthenticateAPIKey's contract.
 	AuthenticateOAuthGrant(ctx context.Context, accessTokenHash string) (int64, error)
+	AuthenticateSocialIngestKey(ctx context.Context, tokenHash string) (AuthenticateSocialIngestKeyRow, error)
 	// Same idea as SearchOutboxMetrics, but this queue has THREE terminal-ish states rather
 	// than two, so it cannot be a copy of it.
 	//
@@ -645,6 +646,7 @@ type Querier interface {
 	// join is over just the claimed batch (batch_size rows), not the whole claimable set —
 	// cheap, unlike the ordering join this replaces above.
 	ClaimSemanticBatch(ctx context.Context, arg ClaimSemanticBatchParams) ([]ClaimSemanticBatchRow, error)
+	ClaimSocialIngestItem(ctx context.Context) (SocialIngestItem, error)
 	// Claim-first half of approval: atomically flips a pending submission to 'approved' and
 	// records the reviewing moderator, leaving job_id NULL until AttachSubmissionJob records
 	// the mint. Scoped to status='pending', so this is the guarded transition a concurrent
@@ -1428,6 +1430,9 @@ type Querier interface {
 	// second profile-derived row for the same user (both surfaced by the repository via
 	// pgerr.UniqueViolationConstraint, mapped to distinct sentinels). Returns the row.
 	CreateSavedSearch(ctx context.Context, arg CreateSavedSearchParams) (SavedSearch, error)
+	CreateSocialIngestBatch(ctx context.Context, arg CreateSocialIngestBatchParams) error
+	CreateSocialIngestItem(ctx context.Context, arg CreateSocialIngestItemParams) (int64, error)
+	CreateSocialIngestKey(ctx context.Context, arg CreateSocialIngestKeyParams) (SocialIngestKey, error)
 	CreateStudentFollowup(ctx context.Context, arg CreateStudentFollowupParams) (TeamStudentFollowup, error)
 	// Insert a user-contributed vacancy into the moderation queue as 'pending'. The partial
 	// unique index on lower(url) WHERE status='pending' rejects a second pending submission of
@@ -2184,6 +2189,7 @@ type Querier interface {
 	// and the body_refresh_* arm withholds one whose stored body has gone stale so an employer's
 	// edit is re-read; see ExistingExternalIDs for both.
 	ExistingExternalIDsByBoard(ctx context.Context, arg ExistingExternalIDsByBoardParams) ([]ExistingExternalIDsByBoardRow, error)
+	ExpireSocialIngestLeases(ctx context.Context) error
 	// Take up to batch_size STALE matches out of the pending set by stamping expired_at: a
 	// match older than the freshness window, or one whose job has closed. A stale match is
 	// never delivered — nobody wants a three-week-old posting announced as new, least of all
@@ -2296,6 +2302,8 @@ type Querier interface {
 	// A link that normalizes to nothing matches nothing: a posting with no outside page
 	// stores an empty url, and "https://www." must not answer with one of those.
 	FindOpenJobByURL(ctx context.Context, url string) (string, error)
+	FindSocialIngestOriginal(ctx context.Context, arg FindSocialIngestOriginalParams) (string, error)
+	FinishSocialIngestItem(ctx context.Context, arg FinishSocialIngestItemParams) error
 	// The (id, title) of one company's open canonical postings — deliberately WITHOUT the
 	// description. The caller groups these into buckets with the same normalized-title function the
 	// rest of the codebase uses (jobhash.RoleKey), then loads descriptions for the buckets that
@@ -2826,6 +2834,8 @@ type Querier interface {
 	// list yet (never backfilled) comes back with a NULL/nil similar_job_ids, not an
 	// error — the handler treats "not backfilled yet" and "computed empty" the same.
 	GetSimilarJobIDs(ctx context.Context, id int64) ([]int64, error)
+	GetSocialIngestBatch(ctx context.Context, arg GetSocialIngestBatchParams) (SocialIngestBatch, error)
+	GetSocialIngestBatchByClient(ctx context.Context, arg GetSocialIngestBatchByClientParams) (SocialIngestBatch, error)
 	// The credential one channel publishes with. No rows means the channel has never been signed
 	// in, which every caller reports as "not configured" rather than as an error — the same
 	// degradation as an unset webhook URL.
@@ -4806,6 +4816,8 @@ type Querier interface {
 	// reads is written to the PUBLIC companies row (RenameSlugCompany below). A JD one user
 	// pasted in is not a board, and it must not be the source of an employer's public name.
 	ListSlugLikeCompaniesForBackfill(ctx context.Context) ([]ListSlugLikeCompaniesForBackfillRow, error)
+	ListSocialIngestItems(ctx context.Context, batchID string) ([]ListSocialIngestItemsRow, error)
+	ListSocialIngestKeys(ctx context.Context) ([]ListSocialIngestKeysRow, error)
 	// The whole snapshot. Aggregate only — per-source counts, no record-level data. A few hundred rows, so it is read whole and joined in Go against
 	// the adapter registry rather than filtered here.
 	ListSourceStats(ctx context.Context) ([]SourceStat, error)
@@ -5145,6 +5157,8 @@ type Querier interface {
 	// snapshot missing the other's user_jobs row, permanently undercounting the target
 	// until the next uncontended vote. Called first in the vote transaction.
 	LockJobForVote(ctx context.Context, id int64) error
+	LockSocialIngestKey(ctx context.Context, id int64) (LockSocialIngestKeyRow, error)
+	LockSocialIngestSources(ctx context.Context, dollar_1 []int64) ([]LockSocialIngestSourcesRow, error)
 	// Every team write locks users in the same order before touching a job/member.
 	// Deactivation and assignment therefore cannot race a stale authorization read.
 	LockTeamUsers(ctx context.Context, dollar_1 []int64) ([]int64, error)
@@ -6667,6 +6681,7 @@ type Querier interface {
 	// migration comment: there is no self-service handoff on this MVP, so freeing the slug on
 	// revoke would let anyone re-claim a company an admin just decided to shut out.
 	RevokeCompanyAccount(ctx context.Context, userID int64) (CompanyAccount, error)
+	RevokeSocialIngestKey(ctx context.Context, id int64) (int64, error)
 	// Whether the caller already received a reward for this ref (e.g. an accepted contribution).
 	// True means the reward was already granted and must not be granted again (idempotency).
 	RewardExists(ctx context.Context, arg RewardExistsParams) (bool, error)
@@ -7022,6 +7037,7 @@ type Querier interface {
 	// backfill pass racing behind it — plus is_current, which this only ever turns TRUE, never
 	// back to false, when the caller found a present-reading label is_current disagreed with.
 	SetExperienceEmploymentBackfilledDates(ctx context.Context, arg SetExperienceEmploymentBackfilledDatesParams) (int64, error)
+	SetExternalFacebookSource(ctx context.Context, id int64) error
 	// A move to 'needs_reconsent' also clears mentor_busy_sync_opted_in — every caller
 	// (gmail-sync, cal-sync, mentor-calendar-write, mentor-busy-sync) marks that status only
 	// when this account's ONE shared refresh token has failed, and the flag exists solely to
@@ -7296,6 +7312,10 @@ type Querier interface {
 	// first run of a given week actually inserts, every later run this week is
 	// a no-op.
 	SnapshotInsightsSkillHistory(ctx context.Context, weekStart pgtype.Date) (int64, error)
+	SocialIngestDailyCount(ctx context.Context, keyID int64) (int32, error)
+	SocialIngestItemAllowed(ctx context.Context, arg SocialIngestItemAllowedParams) (bool, error)
+	SocialIngestNewerPostExists(ctx context.Context, arg SocialIngestNewerPostExistsParams) (bool, error)
+	SocialIngestSources(ctx context.Context, dollar_1 []int64) ([]SocialIngestSourcesRow, error)
 	// Soft-delete one message (hidden from the listing, retained for restore),
 	// scoped to the caller and idempotent. Returns 0 rows only when it is not the
 	// caller's message (→ 404).
