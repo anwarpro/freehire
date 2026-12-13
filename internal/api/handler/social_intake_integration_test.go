@@ -165,4 +165,13 @@ func TestSocialIntakeSecurityAndIdempotency(t *testing.T) {
 		t.Fatal(err)
 	}
 	want("GET", intakePath+"/sources", second.Data.Token, "", nil, 401)
+	// Account deletion must revoke owned credentials and remove their queued data.
+	if err := q.DeleteUser(ctx, admin); err != nil {
+		t.Fatal("intake must not block account deletion", err)
+	}
+	want("GET", intakePath+"/sources", key, "", nil, 401)
+	var remaining int
+	if err := pool.QueryRow(ctx, `SELECT (SELECT count(*) FROM social_ingest_keys)+(SELECT count(*) FROM social_ingest_batches)+(SELECT count(*) FROM social_ingest_items)`).Scan(&remaining); err != nil || remaining != 0 {
+		t.Fatal(remaining, err)
+	}
 }
