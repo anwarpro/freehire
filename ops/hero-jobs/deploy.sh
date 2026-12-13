@@ -14,6 +14,7 @@ trap 'rm -f "$runtime/state/deploying"' EXIT HUP INT TERM
 for file in next-collection.py notify-jobs.sh match-curriculum.sh check-linkedin.sh compose.yaml compose.override.yaml Caddyfile nginx.conf Dockerfile.tools build-tools.sh backup.sh refresh-jobs.sh index-jobs.sh refresh-stats.sh discover-boards.sh discovery-providers.txt enabled-providers.txt hero-jobs.cron logrotate.conf greenhouse-seeds.json add-source.sh import-sources.sh expand-tech-catalog.sh; do
     install -m 644 "$config/$file" "$runtime/$file"
 done
+install -m 644 "$config/disk-maintenance.py" "$runtime/disk-maintenance.py"
 for file in "$runtime"/*.sh; do chmod 700 "$file"; done
 if [ ! -f "$runtime/.env" ]; then
     printf 'DB_PASSWORD=%s\nJWT_SECRET=%s\nMEILI_MASTER_KEY=%s\n' \

@@ -20,6 +20,16 @@ and checks HTTPS health. Database and search data live in named Docker volumes.
 It preserves runtime credentials and source registrations on redeployment.
 Never use `docker compose down -v`: it removes persistent data volumes.
 
+Disk maintenance runs daily at 21:10 UTC. It shares the deployment lock, keeps
+all container-referenced images and at least two rollback images per application
+service, and only removes other `hero-jobs-{app,web,tools}:before-*` images older
+than fourteen days. It prunes unused build cache older than seven days toward an
+8 GB cache target. It never prunes volumes, backups, current `:local` images, or
+images carrying unrelated tags. Shared image sizes are not additive with cache.
+Preview with `python3 /opt/hero-jobs/disk-maintenance.py`; use `--apply` to clean.
+The log reports free disk space and exits nonzero below 15% free; inspect this
+before a deployment. This is retention and a local warning, not an external alert.
+
 The initial schema dump clears its PostgreSQL session search path. If deploying
 against a completely empty database, the first migration run can stop after
 migration 0005. Re-running the migration command starts a fresh session and
