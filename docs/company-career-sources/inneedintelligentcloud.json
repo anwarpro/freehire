@@ -1,0 +1,14 @@
+{
+  "company": "InNeed Intelligent Cloud",
+  "url": "https://careers.inneedcloud.com/job-posts",
+  "config": {
+    "links": "a[href^=\"/job-posts/\"]",
+    "title": "h1",
+    "body": "section.app-container:has(h1)",
+    "category": "h1",
+    "category_map": {
+      "Research Analyst": "business_analysis"
+    },
+    "location": "section:has(h1) span:contains(\"Bangladesh\")"
+  }
+}
