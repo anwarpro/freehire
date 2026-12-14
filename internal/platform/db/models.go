@@ -403,6 +403,53 @@ type CompanySlugAlias struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 }
 
+type CompanySourceCandidate struct {
+	ID               int64              `json:"id"`
+	NameKey          string             `json:"name_key"`
+	DisplayName      string             `json:"display_name"`
+	Status           string             `json:"status"`
+	Notes            string             `json:"notes"`
+	BoardID          pgtype.Int8        `json:"board_id"`
+	LinkedinSourceID pgtype.Int8        `json:"linkedin_source_id"`
+	FacebookSourceID pgtype.Int8        `json:"facebook_source_id"`
+	ReviewedBy       pgtype.Int8        `json:"reviewed_by"`
+	ReviewedAt       pgtype.Timestamptz `json:"reviewed_at"`
+	Version          int64              `json:"version"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+}
+
+type CompanySourceImport struct {
+	ID          int64              `json:"id"`
+	ContentHash string             `json:"content_hash"`
+	Filename    string             `json:"filename"`
+	Format      string             `json:"format"`
+	RowCount    int64              `json:"row_count"`
+	ImportedBy  pgtype.Int8        `json:"imported_by"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
+type CompanySourceInputRow struct {
+	ID           int64    `json:"id"`
+	ImportID     int64    `json:"import_id"`
+	CandidateID  int64    `json:"candidate_id"`
+	RowNumber    int64    `json:"row_number"`
+	OriginalName string   `json:"original_name"`
+	District     string   `json:"district"`
+	RawFields    []byte   `json:"raw_fields"`
+	Urls         []string `json:"urls"`
+	WebsiteHosts []string `json:"website_hosts"`
+}
+
+type CompanySourceReviewEvent struct {
+	ID          int64              `json:"id"`
+	CandidateID int64              `json:"candidate_id"`
+	ActorID     pgtype.Int8        `json:"actor_id"`
+	Version     int64              `json:"version"`
+	Snapshot    []byte             `json:"snapshot"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+}
+
 type CompanyVote struct {
 	UserID      int64              `json:"user_id"`
 	CompanySlug string             `json:"company_slug"`

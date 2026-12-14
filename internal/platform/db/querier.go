@@ -1271,6 +1271,7 @@ type Querier interface {
 	// What CloseEmptyFeedProviderJobs would close, for the safety-net worker's dry-run report.
 	// Same board_health re-validation as its close counterpart.
 	CountEmptyFeedProviderJobs(ctx context.Context, arg CountEmptyFeedProviderJobsParams) (int64, error)
+	CountExistingCompanyCandidates(ctx context.Context, dollar_1 []string) (int64, error)
 	// How many claims this account has filed since a cutoff, for the daily cap. Counts
 	// retracted rows too: filing and withdrawing in a loop is exactly the pattern the cap
 	// exists to bound, so forgiving it would leave the cap trivially bypassable.
@@ -1366,6 +1367,8 @@ type Querier interface {
 	// be inferred from a NULL job_id — an absence deleting the vacancy also produces. Users may own several of
 	// these. Returns the metadata the list and detail responses need.
 	CreateCV(ctx context.Context, arg CreateCVParams) (CreateCVRow, error)
+	CreateCompanySourceImport(ctx context.Context, arg CreateCompanySourceImportParams) (CompanySourceImport, error)
+	CreateCompanySourceReviewEvent(ctx context.Context, arg CreateCompanySourceReviewEventParams) error
 	CreateExperienceEmployment(ctx context.Context, arg CreateExperienceEmploymentParams) (CreateExperienceEmploymentRow, error)
 	CreateFacebookGroupSource(ctx context.Context, arg CreateFacebookGroupSourceParams) (FacebookGroupSource, error)
 	// File one person's claim that they applied to a posting and were never answered.
@@ -2468,6 +2471,8 @@ type Querier interface {
 	// Where a retired slug should 301 to. GET /companies/:slug consults this only AFTER missing
 	// in `companies`, so a re-created company always wins over a stale alias.
 	GetCompanySlugAlias(ctx context.Context, aliasSlug string) (string, error)
+	GetCompanySourceCandidate(ctx context.Context, id int64) (CompanySourceCandidate, error)
+	GetCompanySourceImportByHash(ctx context.Context, contentHash string) (CompanySourceImport, error)
 	// One company's posting views. No row means none in either window; the caller serves zeros.
 	GetCompanyViews(ctx context.Context, companySlug string) (GetCompanyViewsRow, error)
 	// The caller's current vote for a company (0 when none). Always returns one row.
@@ -3117,6 +3122,8 @@ type Querier interface {
 	// hidden row is a no-op). Returns the company_slug so the caller can recompute
 	// that company's counters in the same transaction. pgx.ErrNoRows on an unknown id.
 	HideCompanyFeedback(ctx context.Context, id int64) (string, error)
+	ImportCompanySourceCandidates(ctx context.Context, payload []byte) error
+	ImportCompanySourceRows(ctx context.Context, arg ImportCompanySourceRowsParams) error
 	IncrementThreadReplyCount(ctx context.Context, id int64) error
 	// How many rows each source has just written, and how many DISTINCT postings those rows
 	// stand for. The gap between the two is the signal: one posting stored under many boards.
@@ -3920,6 +3927,12 @@ type Querier interface {
 	// former-name slug candidates, instead of one CompanyExists round trip per
 	// candidate per entry (the dataset runs several thousand entries deep).
 	ListCompanySlugs(ctx context.Context) ([]string, error)
+	ListCompanySourceCandidates(ctx context.Context, arg ListCompanySourceCandidatesParams) ([]ListCompanySourceCandidatesRow, error)
+	ListCompanySourceImports(ctx context.Context) ([]CompanySourceImport, error)
+	ListCompanySourceInputRows(ctx context.Context, arg ListCompanySourceInputRowsParams) ([]ListCompanySourceInputRowsRow, error)
+	ListCompanySourceRegistry(ctx context.Context) ([]ListCompanySourceRegistryRow, error)
+	ListCompanySourceReviewEvents(ctx context.Context, candidateID int64) ([]CompanySourceReviewEvent, error)
+	ListCompanySourceSharedHosts(ctx context.Context, candidateID int64) ([]ListCompanySourceSharedHostsRow, error)
 	// ListCompanyWebsites returns the companies whose curated record holds a website, which
 	// is the only population cmd/publish-logo-domains can publish a domain for. ~17,900 rows
 	// of ~480,000 companies as of 2026-09-16.
@@ -5143,6 +5156,7 @@ type Querier interface {
 	// (see LockJobForVote for the drift this prevents). Called first in the vote
 	// transaction.
 	LockCompanyForVote(ctx context.Context, slug string) error
+	LockCompanySourceImport(ctx context.Context) error
 	LockCurriculumConfig(ctx context.Context) (CurriculumConfig, error)
 	// Worker reads privacy only to remove projections for pasted JDs. Team callers
 	// authorize through GetTeamJobReview before reaching this row lock.
@@ -5975,6 +5989,7 @@ type Querier interface {
 	// reason its job sibling is: the row is what stops a re-run after a partial failure from
 	// spending a bounded budget twice.
 	RecordCompanySearchPing(ctx context.Context, arg RecordCompanySearchPingParams) error
+	RecordCompanySourceImportEvents(ctx context.Context, arg RecordCompanySourceImportEventsParams) error
 	RecordCurriculumRun(ctx context.Context, arg RecordCurriculumRunParams) error
 	// One live (pending or accepted) row per term: the first ask inserts it and keeps its
 	// raw_term and submitted_by, every later ask only bumps the count. A rejected row is
@@ -6676,6 +6691,7 @@ type Querier interface {
 	// Records `retried` in the same statement: the history trigger only names transitions INTO
 	// a state, and clearing markers is the one write it cannot tell from any other.
 	RetryAutoApplyEntry(ctx context.Context, arg RetryAutoApplyEntryParams) (RetryAutoApplyEntryRow, error)
+	ReviewCompanySourceCandidate(ctx context.Context, arg ReviewCompanySourceCandidateParams) (CompanySourceCandidate, error)
 	ReviewCurriculumMatch(ctx context.Context, arg ReviewCurriculumMatchParams) (CurriculumMatch, error)
 	// An admin kill switch. Deliberately does not delete the row or free company_slug — see the
 	// migration comment: there is no self-service handoff on this MVP, so freeing the slug on

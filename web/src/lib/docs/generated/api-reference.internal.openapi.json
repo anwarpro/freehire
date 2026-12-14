@@ -52,6 +52,10 @@
       "description": "Private, session-cookie-only taught-skill matching. Managers configure mappings and browse all public postings; reviewers see only current assignments. Suggestions and evidence are deterministic and use no model calls. Reviewer labels take precedence and survive refreshes. Background matching is incremental; progress distinguishes an incomplete catalogue scan from no matches."
     },
     {
+      "name": "Company list import and review",
+      "description": "Moderator-only company discovery candidates with original CSV evidence. No import or review fetches URLs, enables sources or creates jobs. Apply migration 0225 before deploying."
+    },
+    {
       "name": "Company career pages",
       "description": "Moderator-managed company collection. Preview verifies a public HTTPS source before enabling it in the board catalogue. Unsupported sites remain explicit manual fallbacks. Jobs are collected and indexed asynchronously by the existing workers."
     },
@@ -2247,6 +2251,325 @@
         ],
         "tags": [
           "Curriculum matching"
+        ]
+      }
+    },
+    "/moderation/company-candidates/imports/preview": {
+      "post": {
+        "operationId": "post_moderation_company_candidates_imports_preview",
+        "summary": "Validate either company CSV format and preview row/group counts without writing.",
+        "description": "Body is {filename,csv}; UTF-8 CSV up to 2 MB, 10,000 rows, exact Bangladesh or placement headers in any order. Original BOM/line endings participate in the SHA-256 hash. Reports new/existing name groups, exact-file duplication, missing URLs, invalid URL values and within-file multiple-domain groups. Entire malformed files return 422.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "filename": {
+                    "type": "string",
+                    "description": "Original .csv filename."
+                  },
+                  "csv": {
+                    "type": "string",
+                    "description": "Exact UTF-8 file text, retaining BOM and line endings."
+                  }
+                },
+                "required": [
+                  "filename",
+                  "csv"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "moderatorAuth": []
+          }
+        ],
+        "tags": [
+          "Company list import and review"
+        ]
+      }
+    },
+    "/moderation/company-candidates/imports": {
+      "post": {
+        "operationId": "post_moderation_company_candidates_imports",
+        "summary": "Atomically import a validated company list as review candidates.",
+        "description": "Same body as preview. Exact-byte file reimports return already_imported=true and the existing import_id without writes, including concurrent submissions. New files retain immutable original fields and reopen reviewed/ignored groups for research. A group is not a verified employer; live boards and jobs are unchanged.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "filename": {
+                    "type": "string",
+                    "description": "Original .csv filename."
+                  },
+                  "csv": {
+                    "type": "string",
+                    "description": "Exact UTF-8 file text."
+                  }
+                },
+                "required": [
+                  "filename",
+                  "csv"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "moderatorAuth": []
+          }
+        ],
+        "tags": [
+          "Company list import and review"
+        ]
+      },
+      "get": {
+        "operationId": "get_moderation_company_candidates_imports",
+        "summary": "Last 20 import batches, filenames, row counts, hashes and attribution.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "{ \"data\": [] }"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "moderatorAuth": []
+          }
+        ],
+        "tags": [
+          "Company list import and review"
+        ]
+      }
+    },
+    "/moderation/company-candidates": {
+      "get": {
+        "operationId": "get_moderation_company_candidates",
+        "summary": "Search/filter a cursor-paginated review queue, including domain-conflict hints.",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Case-insensitive substring of display/original names, up to 200 bytes.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "imported, needs_research, reviewed or ignored; omit for all.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "Last group ID, initially 0. Up to 50 groups; meta.next_cursor=0 ends the walk.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "{ \"data\": [], \"meta\": { \"next_cursor\": 0 } }"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "moderatorAuth": []
+          }
+        ],
+        "tags": [
+          "Company list import and review"
+        ]
+      }
+    },
+    "/moderation/company-candidates/references": {
+      "get": {
+        "operationId": "get_moderation_company_candidates_references",
+        "summary": "Find up to 30 existing source references without changing collection.",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": true,
+            "description": "2–200 bytes of source name or stored URL.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                },
+                "example": "{ \"data\": [] }"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "moderatorAuth": []
+          }
+        ],
+        "tags": [
+          "Company list import and review"
+        ]
+      }
+    },
+    "/moderation/company-candidates/{id}": {
+      "get": {
+        "operationId": "get_moderation_company_candidates_id",
+        "summary": "Candidate, immutable input records, matching source suggestions, shared-host groups and recent review/import history.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Candidate group ID.",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "description": "Input-record cursor; 100 original records per page, meta.next_cursor=0 ends the walk. History is latest 20 events, shared-host suggestions up to 30.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "moderatorAuth": []
+          }
+        ],
+        "tags": [
+          "Company list import and review"
+        ]
+      },
+      "patch": {
+        "operationId": "patch_moderation_company_candidates_id",
+        "summary": "Save an assessment and optional existing-source reference with an atomic audit snapshot.",
+        "description": "expected_version is required; stale saves return 409 and preserve the existing record. Source references must exist; empty source_kind with source_id=0 clears a reference. No source settings, jobs or original CSV rows are edited.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Candidate group ID.",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "display_name": {
+                    "type": "string",
+                    "description": "1–200 characters with letters/numbers."
+                  },
+                  "status": {
+                    "type": "string",
+                    "description": "imported, needs_research, reviewed or ignored."
+                  },
+                  "notes": {
+                    "type": "string",
+                    "description": "Review rationale, up to 8,000 UTF-8 bytes."
+                  },
+                  "expected_version": {
+                    "type": "integer",
+                    "description": "Version from the loaded candidate."
+                  },
+                  "source_kind": {
+                    "type": "string",
+                    "description": "board, linkedin, facebook_group, or empty."
+                  },
+                  "source_id": {
+                    "type": "integer",
+                    "description": "Existing registry ID, or 0 for no reference."
+                  }
+                },
+                "required": [
+                  "display_name",
+                  "status",
+                  "notes",
+                  "expected_version",
+                  "source_kind",
+                  "source_id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          }
+        },
+        "security": [
+          {
+            "moderatorAuth": []
+          }
+        ],
+        "tags": [
+          "Company list import and review"
         ]
       }
     },

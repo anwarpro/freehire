@@ -25,6 +25,7 @@ Base URL: `https://freehire.me/api/v1`
 - [Team job discussion](#team-job-discussion)
 - [Student job follow-ups](#student-job-follow-ups)
 - [Curriculum matching](#curriculum-matching)
+- [Company list import and review](#company-list-import-and-review)
 - [Company career pages](#company-career-pages)
 - [Job reports](#job-reports)
 - [Moderator jobs](#moderator-jobs)
@@ -1243,6 +1244,155 @@ curl "https://freehire.me/api/v1/team/curriculum/jobs/python-engineer/history" -
 
 ```json
 { "data": [] }
+```
+
+## Company list import and review
+
+Moderator-only company discovery candidates with original CSV evidence. No import or review fetches URLs, enables sources or creates jobs. Apply migration 0225 before deploying.
+
+### `POST /moderation/company-candidates/imports/preview`
+
+**Auth:** Moderator
+
+Validate either company CSV format and preview row/group counts without writing.
+
+Body is {filename,csv}; UTF-8 CSV up to 2 MB, 10,000 rows, exact Bangladesh or placement headers in any order. Original BOM/line endings participate in the SHA-256 hash. Reports new/existing name groups, exact-file duplication, missing URLs, invalid URL values and within-file multiple-domain groups. Entire malformed files return 422.
+
+**Body**
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `filename` | string | yes | Original .csv filename. |
+| `csv` | string | yes | Exact UTF-8 file text, retaining BOM and line endings. |
+
+```bash
+curl -X POST "https://freehire.me/api/v1/moderation/company-candidates/imports/preview" -b cookies.txt -H 'Content-Type: application/json' --data-binary @company-import.json
+```
+
+### `POST /moderation/company-candidates/imports`
+
+**Auth:** Moderator
+
+Atomically import a validated company list as review candidates.
+
+Same body as preview. Exact-byte file reimports return already_imported=true and the existing import_id without writes, including concurrent submissions. New files retain immutable original fields and reopen reviewed/ignored groups for research. A group is not a verified employer; live boards and jobs are unchanged.
+
+**Body**
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `filename` | string | yes | Original .csv filename. |
+| `csv` | string | yes | Exact UTF-8 file text. |
+
+```bash
+curl -X POST "https://freehire.me/api/v1/moderation/company-candidates/imports" -b cookies.txt -H 'Content-Type: application/json' --data-binary @company-import.json
+```
+
+### `GET /moderation/company-candidates/imports`
+
+**Auth:** Moderator
+
+Last 20 import batches, filenames, row counts, hashes and attribution.
+
+```bash
+curl "https://freehire.me/api/v1/moderation/company-candidates/imports" -b cookies.txt
+```
+
+```json
+{ "data": [] }
+```
+
+### `GET /moderation/company-candidates`
+
+**Auth:** Moderator
+
+Search/filter a cursor-paginated review queue, including domain-conflict hints.
+
+**Query parameters**
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `search` | string | no | Case-insensitive substring of display/original names, up to 200 bytes. |
+| `status` | string | no | imported, needs_research, reviewed or ignored; omit for all. |
+| `after` | integer | no | Last group ID, initially 0. Up to 50 groups; meta.next_cursor=0 ends the walk. |
+
+```bash
+curl "https://freehire.me/api/v1/moderation/company-candidates?status=needs_research" -b cookies.txt
+```
+
+```json
+{ "data": [], "meta": { "next_cursor": 0 } }
+```
+
+### `GET /moderation/company-candidates/references`
+
+**Auth:** Moderator
+
+Find up to 30 existing source references without changing collection.
+
+**Query parameters**
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `search` | string | yes | 2–200 bytes of source name or stored URL. |
+
+```bash
+curl "https://freehire.me/api/v1/moderation/company-candidates/references?search=Acme" -b cookies.txt
+```
+
+```json
+{ "data": [] }
+```
+
+### `GET /moderation/company-candidates/{id}`
+
+**Auth:** Moderator
+
+Candidate, immutable input records, matching source suggestions, shared-host groups and recent review/import history.
+
+**Path parameters**
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | integer | yes | Candidate group ID. |
+
+**Query parameters**
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `after` | integer | no | Input-record cursor; 100 original records per page, meta.next_cursor=0 ends the walk. History is latest 20 events, shared-host suggestions up to 30. |
+
+```bash
+curl "https://freehire.me/api/v1/moderation/company-candidates/1" -b cookies.txt
+```
+
+### `PATCH /moderation/company-candidates/{id}`
+
+**Auth:** Moderator
+
+Save an assessment and optional existing-source reference with an atomic audit snapshot.
+
+expected_version is required; stale saves return 409 and preserve the existing record. Source references must exist; empty source_kind with source_id=0 clears a reference. No source settings, jobs or original CSV rows are edited.
+
+**Path parameters**
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `id` | integer | yes | Candidate group ID. |
+
+**Body**
+
+| Name | Type | Required | Description |
+| --- | --- | --- | --- |
+| `display_name` | string | yes | 1–200 characters with letters/numbers. |
+| `status` | string | yes | imported, needs_research, reviewed or ignored. |
+| `notes` | string | yes | Review rationale, up to 8,000 UTF-8 bytes. |
+| `expected_version` | integer | yes | Version from the loaded candidate. |
+| `source_kind` | string | yes | board, linkedin, facebook_group, or empty. |
+| `source_id` | integer | yes | Existing registry ID, or 0 for no reference. |
+
+```bash
+curl -X PATCH "https://freehire.me/api/v1/moderation/company-candidates/1" -b cookies.txt -H 'Content-Type: application/json' --data-binary @company-review.json
 ```
 
 ## Company career pages
