@@ -761,9 +761,9 @@ export function createApi(
   async function companyCandidates(params: URLSearchParams): Promise<CompanyCandidatePage> { return request(`/api/v1/moderation/company-candidates?${params}`); }
   async function companyCandidate(id: number, after = 0): Promise<CompanyCandidateDetail> { return request(`/api/v1/moderation/company-candidates/${id}?after=${after}`); }
   async function companyImports(): Promise<CompanySourceImport[]> { return requestData('/api/v1/moderation/company-candidates/imports'); }
-  async function previewCompanyImport(input: CompanyImportInput): Promise<CompanyImportPreview> { return requestData('/api/v1/moderation/company-candidates/imports/preview', { method: 'POST', body: JSON.stringify(input) }); }
-  async function importCompanies(input: CompanyImportInput): Promise<CompanyImportPreview> { return requestData('/api/v1/moderation/company-candidates/imports', { method: 'POST', body: JSON.stringify(input) }); }
-  async function reviewCompanyCandidate(id: number, input: CompanyReviewInput): Promise<CompanyCandidate> { return requestData(`/api/v1/moderation/company-candidates/${id}`, { method: 'PATCH', body: JSON.stringify(input) }); }
+  async function previewCompanyImport(input: CompanyImportInput): Promise<CompanyImportPreview> { return requestData('/api/v1/moderation/company-candidates/imports/preview', jsonBody('POST', input)); }
+  async function importCompanies(input: CompanyImportInput): Promise<CompanyImportPreview> { return requestData('/api/v1/moderation/company-candidates/imports', jsonBody('POST', input)); }
+  async function reviewCompanyCandidate(id: number, input: CompanyReviewInput): Promise<CompanyCandidate> { return requestData(`/api/v1/moderation/company-candidates/${id}`, jsonBody('PATCH', input)); }
   async function companySourceReferences(search: string): Promise<CompanySourceReference[]> { return requestData(`/api/v1/moderation/company-candidates/references?${new URLSearchParams({ search })}`); }
   async function previewCareerSource(input: CareerInput): Promise<CareerPreview> {
     return (await request<{ data: CareerPreview }>('/api/v1/moderation/career-pages/preview', { method: 'POST', body: JSON.stringify(input) })).data;
