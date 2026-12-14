@@ -289,3 +289,18 @@ func TestCareerApplicationStatusValidation(t *testing.T) {
 		t.Fatal("accepted oversized state map")
 	}
 }
+
+func TestCareerStructuredDetailUsesHTMLLocationFallback(t *testing.T) {
+	cfg := &CareerPageConfig{Links: "a.job", Location: ".workplace", DefaultLocation: "Fallback City"}
+	e := CompanyEntry{Company: "Employer", Provider: "careerpage", Board: "https://example.test/careers", CareerPage: cfg}
+	f := careerFixture{e.Board: `<a class="job" href="/role">Role</a>`, "https://example.test/role": `<p class="workplace">Dhaka</p><script type="application/ld+json">{"@type":"JobPosting","title":"WordPress Developer","description":"Full published responsibilities","datePosted":"2021-12-15T08:09:48Z","jobLocation":{"@type":"Place","address":"Dhaka"}}</script>`}
+	jobs, err := NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 1 || jobs[0].Location != "Dhaka" || jobs[0].PostedAt == nil || jobs[0].PostedAt.Year() != 2021 || jobs[0].Description != "Full published responsibilities" {
+		t.Fatalf("lost structured facts/fallback: %+v %v", jobs, err)
+	}
+	f["https://example.test/role"] = `<p class="workplace">Dhaka</p><script type="application/ld+json">{"@type":"JobPosting","title":"Developer","description":"Full published responsibilities","jobLocation":{"@type":"Place","address":{"addressLocality":"London","addressCountry":"GB"}}}</script>`
+	jobs, err = NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 1 || !strings.Contains(jobs[0].Location, "London") || strings.Contains(jobs[0].Location, "Dhaka") {
+		t.Fatalf("HTML overrode structured address: %+v %v", jobs, err)
+	}
+}

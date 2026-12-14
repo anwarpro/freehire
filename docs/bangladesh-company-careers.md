@@ -204,3 +204,12 @@ text. Unrecognized or conflicting states, or a missing/ambiguous region, fail th
 board. A closed state uses the existing removal pipeline without fabricating a
 date; an open state cannot override an expired deadline. Configuration is optional
 and existing collectors retain their behavior.
+
+## Structured detail location fallback
+
+A configured `location` selector also supplies a fallback on a detail parsed from
+JobPosting data. Use it when the publisher omits a usable structured address, such
+as a text-only postal address unsupported by the shared schema reader. A usable
+structured location keeps precedence, then the detail selector, then an explicitly
+verified default location. Structured descriptions and publication timestamps stay
+intact; this does not replace an old posting date with the crawl date.
