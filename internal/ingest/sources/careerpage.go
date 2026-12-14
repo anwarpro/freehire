@@ -7,8 +7,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
+
+	"github.com/strelov1/freehire/internal/dict/vocab"
 
 	"github.com/andybalholm/cascadia"
 	"golang.org/x/net/html"
@@ -17,19 +20,21 @@ import (
 // CareerPageConfig describes a server-rendered career listing. Empty selectors use
 // schema.org JobPosting. Selectors are curator configuration, never executable code.
 type CareerPageConfig struct {
-	Links            string   `json:"links,omitempty"`
-	Title            string   `json:"title,omitempty"`
-	Body             string   `json:"body,omitempty"`
-	Location         string   `json:"location,omitempty"`
-	Posted           string   `json:"posted,omitempty"`
-	Deadline         string   `json:"deadline,omitempty"`
-	DeadlineFormat   string   `json:"deadline_format,omitempty"`
-	DeadlineTimezone string   `json:"deadline_timezone,omitempty"`
-	DeadlineOptional bool     `json:"deadline_optional,omitempty"`
-	Next             string   `json:"next,omitempty"`
-	EmptyText        string   `json:"empty_text,omitempty"`
-	DetailHosts      []string `json:"detail_hosts,omitempty"`
-	DefaultLocation  string   `json:"default_location,omitempty"`
+	Category         string            `json:"category,omitempty"`
+	CategoryMap      map[string]string `json:"category_map,omitempty"`
+	Links            string            `json:"links,omitempty"`
+	Title            string            `json:"title,omitempty"`
+	Body             string            `json:"body,omitempty"`
+	Location         string            `json:"location,omitempty"`
+	Posted           string            `json:"posted,omitempty"`
+	Deadline         string            `json:"deadline,omitempty"`
+	DeadlineFormat   string            `json:"deadline_format,omitempty"`
+	DeadlineTimezone string            `json:"deadline_timezone,omitempty"`
+	DeadlineOptional bool              `json:"deadline_optional,omitempty"`
+	Next             string            `json:"next,omitempty"`
+	EmptyText        string            `json:"empty_text,omitempty"`
+	DetailHosts      []string          `json:"detail_hosts,omitempty"`
+	DefaultLocation  string            `json:"default_location,omitempty"`
 }
 
 // CareerPageURL canonicalizes a crawl identity without discarding meaningful query parameters.
@@ -51,7 +56,7 @@ func CareerPageURL(raw string) (string, error) {
 }
 
 func (c CareerPageConfig) Validate() error {
-	for _, s := range []string{c.Links, c.Title, c.Body, c.Location, c.Posted, c.Deadline, c.Next} {
+	for _, s := range []string{c.Links, c.Title, c.Body, c.Location, c.Posted, c.Deadline, c.Category, c.Next} {
 		if len(s) > 512 {
 			return fmt.Errorf("selector exceeds 512 characters")
 		}
@@ -66,6 +71,20 @@ func (c CareerPageConfig) Validate() error {
 	}
 	if c.EmptyText != "" && len(strings.TrimSpace(c.EmptyText)) < 8 {
 		return fmt.Errorf("empty-list notice must have at least eight characters")
+	}
+	if c.Category != "" && (c.Body == "" || c.Links == "") {
+		return fmt.Errorf("category selectors require custom job-link and description selectors")
+	}
+	if len(c.CategoryMap) > 30 || (len(c.CategoryMap) > 0 && c.Category == "") {
+		return fmt.Errorf("category mappings require a category selector and at most 30 labels")
+	}
+	seenLabels := make(map[string]bool)
+	for label, category := range c.CategoryMap {
+		normalized := strings.ToLower(strings.Join(strings.Fields(label), " "))
+		if normalized == "" || len(label) > 200 || seenLabels[normalized] || !slices.Contains(vocab.CategoryValues, category) {
+			return fmt.Errorf("category mappings require unique nonempty labels and canonical category values")
+		}
+		seenLabels[normalized] = true
 	}
 	if c.Deadline != "" && (c.Body == "" || c.Links == "") {
 		return fmt.Errorf("deadline selectors require custom job-link and description selectors")
@@ -271,11 +290,25 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 				job.ApplicationDeadline = deadline
 				job.Removed = deadline != nil && !deadline.After(time.Now())
 			}
+			if cfg.Category != "" {
+				nodes := careerNodes(detail, cfg.Category)
+				if len(nodes) != 1 || strings.TrimSpace(textContent(nodes[0])) == "" {
+					return nil, fmt.Errorf("careerpage: category selector must match one nonempty employer label at %s (matched %d)", loc, len(nodes))
+				}
+				label := strings.ToLower(strings.Join(strings.Fields(textContent(nodes[0])), " "))
+				for raw, category := range cfg.CategoryMap {
+					if strings.ToLower(strings.Join(strings.Fields(raw), " ")) == label {
+						job.Category = category
+						break
+					}
+				}
+				// Unmapped employer labels retain the ordinary title-based classification.
+			}
 			job.URL = loc
 			job.ExternalID = careerIdentity(loc)
 			jobs = append(jobs, job)
 		}
-		if count == 0 && (len(LDJobPostings(root)) == 0 || cfg.Deadline != "") && (cfg.EmptyText == "" || !strings.Contains(strings.ToLower(careerVisibleText(root)), strings.ToLower(cfg.EmptyText))) {
+		if count == 0 && (len(LDJobPostings(root)) == 0 || cfg.Deadline != "" || cfg.Category != "") && (cfg.EmptyText == "" || !strings.Contains(strings.ToLower(careerVisibleText(root)), strings.ToLower(cfg.EmptyText))) {
 			return nil, fmt.Errorf("careerpage: no verified jobs or configured empty-list notice; page may require JavaScript or changed markup")
 		}
 		next = ""

@@ -3,9 +3,10 @@ package sources
 import (
 	"context"
 	"fmt"
-	"golang.org/x/net/html"
 	"strings"
 	"testing"
+
+	"golang.org/x/net/html"
 )
 
 type careerFixture map[string]string
@@ -168,5 +169,52 @@ func TestCareerHTMLExplicitlyOptionalDeadlines(t *testing.T) {
 	}
 	if (CareerPageConfig{DeadlineOptional: true}).Validate() == nil {
 		t.Fatal("optional deadline without selector accepted")
+	}
+}
+
+func TestCareerEmployerCategoryMappings(t *testing.T) {
+	e := CompanyEntry{Company: "Employer", Provider: "careerpage", Board: "https://example.test/careers", CareerPage: &CareerPageConfig{Links: "a.job", Body: "article", Category: ".category", CategoryMap: map[string]string{" SQA ": "qa"}}}
+	f := careerFixture{e.Board: `<a class="job" href="/role">Role</a>`, "https://example.test/role": `<h1>Senior SQA Engineer</h1><article>Software testing responsibilities</article><p class="category">sqa</p>`}
+	jobs, err := NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 1 || jobs[0].Category != "qa" {
+		t.Fatalf("employer mapping: %+v %v", jobs, err)
+	}
+	id := jobs[0].ExternalID
+	f["https://example.test/role"] = `<h1>Software Engineer</h1><article>Development responsibilities</article><p class="category">Engineering</p>`
+	jobs, err = NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 1 || jobs[0].Category != "" || jobs[0].ExternalID != id {
+		t.Fatalf("unmapped label or identity: %+v %v", jobs, err)
+	}
+	for _, markup := range []string{"", `<p class="category"> </p>`, `<p class="category">SQA</p><p class="category">Engineering</p>`} {
+		f["https://example.test/role"] = `<h1>Role</h1><article>Responsibilities</article>` + markup
+		if _, err := NewCompanyCareerPage(f).Fetch(context.Background(), e); err == nil {
+			t.Fatalf("accepted missing/ambiguous category: %q", markup)
+		}
+	}
+	f[e.Board] = `<script type="application/ld+json">{"@type":"JobPosting","title":"Unrelated","description":"Unrelated"}</script>`
+	if _, err := NewCompanyCareerPage(f).Fetch(context.Background(), e); err == nil {
+		t.Fatal("structured data bypassed the configured category contract")
+	}
+}
+
+func TestCareerCategoryMappingValidation(t *testing.T) {
+	for _, cfg := range []CareerPageConfig{
+		{Category: ".category"},
+		{CategoryMap: map[string]string{"SQA": "qa"}},
+		{Links: "a", Body: "article", Category: "[invalid"},
+		{Links: "a", Body: "article", Category: "p", CategoryMap: map[string]string{"SQA": "unknown"}},
+		{Links: "a", Body: "article", Category: "p", CategoryMap: map[string]string{" ": "qa"}},
+		{Links: "a", Body: "article", Category: "p", CategoryMap: map[string]string{"SQA": "qa", " sqa ": "backend"}},
+	} {
+		if err := cfg.Validate(); err == nil {
+			t.Fatalf("accepted invalid mapping: %+v", cfg)
+		}
+	}
+	cfg := CareerPageConfig{Links: "a", Body: "article", Category: "p", CategoryMap: map[string]string{}}
+	for i := 0; i < 31; i++ {
+		cfg.CategoryMap[fmt.Sprint(i)] = "qa"
+	}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("accepted oversized map")
 	}
 }
