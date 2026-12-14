@@ -1,0 +1,13 @@
+{
+  "company": "itcroc",
+  "url": "https://itcroc.com/careers/",
+  "config": {
+    "links": "a[href^=\"https://itcroc.com/careers/\"]:not([href=\"https://itcroc.com/careers/\"])",
+    "title": "h1",
+    "body": ".elementor-element-fadaea3",
+    "deadline": "h2:contains(\"Deadline:\")",
+    "deadline_format": "english_date",
+    "deadline_timezone": "Asia/Dhaka",
+    "location": ".elementor-icon-list-text:contains(\"Bangladesh Only\")"
+  }
+}
