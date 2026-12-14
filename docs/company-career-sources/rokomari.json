@@ -1,0 +1,17 @@
+{
+  "company": "Rokomari.com",
+  "url": "https://www.rokomari.com/career/job",
+  "config": {
+    "links": "a[href^=\"/career/job/\"]",
+    "title": "h1.career-detail__title",
+    "body": ".career-detail__main",
+    "location": ".career-detail__facts div:has(dt:contains(\"Location\")) dd",
+    "deadline": ".career-detail__deadline",
+    "deadline_format": "english_date",
+    "deadline_timezone": "Asia/Dhaka",
+    "category": ".career-detail__facts div:has(dt:contains(\"Department\")) dd",
+    "category_map": {
+      "Supply Chain Management (Purchase)": "logistics"
+    }
+  }
+}
