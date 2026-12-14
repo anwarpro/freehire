@@ -25,6 +25,7 @@ type CareerPageConfig struct {
 	Deadline         string   `json:"deadline,omitempty"`
 	DeadlineFormat   string   `json:"deadline_format,omitempty"`
 	DeadlineTimezone string   `json:"deadline_timezone,omitempty"`
+	DeadlineOptional bool     `json:"deadline_optional,omitempty"`
 	Next             string   `json:"next,omitempty"`
 	EmptyText        string   `json:"empty_text,omitempty"`
 	DetailHosts      []string `json:"detail_hosts,omitempty"`
@@ -69,8 +70,8 @@ func (c CareerPageConfig) Validate() error {
 	if c.Deadline != "" && (c.Body == "" || c.Links == "") {
 		return fmt.Errorf("deadline selectors require custom job-link and description selectors")
 	}
-	if c.Deadline == "" && (c.DeadlineFormat != "" || c.DeadlineTimezone != "") {
-		return fmt.Errorf("deadline format/timezone requires a deadline selector")
+	if c.Deadline == "" && (c.DeadlineFormat != "" || c.DeadlineTimezone != "" || c.DeadlineOptional) {
+		return fmt.Errorf("deadline options require a deadline selector")
 	}
 	switch c.DeadlineFormat {
 	case "", "iso", "day_month_year", "day_month_name_year":
@@ -268,7 +269,7 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 					return nil, fmt.Errorf("careerpage: detail deadline: %w", err)
 				}
 				job.ApplicationDeadline = deadline
-				job.Removed = !deadline.After(time.Now())
+				job.Removed = deadline != nil && !deadline.After(time.Now())
 			}
 			job.URL = loc
 			job.ExternalID = careerIdentity(loc)
@@ -356,6 +357,9 @@ func careerDeadline(raw string) *time.Time {
 // fails the board instead of silently publishing a role with unknown expiry.
 func careerHTMLDeadline(root *html.Node, cfg CareerPageConfig) (*time.Time, error) {
 	nodes := careerNodes(root, cfg.Deadline)
+	if len(nodes) == 0 && cfg.DeadlineOptional {
+		return nil, nil
+	}
 	if len(nodes) != 1 {
 		return nil, fmt.Errorf("deadline selector must match exactly one element")
 	}

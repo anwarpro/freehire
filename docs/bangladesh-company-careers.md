@@ -44,7 +44,10 @@ These URLs are research targets, not connected collectors.
    and the source timezone (for example `Asia/Dhaka`). A date-only deadline includes
    the whole stated day; timestamps retain their published offset. The selector
    must match exactly one parseable date on every detail page, otherwise the
-   board fails verification. Text may include `Deadline:` or `Application deadline:`. Cross-host detail links need an
+   board fails verification. For an employer that genuinely omits dates on some
+   roles, explicitly allow missing deadlines; only a zero-match result becomes
+   unknown. Multiple or malformed dates still fail, and unknown updates preserve
+   an already-known deadline through the existing job upsert. Text may include `Deadline:` or `Application deadline:`. Cross-host detail links need an
    explicit hostname allowlist. Only use a fallback location the source confirms.
 5. Inspect the active/expired counts and sample job titles. **Enable collection**
    verifies again and writes a pending board through `boardcatalog.Inserter`.

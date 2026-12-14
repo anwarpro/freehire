@@ -146,3 +146,27 @@ func TestCareerHTMLDeadlineCannotBeBypassedByListingStructuredData(t *testing.T)
 		t.Fatal("configured deadline was bypassed by unrelated listing structured data")
 	}
 }
+
+func TestCareerHTMLExplicitlyOptionalDeadlines(t *testing.T) {
+	cfg := CareerPageConfig{Links: "a.job", Body: "article", Deadline: ".deadline", DeadlineOptional: true, DeadlineFormat: "day_month_name_year", DeadlineTimezone: "Asia/Dhaka"}
+	e := CompanyEntry{Company: "Employer", Board: "https://example.test/careers", CareerPage: &cfg}
+	f := careerFixture{e.Board: `<a class="job" href="/job/1">Engineer</a>`, "https://example.test/job/1": `<h1>Engineer</h1><article>Build APIs</article>`}
+	jobs, err := NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 1 || jobs[0].ApplicationDeadline != nil || jobs[0].Removed {
+		t.Fatalf("missing published date must stay unknown: %+v %v", jobs, err)
+	}
+	f["https://example.test/job/1"] += `<p class="deadline">Deadline: 10 January, 2020</p>`
+	jobs, err = NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || !jobs[0].Removed || jobs[0].ApplicationDeadline == nil {
+		t.Fatalf("optional cannot discard a published expired date: %+v %v", jobs, err)
+	}
+	for _, markup := range []string{`<p class="deadline">Deadline: unknown</p>`, `<p class="deadline">10 January, 2035</p><p class="deadline">11 January, 2035</p>`} {
+		f["https://example.test/job/1"] = `<h1>Engineer</h1><article>Build APIs</article>` + markup
+		if _, err := NewCompanyCareerPage(f).Fetch(context.Background(), e); err == nil {
+			t.Fatal("optional accepted malformed or ambiguous deadline")
+		}
+	}
+	if (CareerPageConfig{DeadlineOptional: true}).Validate() == nil {
+		t.Fatal("optional deadline without selector accepted")
+	}
+}
