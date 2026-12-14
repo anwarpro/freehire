@@ -68,3 +68,13 @@ it('preserves employer category mappings and blocks malformed edits after a prev
   expect(screen.getByRole('alert').textContent).toContain('require an employer category selector');
   expect(screen.getByRole('button', { name: 'Enable collection' }).hasAttribute('disabled')).toBe(true);
 });
+
+it('round-trips the explicit English deadline format through preview', async () => {
+  const config = { links: 'a.job', title: 'h1', body: 'article', deadline: '.deadline', deadline_format: 'english_date', deadline_timezone: 'Asia/Dhaka' };
+  mocks.listCareerSources.mockResolvedValue({ shortlist: [], data: [{ ...seed, config, id: 12, provider: 'careerpage', board: seed.url, status: 'retired', state: 'paused' }] });
+  render(CareerSourcesView);
+  await fireEvent.click(await screen.findByRole('button', { name: 'Configure again' }));
+  expect((screen.getByLabelText('Deadline format') as HTMLSelectElement).value).toBe('english_date');
+  await verify();
+  expect(mocks.previewCareerSource).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining(config) }));
+});

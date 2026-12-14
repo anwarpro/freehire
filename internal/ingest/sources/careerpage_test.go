@@ -218,3 +218,21 @@ func TestCareerCategoryMappingValidation(t *testing.T) {
 		t.Fatal("accepted oversized map")
 	}
 }
+
+func TestCareerEnglishDeadlines(t *testing.T) {
+	for _, raw := range []string{"31 December 2026", "31 December, 2026", "31 Dec, 2026", "December 31, 2026", "31st December 2026", "December 31st, 2026", "31 dec 2026"} {
+		t.Run(raw, func(t *testing.T) {
+			doc, _ := html.Parse(strings.NewReader("<time>" + raw + "</time>"))
+			at, err := careerHTMLDeadline(doc, CareerPageConfig{Deadline: "time", DeadlineFormat: "english_date", DeadlineTimezone: "Asia/Dhaka"})
+			if err != nil || at == nil || at.UTC().Format("2006-01-02T15:04:05Z") != "2026-12-31T18:00:00Z" {
+				t.Fatalf("deadline %q: %v %v", raw, at, err)
+			}
+		})
+	}
+	for _, raw := range []string{"31 February 2026", "01/02/2026", "31 December 2026 or 1 January 2027", "tomorrow", "31 December 2026 12:00", "31 December 2026 UTC"} {
+		doc, _ := html.Parse(strings.NewReader("<time>" + raw + "</time>"))
+		if _, err := careerHTMLDeadline(doc, CareerPageConfig{Deadline: "time", DeadlineFormat: "english_date"}); err == nil {
+			t.Fatalf("accepted ambiguous/unreadable date %q", raw)
+		}
+	}
+}

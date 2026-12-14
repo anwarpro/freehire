@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -93,7 +94,7 @@ func (c CareerPageConfig) Validate() error {
 		return fmt.Errorf("deadline options require a deadline selector")
 	}
 	switch c.DeadlineFormat {
-	case "", "iso", "day_month_year", "day_month_name_year":
+	case "", "iso", "day_month_year", "day_month_name_year", "english_date":
 	default:
 		return fmt.Errorf("unsupported deadline format")
 	}
@@ -425,10 +426,28 @@ func careerHTMLDeadline(root *html.Node, cfg CareerPageConfig) (*time.Time, erro
 		}
 	}
 	at, err := time.ParseInLocation(layout, raw, zone)
+	if format == "english_date" {
+		at, err = careerEnglishDate(raw, zone)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("unreadable deadline")
 	}
 	// Date-only advertisements accept applications for the whole stated day.
 	at = at.AddDate(0, 0, 1)
 	return &at, nil
+}
+
+var careerOrdinalDay = regexp.MustCompile(`(?i)\b([0-9]{1,2})(st|nd|rd|th)\b`)
+
+// English month names make day-first and month-first advertisements unambiguous.
+// Numeric dates and extra text still require another explicitly chosen format.
+func careerEnglishDate(raw string, zone *time.Location) (time.Time, error) {
+	raw = strings.Join(strings.Fields(strings.ReplaceAll(raw, ",", " ")), " ")
+	raw = careerOrdinalDay.ReplaceAllString(raw, "$1")
+	for _, layout := range []string{"2 January 2006", "2 Jan 2006", "January 2 2006", "Jan 2 2006"} {
+		if at, err := time.ParseInLocation(layout, raw, zone); err == nil {
+			return at, nil
+		}
+	}
+	return time.Time{}, fmt.Errorf("unreadable English deadline")
 }

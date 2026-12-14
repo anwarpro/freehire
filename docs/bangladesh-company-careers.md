@@ -178,3 +178,11 @@ In the moderator source form, configure the employer category selector and JSON
 label mappings, preview, then enable. Existing settings round-trip through the
 form; malformed JSON disables preview and enable. A source markup change that
 removes or duplicates the selected label fails collection instead of guessing.
+
+## Named English deadlines
+
+Choose `deadline_format: "english_date"` for employer dates such as `31 Dec 2026`,
+`31 December, 2026`, `December 31, 2026`, or `30th June 2026`. English month names
+make the order explicit. Numeric dates, date ranges, invalid calendar days and
+extra time/timezone text fail verification. Date-only deadlines still include
+the full advertised day in `deadline_timezone`; existing formats are unchanged.
