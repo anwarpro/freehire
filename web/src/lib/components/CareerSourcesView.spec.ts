@@ -78,3 +78,16 @@ it('round-trips the explicit English deadline format through preview', async () 
   await verify();
   expect(mocks.previewCareerSource).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining(config) }));
 });
+
+it('preserves application status notices and blocks invalid states after preview', async () => {
+  const config = { links: 'a.job', title: 'h1', body: 'article', status: 'aside', status_map: { 'Apply for this position': 'open', 'Applications are currently closed': 'closed' } };
+  mocks.listCareerSources.mockResolvedValue({ shortlist: [], data: [{ ...seed, config, id: 12, provider: 'careerpage', board: seed.url, status: 'retired', state: 'paused' }] });
+  render(CareerSourcesView);
+  await fireEvent.click(await screen.findByRole('button', { name: 'Configure again' }));
+  await verify();
+  expect(mocks.previewCareerSource).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining(config) }));
+  await fireEvent.input(screen.getByLabelText('Application status notice mappings (JSON)'), { target: { value: '{"Applications are closed":"maybe"}' } });
+  expect(screen.getByRole('alert').textContent).toContain('open or closed');
+  expect(screen.getByRole('button', { name: 'Enable collection' }).hasAttribute('disabled')).toBe(true);
+  expect(screen.getByRole('button', { name: 'Preview collection' }).hasAttribute('disabled')).toBe(true);
+});

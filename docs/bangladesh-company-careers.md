@@ -192,3 +192,15 @@ Choose `deadline_format: "english_date"` for employer dates such as `31 Dec 2026
 make the order explicit. Numeric dates, date ranges, invalid calendar days and
 extra time/timezone text fail verification. Date-only deadlines still include
 the full advertised day in `deadline_timezone`; existing formats are unchanged.
+
+## Explicit application state
+
+Some employers keep expired cards in their career listing and close applications
+without publishing a deadline. Configure `status` to select one authoritative
+application region and `status_map` to interpret its exact published notices, for
+example `{"Apply for this position":"open","Applications are currently closed for this role.":"closed"}`.
+Notice matching folds case/whitespace within that region and ignores script/style
+text. Unrecognized or conflicting states, or a missing/ambiguous region, fail the
+board. A closed state uses the existing removal pipeline without fabricating a
+date; an open state cannot override an expired deadline. Configuration is optional
+and existing collectors retain their behavior.

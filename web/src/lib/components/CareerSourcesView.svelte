@@ -16,6 +16,16 @@
   let location = $state(''); let posted = $state(''); let next = $state('');
   let deadline = $state(''); let deadlineFormat = $state<NonNullable<CareerPageConfig['deadline_format']>>(''); let deadlineTimezone = $state(''); let deadlineOptional = $state(false);
   let emptyText = $state(''); let detailHosts = $state(''); let defaultLocation = $state('');
+  let statusSelector = $state(''); let statusMapText = $state('');
+  const statusMapping = $derived.by(() => {
+    if (!statusMapText.trim()) return { value: {} as Record<string, 'open' | 'closed'>, error: statusSelector.trim() ? 'Application status requires notice mappings.' : '' };
+    try {
+      const parsed: unknown = JSON.parse(statusMapText);
+      if (parsed === null || Array.isArray(parsed) || typeof parsed !== 'object' || Object.values(parsed).some(v => v !== 'open' && v !== 'closed')) throw new Error('Invalid mapping');
+      if (!statusSelector.trim()) throw new Error('Missing selector');
+      return { value: parsed as Record<string, 'open' | 'closed'>, error: '' };
+    } catch { return { value: {} as Record<string, 'open' | 'closed'>, error: 'Application status mappings require a selector and a JSON object of exact notices mapped to open or closed.' }; }
+  });
   let category = $state(''); let categoryMapText = $state('');
   const categoryMapping = $derived.by(() => {
     if (!categoryMapText.trim()) return { value: {} as Record<string, string>, error: '' };
@@ -28,8 +38,8 @@
   });
   let preview = $state<CareerPreview | null>(null);
   let previewKey = $state('');
-  const input = $derived<CareerInput>({ company: company.trim(), url: url.trim(), ...(advanced ? { config: { links, title, body, location, posted, next, ...(category.trim() ? { category, category_map: categoryMapping.value } : {}), ...(deadline.trim() ? { deadline, deadline_format: deadlineFormat, deadline_timezone: deadlineTimezone, deadline_optional: deadlineOptional } : {}), empty_text: emptyText, detail_hosts: detailHosts.split(',').map(v => v.trim()).filter(Boolean), default_location: defaultLocation } } : {}) });
-  const canEnable = $derived(!(advanced && categoryMapping.error) && preview !== null && previewKey === JSON.stringify(input));
+  const input = $derived<CareerInput>({ company: company.trim(), url: url.trim(), ...(advanced ? { config: { links, title, body, location, posted, next, ...(statusSelector.trim() ? { status: statusSelector, status_map: statusMapping.value } : {}), ...(category.trim() ? { category, category_map: categoryMapping.value } : {}), ...(deadline.trim() ? { deadline, deadline_format: deadlineFormat, deadline_timezone: deadlineTimezone, deadline_optional: deadlineOptional } : {}), empty_text: emptyText, detail_hosts: detailHosts.split(',').map(v => v.trim()).filter(Boolean), default_location: defaultLocation } } : {}) });
+  const canEnable = $derived(!(advanced && (categoryMapping.error || statusMapping.error)) && preview !== null && previewKey === JSON.stringify(input));
   const describeError = (e: unknown) => e instanceof ApiError ? e.message : 'Could not reach the server. Your configuration is preserved.';
   async function refresh() {
     loading = true;
@@ -43,13 +53,14 @@
     advanced = Boolean(seed.config);
     links = c.links ?? ''; title = c.title ?? 'h1'; body = c.body ?? ''; location = c.location ?? '';
     deadline = c.deadline ?? ''; deadlineFormat = c.deadline_format === 'iso' ? '' : (c.deadline_format ?? ''); deadlineTimezone = c.deadline_timezone ?? ''; deadlineOptional = c.deadline_optional ?? false;
+    statusSelector = c.status ?? ''; statusMapText = c.status_map ? JSON.stringify(c.status_map, null, 2) : '';
     category = c.category ?? ''; categoryMapText = c.category_map ? JSON.stringify(c.category_map, null, 2) : '';
     posted = c.posted ?? ''; next = c.next ?? ''; emptyText = c.empty_text ?? '';
     detailHosts = c.detail_hosts?.join(', ') ?? ''; defaultLocation = c.default_location ?? '';
     preview = null; notice = ''; error = '';
   }
   async function verify(e: SubmitEvent) {
-    e.preventDefault(); if (busy || (advanced && categoryMapping.error)) return;
+    e.preventDefault(); if (busy || (advanced && (categoryMapping.error || statusMapping.error))) return;
     busy = true; error = ''; notice = ''; preview = null;
     const draft = input;
     try { preview = await api.previewCareerSource(draft); previewKey = JSON.stringify(draft); }
@@ -91,6 +102,10 @@
         <label class="flex flex-col gap-1 text-sm">Job title CSS selector<Input bind:value={title} maxlength={512} /></label>
         <label class="flex flex-col gap-1 text-sm">Full description CSS selector<Input bind:value={body} maxlength={512} placeholder=".job-description" /></label>
         <label class="flex flex-col gap-1 text-sm">Location CSS selector<Input bind:value={location} maxlength={512} /></label>
+        <label class="flex flex-col gap-1 text-sm">Application status CSS selector<Input bind:value={statusSelector} maxlength={512} placeholder=".application-status" /></label>
+        <label class="flex flex-col gap-1 text-sm">Application status notice mappings (JSON)<textarea bind:value={statusMapText} maxlength={4000} class="rounded-md border border-input bg-background p-2" placeholder={'{"Apply for this position":"open","Applications are closed":"closed"}'}></textarea></label>
+        <p class="text-xs text-muted-foreground sm:col-span-2">Select one status region and map its published notices. Unknown or conflicting states fail verification. A closed notice excludes the role without inventing a deadline.</p>
+        {#if statusMapping.error}<p role="alert" class="text-sm text-destructive sm:col-span-2">{statusMapping.error}</p>{/if}
         <label class="flex flex-col gap-1 text-sm">Employer category CSS selector<Input bind:value={category} maxlength={512} placeholder=".job-category" /></label>
         <label class="flex flex-col gap-1 text-sm">Category label mappings (JSON)<textarea bind:value={categoryMapText} maxlength={8000} class="rounded-md border border-input bg-background p-2" placeholder={'{"SQA":"qa"}'}></textarea></label>
         <p class="text-xs text-muted-foreground sm:col-span-2">Map only categories confirmed by the employer. The selector must match one nonempty label on every role. Unmapped labels use the existing title classifier.</p>
@@ -108,7 +123,7 @@
         <label class="flex flex-col gap-1 text-sm">Additional job-detail hosts<Input bind:value={detailHosts} maxlength={400} placeholder="jobs.company.com" /></label>
         <label class="flex flex-col gap-1 text-sm sm:col-span-2">Fallback location (only when the source confirms it)<Input bind:value={defaultLocation} maxlength={200} /></label>
       {/if}
-      <div class="flex gap-3 sm:col-span-2"><Button type="submit" disabled={busy || Boolean(advanced && categoryMapping.error)}>{busy ? 'Checking…' : 'Preview collection'}</Button>
+      <div class="flex gap-3 sm:col-span-2"><Button type="submit" disabled={busy || Boolean(advanced && (categoryMapping.error || statusMapping.error))}>{busy ? 'Checking…' : 'Preview collection'}</Button>
         <Button type="button" onclick={enable} disabled={busy || !canEnable}>Enable collection</Button></div>
     </fieldset>
   </form>

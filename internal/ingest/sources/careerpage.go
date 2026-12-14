@@ -21,6 +21,8 @@ import (
 // CareerPageConfig describes a server-rendered career listing. Empty selectors use
 // schema.org JobPosting. Selectors are curator configuration, never executable code.
 type CareerPageConfig struct {
+	Status           string            `json:"status,omitempty"`
+	StatusMap        map[string]string `json:"status_map,omitempty"`
 	Category         string            `json:"category,omitempty"`
 	CategoryMap      map[string]string `json:"category_map,omitempty"`
 	Links            string            `json:"links,omitempty"`
@@ -57,7 +59,7 @@ func CareerPageURL(raw string) (string, error) {
 }
 
 func (c CareerPageConfig) Validate() error {
-	for _, s := range []string{c.Links, c.Title, c.Body, c.Location, c.Posted, c.Deadline, c.Category, c.Next} {
+	for _, s := range []string{c.Links, c.Title, c.Body, c.Location, c.Posted, c.Deadline, c.Category, c.Status, c.Next} {
 		if len(s) > 512 {
 			return fmt.Errorf("selector exceeds 512 characters")
 		}
@@ -72,6 +74,20 @@ func (c CareerPageConfig) Validate() error {
 	}
 	if c.EmptyText != "" && len(strings.TrimSpace(c.EmptyText)) < 8 {
 		return fmt.Errorf("empty-list notice must have at least eight characters")
+	}
+	if c.Status != "" && (c.Links == "" || c.Body == "") {
+		return fmt.Errorf("status selectors require custom job-link and description selectors")
+	}
+	if (c.Status != "" && len(c.StatusMap) == 0) || (len(c.StatusMap) > 0 && c.Status == "") || len(c.StatusMap) > 10 {
+		return fmt.Errorf("status mappings require a selector and one to ten labels")
+	}
+	statusLabels := make(map[string]bool)
+	for label, state := range c.StatusMap {
+		normalized := strings.ToLower(strings.Join(strings.Fields(label), " "))
+		if len(normalized) < 8 || len(label) > 200 || statusLabels[normalized] || (state != "open" && state != "closed") {
+			return fmt.Errorf("status mappings require unique explicit notices and open/closed values")
+		}
+		statusLabels[normalized] = true
 	}
 	if c.Category != "" && (c.Body == "" || c.Links == "") {
 		return fmt.Errorf("category selectors require custom job-link and description selectors")
@@ -291,6 +307,26 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 				job.ApplicationDeadline = deadline
 				job.Removed = deadline != nil && !deadline.After(time.Now())
 			}
+			if cfg.Status != "" {
+				nodes := careerNodes(detail, cfg.Status)
+				if len(nodes) != 1 {
+					return nil, fmt.Errorf("careerpage: status selector must match exactly one region at %s", loc)
+				}
+				text := strings.ToLower(strings.Join(strings.Fields(careerVisibleText(nodes[0])), " "))
+				state := ""
+				for label, mapped := range cfg.StatusMap {
+					if strings.Contains(text, strings.ToLower(strings.Join(strings.Fields(label), " "))) {
+						if state != "" && state != mapped {
+							return nil, fmt.Errorf("careerpage: conflicting application states at %s", loc)
+						}
+						state = mapped
+					}
+				}
+				if state == "" {
+					return nil, fmt.Errorf("careerpage: unrecognized application state at %s", loc)
+				}
+				job.Removed = job.Removed || state == "closed"
+			}
 			if cfg.Category != "" {
 				nodes := careerNodes(detail, cfg.Category)
 				if len(nodes) != 1 || strings.TrimSpace(textContent(nodes[0])) == "" {
@@ -309,7 +345,7 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 			job.ExternalID = careerIdentity(loc)
 			jobs = append(jobs, job)
 		}
-		if count == 0 && (len(LDJobPostings(root)) == 0 || cfg.Deadline != "" || cfg.Category != "") && (cfg.EmptyText == "" || !strings.Contains(strings.ToLower(careerVisibleText(root)), strings.ToLower(cfg.EmptyText))) {
+		if count == 0 && (len(LDJobPostings(root)) == 0 || cfg.Deadline != "" || cfg.Category != "" || cfg.Status != "") && (cfg.EmptyText == "" || !strings.Contains(strings.ToLower(careerVisibleText(root)), strings.ToLower(cfg.EmptyText))) {
 			return nil, fmt.Errorf("careerpage: no verified jobs or configured empty-list notice; page may require JavaScript or changed markup")
 		}
 		next = ""

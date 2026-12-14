@@ -236,3 +236,56 @@ func TestCareerEnglishDeadlines(t *testing.T) {
 		}
 	}
 }
+
+func TestCareerApplicationStatusNotices(t *testing.T) {
+	cfg := &CareerPageConfig{Links: "a.job", Body: "article", Status: "aside", StatusMap: map[string]string{"Apply for this position": "open", "Applications are currently closed for this role.": "closed"}, Deadline: "time", DeadlineOptional: true}
+	e := CompanyEntry{Company: "Employer", Provider: "careerpage", Board: "https://example.test/careers", CareerPage: cfg}
+	f := careerFixture{e.Board: `<a class="job" href="/role">Role</a>`, "https://example.test/role": `<h1>Engineer</h1><article>Full responsibilities</article><aside>Applications are currently closed for this role.</aside>`}
+	jobs, err := NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 1 || !jobs[0].Removed || jobs[0].ApplicationDeadline != nil {
+		t.Fatalf("closed without guessed deadline: %+v %v", jobs, err)
+	}
+	id := jobs[0].ExternalID
+	f["https://example.test/role"] = `<h1>Engineer</h1><article>Full responsibilities</article><aside><script>Applications are currently closed for this role.</script><p>Apply for this position</p></aside>`
+	jobs, err = NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 1 || jobs[0].Removed || jobs[0].ExternalID != id {
+		t.Fatalf("open state/script/identity: %+v %v", jobs, err)
+	}
+	f["https://example.test/role"] += `<time datetime="2020-01-01"></time>`
+	jobs, err = NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || !jobs[0].Removed {
+		t.Fatalf("open state overrode expiry: %+v %v", jobs, err)
+	}
+	for _, markup := range []string{"", `<aside>Unknown status</aside>`, `<aside>Apply for this position. Applications are currently closed for this role.</aside>`, `<aside>Apply for this position</aside><aside>Apply for this position</aside>`} {
+		f["https://example.test/role"] = `<h1>Engineer</h1><article>Responsibilities</article>` + markup
+		if _, err := NewCompanyCareerPage(f).Fetch(context.Background(), e); err == nil {
+			t.Fatalf("accepted unverified state %q", markup)
+		}
+	}
+	f[e.Board] = `<script type="application/ld+json">{"@type":"JobPosting","title":"Unrelated","description":"Unrelated"}</script>`
+	if _, err := NewCompanyCareerPage(f).Fetch(context.Background(), e); err == nil {
+		t.Fatal("structured listing bypassed status verification")
+	}
+}
+
+func TestCareerApplicationStatusValidation(t *testing.T) {
+	for _, cfg := range []CareerPageConfig{
+		{Status: "aside", StatusMap: map[string]string{"Applications are closed": "closed"}},
+		{Links: "a", Body: "article", Status: "aside"},
+		{Links: "a", Body: "article", StatusMap: map[string]string{"Applications are closed": "closed"}},
+		{Links: "a", Body: "article", Status: "aside", StatusMap: map[string]string{"Applications are closed": "maybe"}},
+		{Links: "a", Body: "article", Status: "aside", StatusMap: map[string]string{" ": "closed"}},
+		{Links: "a", Body: "article", Status: "aside", StatusMap: map[string]string{"Applications are closed": "closed", " applications  are CLOSED ": "open"}},
+	} {
+		if err := cfg.Validate(); err == nil {
+			t.Fatalf("accepted status configuration %+v", cfg)
+		}
+	}
+	cfg := CareerPageConfig{Links: "a", Body: "article", Status: "aside", StatusMap: map[string]string{}}
+	for i := 0; i < 11; i++ {
+		cfg.StatusMap[fmt.Sprintf("Explicit notice %d", i)] = "closed"
+	}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("accepted oversized state map")
+	}
+}
