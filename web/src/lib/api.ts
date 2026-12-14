@@ -507,7 +507,7 @@ export interface EmailBody extends EmailLinking {
 export interface CareerPageConfig {
   category?: string; category_map?: Record<string, string>;
   links?: string; title?: string; body?: string; location?: string; posted?: string;
-  deadline?: string; deadline_format?: '' | 'iso' | 'day_month_year' | 'day_month_name_year'; deadline_timezone?: string; deadline_optional?: boolean;
+  deadline?: string; deadline_format?: '' | 'iso' | 'day_month_year' | 'day_month_name_year' | 'english_date'; deadline_timezone?: string; deadline_optional?: boolean;
   next?: string; empty_text?: string; detail_hosts?: string[]; default_location?: string;
 }
 export interface CareerInput { company: string; url: string; config?: CareerPageConfig | null }

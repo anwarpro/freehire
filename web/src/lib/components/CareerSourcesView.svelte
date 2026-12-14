@@ -98,7 +98,7 @@
         <label class="flex flex-col gap-1 text-sm">Posting date CSS selector<Input bind:value={posted} maxlength={512} placeholder="time[datetime]" /></label>
         <label class="flex flex-col gap-1 text-sm">Application deadline CSS selector<Input bind:value={deadline} maxlength={512} placeholder="time.deadline" /></label>
         <label class="flex flex-col gap-1 text-sm">Deadline format<select bind:value={deadlineFormat} class="rounded-md border border-input bg-background p-2">
-          <option value="">ISO date or timestamp</option><option value="day_month_year">Day/month/year (31/12/2026)</option><option value="day_month_name_year">Day month, year (31 December, 2026)</option>
+          <option value="">ISO date or timestamp</option><option value="day_month_year">Day/month/year (31/12/2026)</option><option value="day_month_name_year">Day month, year (31 December, 2026)</option><option value="english_date">English date (31 Dec 2026 or December 31, 2026)</option>
         </select></label>
         <label class="flex flex-col gap-1 text-sm">Deadline timezone<Input bind:value={deadlineTimezone} maxlength={100} placeholder="Asia/Dhaka (blank uses UTC)" /></label>
         <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" bind:checked={deadlineOptional} />This employer omits deadlines on some roles</label>
