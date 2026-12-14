@@ -1,0 +1,8 @@
+{
+  "company": "Xirosoft",
+  "url": "https://xirosoft.com/job-openings/",
+  "config": {
+    "links": "a[href^=\"https://xirosoft.com/jobs/\"]",
+    "location": ".awsm-job-specification-job-location .awsm-job-specification-term"
+  }
+}
