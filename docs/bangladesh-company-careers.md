@@ -163,3 +163,18 @@ application, assessment or authenticated API is used.
 Supporting an adapter does not activate a board. Moderator Preview/Enable,
 scheduled collection, persisted deadlines and public search visibility must still
 be verified on the deployment host before marking this source shipped.
+
+## Employer category labels
+
+Custom HTML configurations can select `category` from each detail page and map
+source-authored labels through `category_map`, for example `{"SQA":"qa"}`.
+The selector requires custom `links` and `body` selectors and exactly one nonempty
+label per posting. At most 30 labels may map to existing canonical categories;
+keys match without case or whitespace differences. Unmapped labels use the normal
+title classifier. This is a source-specific interpretation of verified employer
+metadata, not a global expansion of ambiguous title abbreviations.
+
+In the moderator source form, configure the employer category selector and JSON
+label mappings, preview, then enable. Existing settings round-trip through the
+form; malformed JSON disables preview and enable. A source markup change that
+removes or duplicates the selected label fails collection instead of guessing.

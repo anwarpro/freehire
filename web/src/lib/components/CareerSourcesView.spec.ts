@@ -49,3 +49,22 @@ describe('company career source management', () => {
     await waitFor(() => expect(mocks.pauseCareerSource).toHaveBeenCalledWith(12));
   });
 });
+
+it('preserves employer category mappings and blocks malformed edits after a preview', async () => {
+  const config = { links: 'a.job', title: 'h1', body: 'article', category: '.category', category_map: { SQA: 'qa' } };
+  mocks.listCareerSources.mockResolvedValue({ shortlist: [], data: [{ ...seed, config, id: 12, provider: 'careerpage', board: seed.url, status: 'retired', state: 'paused' }] });
+  render(CareerSourcesView);
+  await fireEvent.click(await screen.findByRole('button', { name: 'Configure again' }));
+  expect((screen.getByLabelText('Employer category CSS selector') as HTMLInputElement).value).toBe('.category');
+  await verify();
+  expect(mocks.previewCareerSource).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining(config) }));
+  expect(screen.getByRole('button', { name: 'Enable collection' }).hasAttribute('disabled')).toBe(false);
+  await fireEvent.input(screen.getByLabelText('Category label mappings (JSON)'), { target: { value: '{broken' } });
+  expect(screen.getByRole('alert').textContent).toContain('JSON object');
+  expect(screen.getByRole('button', { name: 'Enable collection' }).hasAttribute('disabled')).toBe(true);
+  expect(screen.getByRole('button', { name: 'Preview collection' }).hasAttribute('disabled')).toBe(true);
+  await fireEvent.input(screen.getByLabelText('Category label mappings (JSON)'), { target: { value: '{"SQA":"qa"}' } });
+  await fireEvent.input(screen.getByLabelText('Employer category CSS selector'), { target: { value: '' } });
+  expect(screen.getByRole('alert').textContent).toContain('require an employer category selector');
+  expect(screen.getByRole('button', { name: 'Enable collection' }).hasAttribute('disabled')).toBe(true);
+});
