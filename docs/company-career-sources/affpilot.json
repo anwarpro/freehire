@@ -1,0 +1,15 @@
+{
+  "company": "Affpilot",
+  "url": "https://affpilot.com/career/",
+  "config": {
+    "links": "a[href^=\"/career/\"]:not([href=\"/career/\"])",
+    "title": "#content h1",
+    "body": "#content .elementor-widget-text-editor",
+    "category": "#content h1",
+    "category_map": {
+      "Partnership Executive": "sales",
+      "Senior Facebook and Google Ads Specialist": "marketing"
+    },
+    "location": "#content .elementor-widget-text-editor p:contains(\"Bangladesh\")"
+  }
+}
