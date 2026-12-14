@@ -145,8 +145,9 @@ prove unseen closure. Each detail must match the listed id/slug and tenant compa
 Native ids remain stable when slugs change. Requirements, responsibilities (the
 API's `responsibilies` field) and benefits are sanitized; address country and work
 mode remain structured source facts. Unpublished numeric employment/salary enums
-are not inferred. Date-only expiry follows the existing inclusive UTC-day
-convention because the response supplies no deadline timezone; an explicit closed
+are not inferred. Date-only expiry includes the whole employer calendar day: a structured
+Bangladesh employer address selects Asia/Dhaka, otherwise the existing UTC-day
+convention remains. Explicit timestamp offsets are retained; an explicit closed
 or expired detail state also closes a posting. One shared request/second budget
 is a conservative initial pace, not a measured vendor limit. No candidate login,
 application, assessment or authenticated API is used.

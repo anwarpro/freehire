@@ -24,7 +24,7 @@ func easyDetail(id int, slug string) string {
 	return fmt.Sprintf(`{"status":"SUCCESS","data":{"state":"published","company":{"id":9,"name":"Employer"},"post":{"id":%d,"slug":%q,"title":"Go Engineer","requirements":"<p>Build APIs</p><script>bad()</script>","responsibilies":"<p>Maintain services</p>","expire_at":"2035-12-31","job_type":"on-site"},"address":{"state":{"name":"Dhaka"},"country":{"name":"Bangladesh","sort_name":"BD"}}}}`, id, slug)
 }
 func easyListing(jobs string) string {
-	return `{"status":"SUCCESS","data":{"company":{"id":9,"name":"Actual Employer"},"jobs":` + jobs + `}}`
+	return `{"status":"SUCCESS","data":{"company":{"id":9,"name":"Actual Employer","address":{"country":{"name":"Bangladesh","sort_name":"BD"}}},"jobs":` + jobs + `}}`
 }
 func TestEasyJobsPublicFeedAndFacts(t *testing.T) {
 	f := easyJobsFixture{easyHome: easyListing(`[{"id":1,"title":"Go Engineer","slug":"go-engineer"}]`), "https://example.easy.jobs/api/career/job/go-engineer": easyDetail(1, "go-engineer")}
@@ -33,7 +33,7 @@ func TestEasyJobsPublicFeedAndFacts(t *testing.T) {
 		t.Fatalf("jobs=%+v err=%v", jobs, err)
 	}
 	j := jobs[0]
-	if j.ExternalID != "1" || j.URL != "https://example.easy.jobs/go-engineer" || j.Company != "Actual Employer" || j.Location != "Dhaka, Bangladesh" || len(j.Countries) != 1 || j.Countries[0] != "bd" || j.WorkMode != "onsite" || j.ApplicationDeadline == nil || j.Removed || strings.Contains(j.Description, "script") || !strings.Contains(j.Description, "Maintain services") {
+	if j.ExternalID != "1" || j.URL != "https://example.easy.jobs/go-engineer" || j.Company != "Actual Employer" || j.Location != "Dhaka, Bangladesh" || len(j.Countries) != 1 || j.Countries[0] != "bd" || j.WorkMode != "onsite" || j.ApplicationDeadline == nil || j.ApplicationDeadline.UTC().Format("2006-01-02T15:04:05Z") != "2035-12-31T18:00:00Z" || j.Removed || strings.Contains(j.Description, "script") || !strings.Contains(j.Description, "Maintain services") {
 		t.Fatalf("lost source facts: %+v", j)
 	}
 	f["https://example.easy.jobs/api/career/job/go-engineer"] = strings.Replace(easyDetail(1, "go-engineer"), "2035-12-31", "2020-12-31", 1)
@@ -87,5 +87,20 @@ func TestEasyJobsEmptyChangedAndUnreadable(t *testing.T) {
 		if _, err := NewEasyJobs(f).Fetch(context.Background(), e); err == nil {
 			t.Fatalf("accepted invalid board %q", board)
 		}
+	}
+}
+
+func TestEasyJobsBangladeshEmployerCalendar(t *testing.T) {
+	var employer easyJobsAddress
+	if err := json.Unmarshal([]byte(`{"country":{"sort_name":"BD","name":"Bangladesh"}}`), &employer); err != nil {
+		t.Fatal(err)
+	}
+	at := easyJobsDeadline("2035-12-15", employer)
+	if at == nil || at.UTC().Format("2006-01-02T15:04:05Z") != "2035-12-15T18:00:00Z" {
+		t.Fatalf("employer deadline day drifted: %v", at)
+	}
+	explicit := easyJobsDeadline("2035-12-15T22:00:00Z", employer)
+	if explicit == nil || explicit.UTC().Format("2006-01-02T15:04:05Z") != "2035-12-15T22:00:00Z" {
+		t.Fatal("explicit source offset was changed")
 	}
 }

@@ -25,8 +25,9 @@ var easyJobsLabel = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
 var easyJobsSlug = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,199}$`)
 
 type easyJobsCompany struct {
-	ID   int64  `json:"id"`
-	Name string `json:"name"`
+	ID      int64           `json:"id"`
+	Name    string          `json:"name"`
+	Address easyJobsAddress `json:"address"`
 }
 type easyJobsAddress struct {
 	City *struct {
@@ -182,7 +183,7 @@ func (s easyJobs) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 			if strings.TrimSpace(description) == "" {
 				return nil, fmt.Errorf("easyjobs: empty detail description")
 			}
-			deadline := careerDeadline(p.Expires)
+			deadline := easyJobsDeadline(p.Expires, home.Company.Address)
 			if p.Expires != "" && deadline == nil {
 				return nil, fmt.Errorf("easyjobs: unreadable expiry")
 			}
@@ -209,4 +210,23 @@ func (s easyJobs) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 		}
 	}
 	return nil, fmt.Errorf("easyjobs: pagination cap exceeded")
+}
+
+// The feed publishes calendar dates without a timezone. Use the employer's
+// Bangladesh calendar when its structured address identifies Bangladesh; other
+// employers retain the existing UTC date-only convention. Explicit offsets win.
+func easyJobsDeadline(raw string, employer easyJobsAddress) *time.Time {
+	if len(raw) == len("2006-01-02") && employer.Country != nil && strings.EqualFold(employer.Country.Code, "BD") {
+		zone, err := time.LoadLocation("Asia/Dhaka")
+		if err != nil {
+			return nil
+		}
+		at, err := time.ParseInLocation("2006-01-02", raw, zone)
+		if err != nil {
+			return nil
+		}
+		at = at.AddDate(0, 0, 1)
+		return &at
+	}
+	return careerDeadline(raw)
 }
