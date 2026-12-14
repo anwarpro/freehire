@@ -1,0 +1,14 @@
+{
+  "company": "CodeConfig",
+  "url": "https://codeconfig.dev/career",
+  "config": {
+    "links": "a[href^=\"/job/\"]",
+    "title": "main h1.post-title",
+    "body": ".cc-job-meta.cc-blog-content",
+    "category": "main h1.post-title",
+    "category_map": {
+      "Expert React Redux Developer": "frontend"
+    },
+    "location": ".cc-job-meta p:has(strong:contains(\"Location:\"))"
+  }
+}
