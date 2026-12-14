@@ -3,7 +3,7 @@
 This feature collects company career pages through the existing ingestion,
 identity/deduplication, closure and incremental search-indexing pipeline.
 It includes a moderator source manager at `/moderation?tab=careers` and a curated
-ten-company onboarding shortlist. **Six collection methods were verified; four
+ten-company onboarding shortlist. **Seven collection methods are supported; three
 entries have explicit manual fallbacks.** This is not a claim of ten automated
 collectors, or of BDJobs/LinkedIn collection.
 
@@ -21,7 +21,7 @@ not persisted/searchable job counts: catalogue policy and deduplication still ap
 | [Dynamic Solution Innovators (DSi)](https://app.hrythmic.com/recruit/openings/company/dsinnovators/) | Configured server-rendered Hrythmic listing/detail | 1 active posting; original per-job link and full description verified |
 | [Ollyo](https://ollyo.com/careers/roles/) | Configured server-rendered listing/detail | 3 active postings; original per-job links and full descriptions verified |
 | [weDevs](https://wedevs.com/career/) | Career-page links → lounge.wedevs.com job descriptions | 3 active postings; additional detail host explicitly configured. Location stays unknown unless the source states it |
-| [Brain Station 23](https://erp.brainstation-23.com/jobs) | Manual fallback | Public career access could not be verified (ERP jobs endpoint refused the probe). No collector is enabled on that evidence |
+| [Brain Station 23](https://brainstation-23.easy.jobs/) | Easy.jobs public careers API | December 14: official site links this board and board links back. Eight open cards match eight API details; list paging/counts and every detail must succeed. Employment-type numeric codes are not guessed |
 | [SELISE](https://selisegroup.com/about-us/#selise-career) | Manual fallback | Probe returned a challenge page rather than a vacancy list |
 | [BJIT](https://bjitgroup.com/career) | Manual fallback | Initial HTML says no vacancies before JavaScript loads its API. A complete public feed has not been verified; that HTML is not accepted as an empty feed |
 | [Mediusware](https://mediusware.com/career) | Manual fallback | Job data loads using JavaScript; a complete public feed has not been verified |
@@ -125,6 +125,32 @@ docker compose run --rm -T --no-deps --entrypoint /app/company-careers tools
 docker compose run --rm -T --no-deps --entrypoint /app/company-careers tools --apply
 ```
 
-The four fallbacks are recorded as fallbacks and are never enabled by this command.
+The three fallbacks are recorded as fallbacks and are never enabled by this command.
 Live deployment and a signed-in moderator check remain separate from local
 implementation/PR completion. Keep the expansive schema on application rollback.
+
+
+## Easy.jobs source contract
+
+`easyjobs` boards are tenant labels (for example `brainstation-23`), recognized from
+`https://<tenant>.easy.jobs/` and its individual job/application links. Vendor
+application, asset and analytics hosts are not tenants. The adapter uses the same
+keyless `/api/career/home` and `/api/career/job/<slug>` endpoints as the public UI.
+Home can contain an entire array or a paginator; paginator pages must retain the
+same company/total/last page and reach the distinct advertised total. Caps (100
+pages / 2,000 postings), duplicate identities, unknown response/state, changed
+expiry format or any unreadable detail fail the board; failed crawls cannot
+prove unseen closure. Each detail must match the listed id/slug and tenant company.
+
+Native ids remain stable when slugs change. Requirements, responsibilities (the
+API's `responsibilies` field) and benefits are sanitized; address country and work
+mode remain structured source facts. Unpublished numeric employment/salary enums
+are not inferred. Date-only expiry follows the existing inclusive UTC-day
+convention because the response supplies no deadline timezone; an explicit closed
+or expired detail state also closes a posting. One shared request/second budget
+is a conservative initial pace, not a measured vendor limit. No candidate login,
+application, assessment or authenticated API is used.
+
+Supporting an adapter does not activate a board. Moderator Preview/Enable,
+scheduled collection, persisted deadlines and public search visibility must still
+be verified on the deployment host before marking this source shipped.

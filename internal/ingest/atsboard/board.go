@@ -266,6 +266,7 @@ var atsBoards = []struct{ host, source, mode string }{
 	{"bamboohr.com", "bamboohr", modeSubdomain},
 	{"breezy.hr", "breezy", modeSubdomain},
 	{"jobspage.co", "jobspage", modeSubdomain},
+	{"easy.jobs", "easyjobs", modeSubdomain},
 	// onlyfy by XING (formerly prescreen): <board>.onlyfy.jobs, and the older <board>.jobbase.io,
 	// which redirects to the same site.
 	{"onlyfy.jobs", "onlyfy", modeSubdomain},
@@ -1470,6 +1471,7 @@ var platformLabels = map[string]bool{
 // which a bare subdomain rule reads as a company called "apply", while apply.recruitee.com is a
 // board recruitee.yml actually tracks. Declining it everywhere would drop a board we crawl.
 var platformLabelsByApex = map[string][]string{
+	"easy.jobs":     {"www", "app", "content", "analytics", "help", "docs", "api"},
 	"hrmdirect.com": {"apply"},
 	"potok.io":      {"www", "stages", "qa", "sentry"},
 	"eploy":         {"www"}, // www.eploy.com is the vendor's marketing site

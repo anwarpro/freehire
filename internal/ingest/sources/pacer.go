@@ -975,3 +975,9 @@ func (g limitedHireClickGetter) GetJSON(ctx context.Context, url string, v any) 
 func limitedBDJobsGetter(c JSONGetter) JSONGetter {
 	return rateLimitedJSONGetter{inner: c, limiter: rate.NewLimiter(rate.Every(time.Second), 1)}
 }
+
+// Conservative initial pace, not a measured vendor ceiling. All tenant list/detail
+// requests in a registry share this budget; the shared client handles host backoff.
+func pacedEasyJobsGetter(c JSONGetter) JSONGetter {
+	return rateLimitedJSONGetter{inner: c, limiter: rate.NewLimiter(rate.Every(time.Second), 1)}
+}

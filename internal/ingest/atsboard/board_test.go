@@ -873,3 +873,17 @@ func TestRecognizeReturnsTheBoardTheBoardFileStores(t *testing.T) {
 		})
 	}
 }
+
+func TestEasyJobsBoardRecognition(t *testing.T) {
+	for _, raw := range []string{"https://brainstation-23.easy.jobs/", "https://brainstation-23.easy.jobs/senior-cyber-security-engineer/apply"} {
+		src, board, canonical, ok := Recognize(raw)
+		if !ok || src != "easyjobs" || board != "brainstation-23" || canonical != "https://brainstation-23.easy.jobs" {
+			t.Fatalf("incorrect easyjobs board: %s %s %s %v", src, board, canonical, ok)
+		}
+	}
+	for _, raw := range []string{"https://easy.jobs/", "https://app.easy.jobs/", "https://content.easy.jobs/assets/123", "https://analytics.easy.jobs/"} {
+		if _, _, _, ok := Recognize(raw); ok {
+			t.Fatalf("recognized platform host %s", raw)
+		}
+	}
+}

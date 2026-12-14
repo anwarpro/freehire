@@ -143,6 +143,7 @@ func All(c HTTPClient) map[string]Source {
 	russianRoot := NewRussianTrustedRootClient()
 	registry := reg(
 		NewCompanyCareerPage(c),
+		NewEasyJobs(pacedEasyJobsGetter(c)),
 		NewVivasoft(c),
 		NewCefalo(c),
 		NewGreenhouse(c),
