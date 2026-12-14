@@ -24,7 +24,7 @@ not persisted/searchable job counts: catalogue policy and deduplication still ap
 | [Brain Station 23](https://erp.brainstation-23.com/jobs) | Manual fallback | Public career access could not be verified (ERP jobs endpoint refused the probe). No collector is enabled on that evidence |
 | [SELISE](https://selisegroup.com/about-us/#selise-career) | Manual fallback | Probe returned a challenge page rather than a vacancy list |
 | [BJIT](https://bjitgroup.com/career) | Manual fallback | Initial HTML says no vacancies before JavaScript loads its API. A complete public feed has not been verified; that HTML is not accepted as an empty feed |
-| [Mediusware](https://mediusware.com/career) | Manual fallback | Job data loads using JavaScript; a complete public feed has not been verified |
+| [Mediusware](https://mediusware.com/career) | Manual fallback | URL-only discovery is not configured. December 14 verified custom HTML reads two roles with explicit deadline selectors |
 
 The next source areas remain [BDJobs](https://jobs.bdjobs.com/) and
 [LinkedIn Jobs](https://www.linkedin.com/jobs/), under their own major deliveries.
