@@ -1,0 +1,11 @@
+{
+  "company": "Authlab",
+  "url": "https://authlab.io/jobs/",
+  "config": {
+    "links": "a[href*=\"/wpjb-jobs/\"]",
+    "title": "h1.entry-title",
+    "body": ".entry-content.single-content",
+    "posted": "time[datetime]",
+    "location": ".wpjb_job_location"
+  }
+}
