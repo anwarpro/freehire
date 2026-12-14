@@ -39,7 +39,7 @@ func TestShortlistIsTenUniqueVerifiedMethodsOrExplicitFallbacks(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if supported != 6 || fallback != 4 {
+	if supported != 7 || fallback != 3 {
 		t.Fatalf("coverage count drifted: %d supported %d fallback", supported, fallback)
 	}
 }
