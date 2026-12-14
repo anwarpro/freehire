@@ -277,7 +277,9 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 					jobs = append(jobs, Job{ExternalID: careerIdentity(loc), URL: loc, Company: e.Company, Unreadable: true})
 					continue
 				}
-				job, err = careerLD(nodes[0], e, loc, cfg.DefaultLocation)
+				// Preserve structured facts; use the configured detail location only
+				// when JobPosting omits a usable address.
+				job, err = careerLD(nodes[0], e, loc, firstNonEmpty(careerText(detail, cfg.Location), cfg.DefaultLocation))
 				if err != nil {
 					jobs = append(jobs, Job{ExternalID: careerIdentity(loc), URL: loc, Company: e.Company, Unreadable: true})
 					continue
