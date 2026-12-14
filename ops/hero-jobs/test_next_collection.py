@@ -28,4 +28,45 @@ class CollectionRotationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             self.assertEqual(module.choose(rows, set(), Path(directory), 0), ('', '', ''))
 
+class ExpandedCompanyRotationTests(unittest.TestCase):
+    def test_twenty_six_due_companies_cannot_starve_general_or_social(self):
+        rows = [dict(provider='careerpage', board=f'https://company-{i}.test/jobs', region='', surface='company-career') for i in range(26)]
+        rows += [dict(provider=p, board='', region='', surface='curator') for p in ('greenhouse', 'facebook')]
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            seen_companies = set()
+            seen_providers = set()
+            streak = 0
+            for i in range(90):
+                provider, board, region = module.choose(rows, {'greenhouse', 'facebook'}, state, 100000 + i * 300)
+                if board:
+                    streak += 1
+                    seen_companies.add(board)
+                    self.assertEqual(provider, 'careerpage')
+                    self.assertLessEqual(streak, 2)
+                else:
+                    streak = 0
+                    seen_providers.add(provider)
+            self.assertEqual(len(seen_companies), 26)
+            self.assertEqual(seen_providers, {'greenhouse', 'facebook'})
+
+    def test_lane_streak_survives_new_process_and_recovers_invalid_state(self):
+        rows = [dict(provider='careerpage', board=f'https://company-{i}.test/jobs', region='', surface='company-career') for i in range(4)]
+        rows += [dict(provider='greenhouse', board='', region='', surface='curator')]
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            (state / 'company-streak').write_text('invalid')
+            self.assertTrue(module.choose(rows, {'greenhouse'}, state, 100000)[1])
+            self.assertTrue(module.choose(rows, {'greenhouse'}, state, 100300)[1])
+            self.assertEqual((state / 'company-streak').read_text(), '2\n')
+            self.assertEqual(module.choose(rows, {'greenhouse'}, state, 100600), ('greenhouse', '', ''))
+
+    def test_empty_lane_does_not_waste_slots_and_company_interval_is_preserved(self):
+        rows = [dict(provider='careerpage', board='https://company.test/jobs', region='', surface='company-career')]
+        with tempfile.TemporaryDirectory() as directory:
+            state = Path(directory)
+            self.assertTrue(module.choose(rows, set(), state, 100000)[1])
+            self.assertEqual(module.choose(rows, set(), state, 100300), ('', '', ''))
+            self.assertTrue(module.choose(rows, set(), state, 103600)[1])
+
 if __name__ == '__main__': unittest.main()

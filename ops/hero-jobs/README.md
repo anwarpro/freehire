@@ -192,3 +192,13 @@ The existing provider rotation picks up `facebook`; each group has its own
 six-hour minimum interval and bounded Apify charge. Apply migration 0221 before
 installing the new selector. See [Facebook collection](../../docs/facebook-collection.md)
 for environment settings, coverage limits and release checks.
+
+### Expanded company rotation
+
+`next-collection.py` allows at most two consecutive due company-board selections
+before an enabled general provider, including Facebook, receives a slot. Both
+lanes select oldest attempts; an empty lane does not consume capacity. The small
+`state/company-streak` counter survives cron processes and is protected by the
+existing `state/collect.lock`. Deploy this script explicitly: rebuilding app images
+does not copy host operator scripts. Preserve cron, provider policy and state.
+Run `python3 -m unittest discover -s ops/hero-jobs -p 'test_*.py'` before rollout.

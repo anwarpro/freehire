@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Choose a due company source before the general provider rotation.
+"""Share collection slots between due companies and the general provider rotation.
 
 Output three lines (provider, board, region). A blank board means a provider run.
 Source attempts are recorded locally even when a worker fails before board health
@@ -8,6 +8,7 @@ can be persisted, preventing a broken source from starving the rotation.
 from pathlib import Path
 import hashlib
 import json
+import os
 import re
 import subprocess
 import time
@@ -32,22 +33,32 @@ def choose(rows, enabled, state, now):
         attempted = stamp.stat().st_mtime if stamp.exists() else 0
         if now - attempted >= 3600:
             careers.append((attempted, name, board, region, stamp))
-    if careers:
-        _, provider, board, region, stamp = min(careers)
-        stamp.parent.mkdir(parents=True, exist_ok=True)
-        stamp.touch()
-        return provider, board, region
     candidates = []
     for provider in providers:
         stamp = state / 'providers' / provider
         candidates.append((stamp.stat().st_mtime if stamp.exists() else 0, provider))
-    if not candidates:
+    streak_path = state / 'company-streak'
+    try:
+        streak = max(0, min(2, int(streak_path.read_text().strip())))
+    except (FileNotFoundError, ValueError):
+        streak = 0
+    if careers and (not candidates or streak < 2):
+        _, provider, board, region, stamp = min(careers)
+        selection = (provider, board, region)
+        streak = min(2, streak + 1)
+    elif candidates:
+        _, provider = min(candidates)
+        stamp = state / 'providers' / provider
+        selection = (provider, '', '')
+        streak = 0
+    else:
         return '', '', ''
-    provider = min(candidates)[1]
-    stamp = state / 'providers' / provider
     stamp.parent.mkdir(parents=True, exist_ok=True)
     stamp.touch()
-    return provider, '', ''
+    os.utime(stamp, (now, now))
+    # refresh-jobs.sh holds collect.lock across selection and collection.
+    streak_path.write_text(str(streak) + '\n')
+    return selection
 
 
 def main():
