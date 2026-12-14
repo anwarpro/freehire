@@ -1,5 +1,11 @@
 # Rokomari.com career source
 
+**Not activated: production-network verification receives HTTP 403.**
+
+The browser/local Preview result below does not establish production accessibility.
+Do not bypass the publisher block. Re-verify from the deployment network before
+Enable; Xirosoft replaces this source in the accepted expansion batch.
+
 Use [the reviewed configuration](rokomari.json) with the existing moderator
 career-page Preview/Enable API. This file is a deployment input, not a second
 collector implementation. Merging it does not activate a production source.
