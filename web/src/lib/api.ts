@@ -506,6 +506,7 @@ export interface EmailBody extends EmailLinking {
  *    itself, not nginx→Go. `baseUrl` resolves that to a real server-to-server call. */
 export interface CareerPageConfig {
   links?: string; title?: string; body?: string; location?: string; posted?: string;
+  deadline?: string; deadline_format?: '' | 'iso' | 'day_month_year' | 'day_month_name_year'; deadline_timezone?: string;
   next?: string; empty_text?: string; detail_hosts?: string[]; default_location?: string;
 }
 export interface CareerInput { company: string; url: string; config?: CareerPageConfig | null }

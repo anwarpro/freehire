@@ -39,7 +39,12 @@ These URLs are research targets, not connected collectors.
    custom pages may expose schema.org JobPosting data directly.
 4. For custom HTML, expand **Configure custom HTML selectors**. Supply the job-link
    selector and the full-description selector; configure title, location, posted
-   date and next-page selectors when needed. Cross-host detail links need an
+   date and next-page selectors when needed. A deadline selector also requires a
+   custom job-link and description selector: choose ISO, day/month/year, or day month-name/year
+   and the source timezone (for example `Asia/Dhaka`). A date-only deadline includes
+   the whole stated day; timestamps retain their published offset. The selector
+   must match exactly one parseable date on every detail page, otherwise the
+   board fails verification. Text may include `Deadline:` or `Application deadline:`. Cross-host detail links need an
    explicit hostname allowlist. Only use a fallback location the source confirms.
 5. Inspect the active/expired counts and sample job titles. **Enable collection**
    verifies again and writes a pending board through `boardcatalog.Inserter`.

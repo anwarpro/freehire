@@ -93,3 +93,56 @@ func TestCompanyCareerStructuredFieldsUseExistingSchemaMapping(t *testing.T) {
 		t.Fatalf("structured source facts lost: %+v %v", job, err)
 	}
 }
+
+func TestCareerHTMLDeadlinesProtectExpiry(t *testing.T) {
+	for _, tc := range []struct {
+		name, markup, format, zone, want string
+		removed                          bool
+	}{
+		{"Bangladesh inclusive day", `<span class="deadline">Deadline: 30/10/2020</span>`, "day_month_year", "Asia/Dhaka", "2020-10-30T18:00:00Z", true},
+		{"future month name", `<span class="deadline">31 December, 2035</span>`, "day_month_name_year", "Asia/Dhaka", "2035-12-31T18:00:00Z", false},
+		{"timestamp datetime wins", `<time class="deadline" datetime="2035-11-05T17:59:59Z">old text</time>`, "iso", "Asia/Dhaka", "2035-11-05T17:59:59Z", false},
+		{"default UTC", `<time class="deadline">2035-11-05</time>`, "", "", "2035-11-06T00:00:00Z", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := CompanyEntry{Company: "Example", Board: "https://example.test/careers", CareerPage: &CareerPageConfig{Links: "a.job", Body: "article", Deadline: ".deadline", DeadlineFormat: tc.format, DeadlineTimezone: tc.zone}}
+			f := careerFixture{e.Board: `<a class="job" href="/job/1">Engineer</a>`, "https://example.test/job/1": `<h1>Engineer</h1><article>Build APIs</article>` + tc.markup}
+			jobs, err := NewCompanyCareerPage(f).Fetch(context.Background(), e)
+			if err != nil || len(jobs) != 1 {
+				t.Fatalf("jobs=%+v err=%v", jobs, err)
+			}
+			j := jobs[0]
+			if j.ApplicationDeadline == nil || j.ApplicationDeadline.UTC().Format("2006-01-02T15:04:05Z") != tc.want || j.Removed != tc.removed {
+				t.Fatalf("incorrect expiry: %+v", j)
+			}
+		})
+	}
+}
+func TestCareerHTMLDeadlineChangesFailTheBoard(t *testing.T) {
+	e := CompanyEntry{Company: "Example", Board: "https://example.test/careers", CareerPage: &CareerPageConfig{Links: "a.job", Body: "article", Deadline: ".deadline", DeadlineFormat: "day_month_year"}}
+	for _, markup := range []string{``, `<span class="deadline">not stated</span>`, `<span class="deadline">31/02/2035</span>`, `<span class="deadline">01/02/2035</span><span class="deadline">02/03/2035</span>`} {
+		f := careerFixture{e.Board: `<a class="job" href="/job/1">Engineer</a>`, "https://example.test/job/1": `<h1>Engineer</h1><article>Build APIs</article>` + markup}
+		if _, err := NewCompanyCareerPage(f).Fetch(context.Background(), e); err == nil {
+			t.Fatalf("accepted changed deadline: %s", markup)
+		}
+	}
+	for _, cfg := range []CareerPageConfig{
+		{Body: "article", Deadline: ".deadline", DeadlineFormat: "guess"},
+		{Body: "article", Deadline: ".deadline", DeadlineTimezone: "Unknown/Zone"},
+		{DeadlineFormat: "day_month_year"},
+		{Deadline: ".deadline"},
+		{Body: "article", Deadline: ".deadline"},
+	} {
+		if cfg.Validate() == nil {
+			t.Fatalf("invalid deadline config accepted: %+v", cfg)
+		}
+	}
+}
+
+func TestCareerHTMLDeadlineCannotBeBypassedByListingStructuredData(t *testing.T) {
+	e := CompanyEntry{Company: "Example", Board: "https://example.test/careers", CareerPage: &CareerPageConfig{Links: "a.job", Body: "article", Deadline: ".deadline"}}
+	f := careerFixture{e.Board: `<script type="application/ld+json">{"@type":"JobPosting","title":"Engineer","description":"Build APIs"}</script>`}
+	if _, err := NewCompanyCareerPage(f).Fetch(context.Background(), e); err == nil {
+		t.Fatal("configured deadline was bypassed by unrelated listing structured data")
+	}
+}

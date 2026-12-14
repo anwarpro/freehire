@@ -2130,7 +2130,7 @@ data: {"type":"result","stop_reason":"completed"}
         body: [
           { name: 'company', type: 'string', required: true, description: 'Company display name, maximum 200 characters.' },
           { name: 'url', type: 'string', required: true, description: 'Public HTTPS career URL, maximum 2048 characters; no credentials or nonstandard port.' },
-          { name: 'config', type: 'object', description: 'Optional CSS selectors: links, title, body, location, posted, next. empty_text is the verified empty-list notice; detail_hosts allows up to five additional job-detail hosts; default_location is a source-confirmed fallback. Blank selectors use JobPosting structured data. Selectors have a 512-character limit.' },
+          { name: 'config', type: 'object', description: 'Optional CSS selectors: links, title, body, location, posted, next, deadline. deadline_format accepts iso, day_month_year or day_month_name_year; deadline_timezone is an IANA timezone (default UTC). A deadline requires links and body, must match one readable date, and date-only deadlines include the full day. empty_text is the verified empty-list notice; detail_hosts allows up to five additional job-detail hosts; default_location is a source-confirmed fallback. Blank selectors use JobPosting structured data. Selectors have a 512-character limit.' },
         ],
         curl: `curl -X POST "${BASE_URL}/moderation/career-pages/preview" -b cookies.txt -H 'Content-Type: application/json' -d '{"company":"Example BD","url":"https://example.com/careers"}'`,
         responseExample: `{ "data": { "provider": "careerpage", "board": "https://example.com/careers", "active": 2, "closed": 0, "samples": [] } }`,

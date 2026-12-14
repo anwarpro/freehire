@@ -17,15 +17,18 @@ import (
 // CareerPageConfig describes a server-rendered career listing. Empty selectors use
 // schema.org JobPosting. Selectors are curator configuration, never executable code.
 type CareerPageConfig struct {
-	Links           string   `json:"links,omitempty"`
-	Title           string   `json:"title,omitempty"`
-	Body            string   `json:"body,omitempty"`
-	Location        string   `json:"location,omitempty"`
-	Posted          string   `json:"posted,omitempty"`
-	Next            string   `json:"next,omitempty"`
-	EmptyText       string   `json:"empty_text,omitempty"`
-	DetailHosts     []string `json:"detail_hosts,omitempty"`
-	DefaultLocation string   `json:"default_location,omitempty"`
+	Links            string   `json:"links,omitempty"`
+	Title            string   `json:"title,omitempty"`
+	Body             string   `json:"body,omitempty"`
+	Location         string   `json:"location,omitempty"`
+	Posted           string   `json:"posted,omitempty"`
+	Deadline         string   `json:"deadline,omitempty"`
+	DeadlineFormat   string   `json:"deadline_format,omitempty"`
+	DeadlineTimezone string   `json:"deadline_timezone,omitempty"`
+	Next             string   `json:"next,omitempty"`
+	EmptyText        string   `json:"empty_text,omitempty"`
+	DetailHosts      []string `json:"detail_hosts,omitempty"`
+	DefaultLocation  string   `json:"default_location,omitempty"`
 }
 
 // CareerPageURL canonicalizes a crawl identity without discarding meaningful query parameters.
@@ -47,7 +50,7 @@ func CareerPageURL(raw string) (string, error) {
 }
 
 func (c CareerPageConfig) Validate() error {
-	for _, s := range []string{c.Links, c.Title, c.Body, c.Location, c.Posted, c.Next} {
+	for _, s := range []string{c.Links, c.Title, c.Body, c.Location, c.Posted, c.Deadline, c.Next} {
 		if len(s) > 512 {
 			return fmt.Errorf("selector exceeds 512 characters")
 		}
@@ -62,6 +65,25 @@ func (c CareerPageConfig) Validate() error {
 	}
 	if c.EmptyText != "" && len(strings.TrimSpace(c.EmptyText)) < 8 {
 		return fmt.Errorf("empty-list notice must have at least eight characters")
+	}
+	if c.Deadline != "" && (c.Body == "" || c.Links == "") {
+		return fmt.Errorf("deadline selectors require custom job-link and description selectors")
+	}
+	if c.Deadline == "" && (c.DeadlineFormat != "" || c.DeadlineTimezone != "") {
+		return fmt.Errorf("deadline format/timezone requires a deadline selector")
+	}
+	switch c.DeadlineFormat {
+	case "", "iso", "day_month_year", "day_month_name_year":
+	default:
+		return fmt.Errorf("unsupported deadline format")
+	}
+	if len(c.DeadlineTimezone) > 100 {
+		return fmt.Errorf("deadline timezone exceeds limit")
+	}
+	if c.DeadlineTimezone != "" {
+		if _, err := time.LoadLocation(c.DeadlineTimezone); err != nil {
+			return fmt.Errorf("invalid deadline timezone")
+		}
 	}
 	for _, host := range c.DetailHosts {
 		if host == "" || strings.ContainsAny(host, "/:?#@ \t\n") {
@@ -240,11 +262,19 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 					continue
 				}
 			}
+			if cfg.Deadline != "" {
+				deadline, err := careerHTMLDeadline(detail, cfg)
+				if err != nil {
+					return nil, fmt.Errorf("careerpage: detail deadline: %w", err)
+				}
+				job.ApplicationDeadline = deadline
+				job.Removed = !deadline.After(time.Now())
+			}
 			job.URL = loc
 			job.ExternalID = careerIdentity(loc)
 			jobs = append(jobs, job)
 		}
-		if count == 0 && len(LDJobPostings(root)) == 0 && (cfg.EmptyText == "" || !strings.Contains(strings.ToLower(careerVisibleText(root)), strings.ToLower(cfg.EmptyText))) {
+		if count == 0 && (len(LDJobPostings(root)) == 0 || cfg.Deadline != "") && (cfg.EmptyText == "" || !strings.Contains(strings.ToLower(careerVisibleText(root)), strings.ToLower(cfg.EmptyText))) {
 			return nil, fmt.Errorf("careerpage: no verified jobs or configured empty-list notice; page may require JavaScript or changed markup")
 		}
 		next = ""
@@ -320,4 +350,48 @@ func careerDeadline(raw string) *time.Time {
 		}
 	}
 	return nil
+}
+
+// A configured deadline must be observable and unambiguous. A changed date format
+// fails the board instead of silently publishing a role with unknown expiry.
+func careerHTMLDeadline(root *html.Node, cfg CareerPageConfig) (*time.Time, error) {
+	nodes := careerNodes(root, cfg.Deadline)
+	if len(nodes) != 1 {
+		return nil, fmt.Errorf("deadline selector must match exactly one element")
+	}
+	raw := strings.Join(strings.Fields(firstNonEmpty(Attr(nodes[0], "datetime"), textContent(nodes[0]))), " ")
+	for _, label := range []string{"Application deadline:", "Deadline:"} {
+		if len(raw) >= len(label) && strings.EqualFold(raw[:len(label)], label) {
+			raw = strings.TrimSpace(raw[len(label):])
+			break
+		}
+	}
+	format := cfg.DeadlineFormat
+	if format == "" || format == "iso" {
+		if at, err := time.Parse(time.RFC3339Nano, raw); err == nil {
+			return &at, nil
+		}
+	}
+	layout := "2006-01-02"
+	switch format {
+	case "day_month_year":
+		layout = "02/01/2006"
+	case "day_month_name_year":
+		layout = "2 January, 2006"
+	}
+	zone := time.UTC
+	if cfg.DeadlineTimezone != "" {
+		var err error
+		zone, err = time.LoadLocation(cfg.DeadlineTimezone)
+		if err != nil {
+			return nil, err
+		}
+	}
+	at, err := time.ParseInLocation(layout, raw, zone)
+	if err != nil {
+		return nil, fmt.Errorf("unreadable deadline")
+	}
+	// Date-only advertisements accept applications for the whole stated day.
+	at = at.AddDate(0, 0, 1)
+	return &at, nil
 }
