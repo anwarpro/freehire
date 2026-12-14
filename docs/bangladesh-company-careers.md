@@ -24,7 +24,7 @@ not persisted/searchable job counts: catalogue policy and deduplication still ap
 | [Brain Station 23](https://erp.brainstation-23.com/jobs) | Manual fallback | Public career access could not be verified (ERP jobs endpoint refused the probe). No collector is enabled on that evidence |
 | [SELISE](https://selisegroup.com/about-us/#selise-career) | Manual fallback | Probe returned a challenge page rather than a vacancy list |
 | [BJIT](https://bjitgroup.com/career) | Manual fallback | Initial HTML says no vacancies before JavaScript loads its API. A complete public feed has not been verified; that HTML is not accepted as an empty feed |
-| [Mediusware](https://mediusware.com/career) | Manual fallback | Job data loads using JavaScript; a complete public feed has not been verified |
+| [Mediusware](https://mediusware.com/career) | Manual fallback | URL-only discovery is not configured. December 14 verified custom HTML reads two roles with explicit deadline selectors |
 
 The next source areas remain [BDJobs](https://jobs.bdjobs.com/) and
 [LinkedIn Jobs](https://www.linkedin.com/jobs/), under their own major deliveries.
@@ -39,7 +39,15 @@ These URLs are research targets, not connected collectors.
    custom pages may expose schema.org JobPosting data directly.
 4. For custom HTML, expand **Configure custom HTML selectors**. Supply the job-link
    selector and the full-description selector; configure title, location, posted
-   date and next-page selectors when needed. Cross-host detail links need an
+   date and next-page selectors when needed. A deadline selector also requires a
+   custom job-link and description selector: choose ISO, day/month/year, or day month-name/year
+   and the source timezone (for example `Asia/Dhaka`). A date-only deadline includes
+   the whole stated day; timestamps retain their published offset. The selector
+   must match exactly one parseable date on every detail page, otherwise the
+   board fails verification. For an employer that genuinely omits dates on some
+   roles, explicitly allow missing deadlines; only a zero-match result becomes
+   unknown. Multiple or malformed dates still fail, and unknown updates preserve
+   an already-known deadline through the existing job upsert. Text may include `Deadline:` or `Application deadline:`. Cross-host detail links need an
    explicit hostname allowlist. Only use a fallback location the source confirms.
 5. Inspect the active/expired counts and sample job titles. **Enable collection**
    verifies again and writes a pending board through `boardcatalog.Inserter`.

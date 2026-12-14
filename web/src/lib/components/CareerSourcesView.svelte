@@ -14,10 +14,11 @@
   let advanced = $state(false);
   let links = $state(''); let title = $state('h1'); let body = $state('');
   let location = $state(''); let posted = $state(''); let next = $state('');
+  let deadline = $state(''); let deadlineFormat = $state<NonNullable<CareerPageConfig['deadline_format']>>(''); let deadlineTimezone = $state(''); let deadlineOptional = $state(false);
   let emptyText = $state(''); let detailHosts = $state(''); let defaultLocation = $state('');
   let preview = $state<CareerPreview | null>(null);
   let previewKey = $state('');
-  const input = $derived<CareerInput>({ company: company.trim(), url: url.trim(), ...(advanced ? { config: { links, title, body, location, posted, next, empty_text: emptyText, detail_hosts: detailHosts.split(',').map(v => v.trim()).filter(Boolean), default_location: defaultLocation } } : {}) });
+  const input = $derived<CareerInput>({ company: company.trim(), url: url.trim(), ...(advanced ? { config: { links, title, body, location, posted, next, ...(deadline.trim() ? { deadline, deadline_format: deadlineFormat, deadline_timezone: deadlineTimezone, deadline_optional: deadlineOptional } : {}), empty_text: emptyText, detail_hosts: detailHosts.split(',').map(v => v.trim()).filter(Boolean), default_location: defaultLocation } } : {}) });
   const canEnable = $derived(preview !== null && previewKey === JSON.stringify(input));
   const describeError = (e: unknown) => e instanceof ApiError ? e.message : 'Could not reach the server. Your configuration is preserved.';
   async function refresh() {
@@ -31,6 +32,7 @@
     const c: CareerPageConfig = seed.config ?? {};
     advanced = Boolean(seed.config);
     links = c.links ?? ''; title = c.title ?? 'h1'; body = c.body ?? ''; location = c.location ?? '';
+    deadline = c.deadline ?? ''; deadlineFormat = c.deadline_format === 'iso' ? '' : (c.deadline_format ?? ''); deadlineTimezone = c.deadline_timezone ?? ''; deadlineOptional = c.deadline_optional ?? false;
     posted = c.posted ?? ''; next = c.next ?? ''; emptyText = c.empty_text ?? '';
     detailHosts = c.detail_hosts?.join(', ') ?? ''; defaultLocation = c.default_location ?? '';
     preview = null; notice = ''; error = '';
@@ -79,6 +81,13 @@
         <label class="flex flex-col gap-1 text-sm">Full description CSS selector<Input bind:value={body} maxlength={512} placeholder=".job-description" /></label>
         <label class="flex flex-col gap-1 text-sm">Location CSS selector<Input bind:value={location} maxlength={512} /></label>
         <label class="flex flex-col gap-1 text-sm">Posting date CSS selector<Input bind:value={posted} maxlength={512} placeholder="time[datetime]" /></label>
+        <label class="flex flex-col gap-1 text-sm">Application deadline CSS selector<Input bind:value={deadline} maxlength={512} placeholder="time.deadline" /></label>
+        <label class="flex flex-col gap-1 text-sm">Deadline format<select bind:value={deadlineFormat} class="rounded-md border border-input bg-background p-2">
+          <option value="">ISO date or timestamp</option><option value="day_month_year">Day/month/year (31/12/2026)</option><option value="day_month_name_year">Day month, year (31 December, 2026)</option>
+        </select></label>
+        <label class="flex flex-col gap-1 text-sm">Deadline timezone<Input bind:value={deadlineTimezone} maxlength={100} placeholder="Asia/Dhaka (blank uses UTC)" /></label>
+        <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" bind:checked={deadlineOptional} />This employer omits deadlines on some roles</label>
+        <p class="text-xs text-muted-foreground sm:col-span-2">Missing deadlines fail verification unless omission is allowed above. Multiple or unreadable dates always fail. Date-only deadlines include the whole day in the selected timezone.</p>
         <label class="flex flex-col gap-1 text-sm">Next page CSS selector<Input bind:value={next} maxlength={512} placeholder="a[rel=next]" /></label>
         <label class="flex flex-col gap-1 text-sm">Exact empty-list notice<Input bind:value={emptyText} maxlength={200} placeholder="There are currently no openings" /></label>
         <label class="flex flex-col gap-1 text-sm">Additional job-detail hosts<Input bind:value={detailHosts} maxlength={400} placeholder="jobs.company.com" /></label>

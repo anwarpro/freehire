@@ -24,6 +24,6 @@ func Shortlist() []Seed {
 		{Company: "Brain Station 23", URL: "https://erp.brainstation-23.com/jobs", Fallback: "Career-site access could not be verified; add individual official job links manually until a supported feed is verified."},
 		{Company: "SELISE Bangladesh", URL: "https://selisegroup.com/about-us/", Fallback: "The career page returns a challenge rather than a job listing. Manual official-job intake remains available."},
 		{Company: "BJIT", URL: "https://bjitgroup.com/career", Fallback: "The HTML reports no vacancies before JavaScript loads its API. A complete public listing feed has not yet been verified; use manual official-job intake."},
-		{Company: "Mediusware", URL: "https://mediusware.com/career", Fallback: "The page loads jobs using JavaScript and its complete public feed has not yet been verified; use manual official-job intake."},
+		{Company: "Mediusware", URL: "https://mediusware.com/career", Fallback: "URL-only collection needs configuration. Use verified custom HTML job-link, description and deadline selectors above, or manual official-job intake."},
 	}
 }
