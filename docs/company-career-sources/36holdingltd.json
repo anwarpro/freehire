@@ -1,0 +1,14 @@
+{
+  "company": "36 Holding Ltd.",
+  "url": "https://www.36holding.org/career",
+  "config": {
+    "links": "a[href^=\"/career/\"]",
+    "title": "main h1",
+    "body": "main section:has(span.lab:contains(\"About the role\"))",
+    "category": "main h1",
+    "category_map": {
+      "Senior Client Manager – Property Preservation": "customer_success",
+      "Junior Executive (Night Shift)": "operations"
+    }
+  }
+}
