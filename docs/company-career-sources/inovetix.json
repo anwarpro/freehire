@@ -1,0 +1,10 @@
+{
+  "company": "Inovetix",
+  "url": "https://inovetix.com/career",
+  "config": {
+    "links": "a[href^=\"/career/\"]",
+    "title": "h1",
+    "body": "section:has(h2:contains(\"Description\"))",
+    "location": "section:has(h1) span:contains(\"Location\") + span"
+  }
+}
