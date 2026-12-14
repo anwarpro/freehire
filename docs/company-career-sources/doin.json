@@ -1,0 +1,12 @@
+{
+  "company": "Doin",
+  "url": "https://doin.tech/career/",
+  "config": {
+    "links": "a[href^=\"https://doin.tech/career/\"]:not([href=\"https://doin.tech/career/\"])",
+    "title": ".dj-h1",
+    "body": ".dj-main",
+    "deadline": ".dj-row:has(dt:contains(\"Apply by\")) dd",
+    "deadline_format": "day_month_year",
+    "deadline_timezone": "Asia/Dhaka"
+  }
+}
