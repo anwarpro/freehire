@@ -1,0 +1,14 @@
+{
+  "company": "Boomdevs",
+  "url": "https://boomdevs.com/careers/",
+  "config": {
+    "links": "a[href^=\"https://boomdevs.com/career/\"]",
+    "title": "h1.wp-block-post-title",
+    "body": ".single_post_content",
+    "category": "h1.wp-block-post-title",
+    "category_map": {
+      "Webflow Developer": "frontend"
+    },
+    "location": ".job-meta-column:has(.job-meta-title:contains(\"Location\")) .job-meta-value"
+  }
+}
