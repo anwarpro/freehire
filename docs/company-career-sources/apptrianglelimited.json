@@ -1,0 +1,16 @@
+{
+  "company": "Apptriangle Limited",
+  "url": "https://www.apptriangle.com/career",
+  "config": {
+    "links": "a[href^=\"/career/\"]",
+    "title": "article h1",
+    "body": "article",
+    "location": "article p:has(span:contains(\"Location:\"))",
+    "status": "main aside",
+    "status_map": {
+      "Apply for this position": "open",
+      "Sorry! This job has expired.": "closed",
+      "Applications are currently closed for this role.": "closed"
+    }
+  }
+}
