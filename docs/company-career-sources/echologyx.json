@@ -1,0 +1,12 @@
+{
+  "company": "EchoLogyx",
+  "url": "https://careers.echologyx.com/",
+  "config": {
+    "links": "a[href^=\"/jobs/\"]",
+    "title": "h1",
+    "body": "main > section > div.space-y-6",
+    "deadline": "main section.space-y-3 span:contains(\"Deadline:\")",
+    "deadline_format": "day_month_year",
+    "deadline_timezone": "Asia/Dhaka"
+  }
+}
