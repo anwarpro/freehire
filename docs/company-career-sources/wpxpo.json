@@ -1,0 +1,13 @@
+{
+  "company": "WPXPO",
+  "url": "https://www.wpxpo.com/career/",
+  "config": {
+    "links": "a[href^=\"https://www.wpxpo.com/career/\"]:not([href=\"https://www.wpxpo.com/career/\"])",
+    "title": "h1.xpo-job-header-title",
+    "body": ".xpo-job-details",
+    "location": ".xpo-job-header-meta-item:contains(\"Location\") .xpo-job-header-meta-item-value",
+    "deadline": ".xpo-job-header-meta-item:contains(\"Last Date:\") .xpo-job-header-meta-item-value",
+    "deadline_format": "english_date",
+    "deadline_timezone": "Asia/Dhaka"
+  }
+}
