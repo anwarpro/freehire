@@ -2066,6 +2066,53 @@ data: {"type":"result","stop_reason":"completed"}
     ],
   },
   {
+    title: 'Company list import and review',
+    intro: 'Moderator-only company discovery candidates with original CSV evidence. No import or review fetches URLs, enables sources or creates jobs. Apply migration 0225 before deploying.',
+    endpoints: [
+      {
+        method: 'POST', path: '/moderation/company-candidates/imports/preview', auth: 'moderator',
+        summary: 'Validate either company CSV format and preview row/group counts without writing.',
+        description: 'Body is {filename,csv}; UTF-8 CSV up to 2 MB, 10,000 rows, exact Bangladesh or placement headers in any order. Original BOM/line endings participate in the SHA-256 hash. Reports new/existing name groups, exact-file duplication, missing URLs, invalid URL values and within-file multiple-domain groups. Entire malformed files return 422.',
+        body: [{ name: 'filename', type: 'string', required: true, description: 'Original .csv filename.' }, { name: 'csv', type: 'string', required: true, description: 'Exact UTF-8 file text, retaining BOM and line endings.' }],
+        curl: `curl -X POST "${BASE_URL}/moderation/company-candidates/imports/preview" -b cookies.txt -H 'Content-Type: application/json' --data-binary @company-import.json`,
+      },
+      {
+        method: 'POST', path: '/moderation/company-candidates/imports', auth: 'moderator',
+        summary: 'Atomically import a validated company list as review candidates.',
+        description: 'Same body as preview. Exact-byte file reimports return already_imported=true and the existing import_id without writes, including concurrent submissions. New files retain immutable original fields and reopen reviewed/ignored groups for research. A group is not a verified employer; live boards and jobs are unchanged.',
+        body: [{ name: 'filename', type: 'string', required: true, description: 'Original .csv filename.' }, { name: 'csv', type: 'string', required: true, description: 'Exact UTF-8 file text.' }],
+        curl: `curl -X POST "${BASE_URL}/moderation/company-candidates/imports" -b cookies.txt -H 'Content-Type: application/json' --data-binary @company-import.json`,
+      },
+      {
+        method: 'GET', path: '/moderation/company-candidates/imports', auth: 'moderator', summary: 'Last 20 import batches, filenames, row counts, hashes and attribution.',
+        curl: `curl "${BASE_URL}/moderation/company-candidates/imports" -b cookies.txt`, responseExample: '{ "data": [] }',
+      },
+      {
+        method: 'GET', path: '/moderation/company-candidates', auth: 'moderator', summary: 'Search/filter a cursor-paginated review queue, including domain-conflict hints.',
+        query: [{ name: 'search', type: 'string', description: 'Case-insensitive substring of display/original names, up to 200 bytes.' }, { name: 'status', type: 'string', description: 'imported, needs_research, reviewed or ignored; omit for all.' }, { name: 'after', type: 'integer', description: 'Last group ID, initially 0. Up to 50 groups; meta.next_cursor=0 ends the walk.' }],
+        curl: `curl "${BASE_URL}/moderation/company-candidates?status=needs_research" -b cookies.txt`, responseExample: '{ "data": [], "meta": { "next_cursor": 0 } }',
+      },
+      {
+        method: 'GET', path: '/moderation/company-candidates/references', auth: 'moderator', summary: 'Find up to 30 existing source references without changing collection.',
+        query: [{ name: 'search', type: 'string', required: true, description: '2–200 bytes of source name or stored URL.' }],
+        curl: `curl "${BASE_URL}/moderation/company-candidates/references?search=Acme" -b cookies.txt`, responseExample: '{ "data": [] }',
+      },
+      {
+        method: 'GET', path: '/moderation/company-candidates/{id}', auth: 'moderator', summary: 'Candidate, immutable input records, matching source suggestions, shared-host groups and recent review/import history.',
+        pathParams: [{ name: 'id', type: 'integer', required: true, description: 'Candidate group ID.' }],
+        query: [{ name: 'after', type: 'integer', description: 'Input-record cursor; 100 original records per page, meta.next_cursor=0 ends the walk. History is latest 20 events, shared-host suggestions up to 30.' }],
+        curl: `curl "${BASE_URL}/moderation/company-candidates/1" -b cookies.txt`,
+      },
+      {
+        method: 'PATCH', path: '/moderation/company-candidates/{id}', auth: 'moderator', summary: 'Save an assessment and optional existing-source reference with an atomic audit snapshot.',
+        description: 'expected_version is required; stale saves return 409 and preserve the existing record. Source references must exist; empty source_kind with source_id=0 clears a reference. No source settings, jobs or original CSV rows are edited.',
+        pathParams: [{ name: 'id', type: 'integer', required: true, description: 'Candidate group ID.' }],
+        body: [{ name: 'display_name', type: 'string', required: true, description: '1–200 characters with letters/numbers.' }, { name: 'status', type: 'string', required: true, description: 'imported, needs_research, reviewed or ignored.' }, { name: 'notes', type: 'string', required: true, description: 'Review rationale, up to 8,000 UTF-8 bytes.' }, { name: 'expected_version', type: 'integer', required: true, description: 'Version from the loaded candidate.' }, { name: 'source_kind', type: 'string', required: true, description: 'board, linkedin, facebook_group, or empty.' }, { name: 'source_id', type: 'integer', required: true, description: 'Existing registry ID, or 0 for no reference.' }],
+        curl: `curl -X PATCH "${BASE_URL}/moderation/company-candidates/1" -b cookies.txt -H 'Content-Type: application/json' --data-binary @company-review.json`,
+      },
+    ],
+  },
+  {
     title: 'Company career pages',
     intro: 'Moderator-managed company collection. Preview verifies a public HTTPS source before enabling it in the board catalogue. Unsupported sites remain explicit manual fallbacks. Jobs are collected and indexed asynchronously by the existing workers.',
     endpoints: [

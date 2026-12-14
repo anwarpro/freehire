@@ -1,4 +1,5 @@
 import type { FacebookSource, FacebookSourceList } from './facebookSources.js';
+import type { CompanyImportInput, CompanyImportPreview, CompanyCandidatePage, CompanyCandidateDetail, CompanyReviewInput, CompanyCandidate, CompanySourceImport, CompanySourceReference } from './companyCandidates.js';
 import type { LinkedInSource, LinkedInSourceList } from './linkedinSources.js';
 import type { SessionSummary, StoredMessage } from './assistant/wire.js';
 import type { StudentFollowup, StudentFollowupCreate, StudentFollowupUpdate, StudentContactInput, StudentFollowupEvent, StudentFollowupQueue, StudentFollowupFilter } from './studentFollowups.js';
@@ -757,6 +758,13 @@ export function createApi(
   }
 
   async function listCareerSources(): Promise<CareerCatalog> { return request<CareerCatalog>('/api/v1/moderation/career-pages'); }
+  async function companyCandidates(params: URLSearchParams): Promise<CompanyCandidatePage> { return request(`/api/v1/moderation/company-candidates?${params}`); }
+  async function companyCandidate(id: number, after = 0): Promise<CompanyCandidateDetail> { return request(`/api/v1/moderation/company-candidates/${id}?after=${after}`); }
+  async function companyImports(): Promise<CompanySourceImport[]> { return requestData('/api/v1/moderation/company-candidates/imports'); }
+  async function previewCompanyImport(input: CompanyImportInput): Promise<CompanyImportPreview> { return requestData('/api/v1/moderation/company-candidates/imports/preview', { method: 'POST', body: JSON.stringify(input) }); }
+  async function importCompanies(input: CompanyImportInput): Promise<CompanyImportPreview> { return requestData('/api/v1/moderation/company-candidates/imports', { method: 'POST', body: JSON.stringify(input) }); }
+  async function reviewCompanyCandidate(id: number, input: CompanyReviewInput): Promise<CompanyCandidate> { return requestData(`/api/v1/moderation/company-candidates/${id}`, { method: 'PATCH', body: JSON.stringify(input) }); }
+  async function companySourceReferences(search: string): Promise<CompanySourceReference[]> { return requestData(`/api/v1/moderation/company-candidates/references?${new URLSearchParams({ search })}`); }
   async function previewCareerSource(input: CareerInput): Promise<CareerPreview> {
     return (await request<{ data: CareerPreview }>('/api/v1/moderation/career-pages/preview', { method: 'POST', body: JSON.stringify(input) })).data;
   }
@@ -3291,6 +3299,7 @@ export function createApi(
     facetCounts,
     closedJobs,
     listCareerSources, previewCareerSource, enableCareerSource, pauseCareerSource,
+    companyCandidates, companyCandidate, companyImports, previewCompanyImport, importCompanies, reviewCompanyCandidate, companySourceReferences,
     jobsActivity,
     userGrowth,
     engagementStats,

@@ -20,14 +20,16 @@
   import States from './States.svelte';
   import SubmitView from './SubmitView.svelte';
   import CareerSourcesView from './CareerSourcesView.svelte';
+  import CompanyCandidatesView from './CompanyCandidatesView.svelte';
 
   const isModerator = $derived(currentUser()?.role === 'moderator');
 
-  type View = 'careers' | 'queue' | 'publish' | 'reports' | 'feedback' | 'referrals' | 'mentors' | 'employer' | 'conversations';
+  type View = 'companies' | 'careers' | 'queue' | 'publish' | 'reports' | 'feedback' | 'referrals' | 'mentors' | 'employer' | 'conversations';
   const sections: { value: View; label: string; icon: LucideIcon }[] = [
     { value: 'queue', label: 'Moderation queue', icon: FileText },
     { value: 'publish', label: 'Publish a job', icon: Briefcase },
     { value: 'careers', label: 'Company career pages', icon: Briefcase },
+    { value: 'companies', label: 'Company lists', icon: Briefcase },
     { value: 'reports', label: 'Reported jobs', icon: Flag },
     { value: 'feedback', label: 'Reported feedback', icon: Star },
     { value: 'referrals', label: 'Referral offers', icon: Handshake },
@@ -264,6 +266,8 @@
       </div>
     {:else if view === 'careers'}
       <CareerSourcesView />
+    {:else if view === 'companies'}
+      <CompanyCandidatesView />
     {:else if view === 'conversations'}
       <ConversationReportsQueue />
     {:else}
