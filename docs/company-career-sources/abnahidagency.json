@@ -1,0 +1,12 @@
+{
+  "company": "Ab Nahid Agency",
+  "url": "https://abnahid.com/careers",
+  "config": {
+    "links": "a[href^=\"/careers/\"]",
+    "title": "main h1",
+    "body": "main [class~=\"lg:col-span-2\"]",
+    "deadline": "p:contains(\"Application Deadline:\") + p",
+    "deadline_format": "english_date",
+    "deadline_timezone": "Asia/Dhaka"
+  }
+}
