@@ -92,9 +92,15 @@ are moderator-gated and use the authenticated outbound-fetch budget with a
 
 ## Scheduling and failure visibility
 
-The existing five-minute `refresh-jobs.sh` rotation first selects a due managed
-company board, oldest attempt first, then falls back to the existing provider
-rotation. A managed source is attempted at most once per hour. The existing
+The existing five-minute `refresh-jobs.sh` rotation shares slots between due managed
+company boards and the existing provider rotation. When both lanes have work, at
+most two consecutive slots select company boards, then one selects a general
+provider. Each lane keeps oldest-attempt ordering; Facebook remains in the enabled
+provider lane. The streak persists across cron processes under the collection
+lock. If one lane is empty, the other uses the available slot. This bounds
+starvation when the number of managed companies exceeds hourly slot capacity.
+Actual freshness grows with board count and collection duration; the one-hour
+company interval is a minimum, not a guaranteed refresh frequency. A managed source is attempted at most once per hour. The existing
 collection lock prevents parallel collectors. Attempts are stamped even if a
 worker fails early, so a broken source cannot monopolize every run. Worker
 cooldown/quiet backoff may delay an actual HTTP fetch.
