@@ -1,0 +1,18 @@
+{
+  "company": "Alpha Net",
+  "url": "https://www.alpha.net.bd/careers/",
+  "config": {
+    "links": ".custom-card:not(.expired-card) a[aria-label^=\"View details for\"]",
+    "title": "section h2",
+    "body": "section.career .col-lg-7",
+    "location": ".job-overview p:contains(\"Job Location:\")",
+    "deadline": "li:has(strong:contains(\"Application Deadline:\"))",
+    "deadline_format": "english_date",
+    "deadline_timezone": "Asia/Dhaka",
+    "category": "section h2",
+    "category_map": {
+      "Flutter Developer": "mobile",
+      "Executive (PBX & SMS)": "it_support"
+    }
+  }
+}
