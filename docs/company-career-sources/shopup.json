@@ -1,0 +1,10 @@
+{
+  "company": "ShopUp",
+  "url": "https://shopup.org/career",
+  "config": {
+    "links": ".w-dyn-item a[href^=\"/career/\"]",
+    "title": "h1",
+    "body": "main",
+    "empty_text": "No available open positions at the moment"
+  }
+}
