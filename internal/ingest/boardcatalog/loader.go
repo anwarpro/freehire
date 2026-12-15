@@ -10,6 +10,7 @@ import (
 // pipeline.Runner — the same CompanyEntry a parsed sources/*.yml entry used to produce.
 func (b Board) CompanyEntry() sources.CompanyEntry {
 	return sources.CompanyEntry{
+		Surface:    b.Surface,
 		Company:    b.Company,
 		Provider:   b.Provider,
 		Board:      b.Board,

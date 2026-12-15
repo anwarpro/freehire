@@ -193,12 +193,48 @@ six-hour minimum interval and bounded Apify charge. Apply migration 0221 before
 installing the new selector. See [Facebook collection](../../docs/facebook-collection.md)
 for environment settings, coverage limits and release checks.
 
-### Expanded company rotation
+### Adaptive managed-company scheduling
 
-`next-collection.py` allows at most two consecutive due company-board selections
-before an enabled general provider, including Facebook, receives a slot. Both
-lanes select oldest attempts; an empty lane does not consume capacity. The small
-`state/company-streak` counter survives cron processes and is protected by the
-existing `state/collect.lock`. Deploy this script explicitly: rebuilding app images
-does not copy host operator scripts. Preserve cron, provider policy and state.
-Run `python3 -m unittest discover -s ops/hero-jobs -p 'test_*.py'` before rollout.
+Managed company sources use existing board-health signals:24 hours for active or
+unknown inventory,48 after at least two unchanged listing observations,72 for a
+proven empty listing fingerprint. A zero changed-row count does not prove empty
+inventory. New sources are immediately eligible. Failures retry after a one-hour
+minimum; existing failure cooldown and quiet-until pauses remain authoritative.
+A changed listing resets the quiet streak and returns to the daily tier.
+
+`refresh-jobs.sh` invokes `refresh-collections.py`. One general lane owns
+`state/collect.lock`; one company lane owns `state/company-collect.lock`. Their
+locks are independent, so a20-minute general run cannot starve companies. At most
+one ingest worker per lane runs across cron invocations. Each company pass starts
+at most8 due sources, stops starting work after4 minutes, and bounds an individual
+company crawl to180 seconds including a30-second sweep reserve. It does not stamp
+sources that were never started. Existing attempts/cooldowns survive redeployment.
+The general lane retains its1200/120-second budget and enabled-provider policy.
+Existing Facebook/LinkedIn sources participate without any social expansion.
+
+General workers pass `--exclude-company-careers`, preventing provider-wide sweeps
+from bypassing managed cadence. Catalogue provenance is preserved into ingestion;
+excluded sources force board-only lifecycle sweeping. Cross-region ambiguity is
+computed before exclusion, so unscheduled company postings cannot be closed as
+unseen. Scoped company runs keep the normal pipeline, dedup and incremental index.
+
+Read actual eligibility, tier, next due time, blocking reason and overdue seconds:
+
+```sh
+cd /opt/hero-jobs
+python3 next-collection.py --status
+```
+
+This status command never advances the rotation or writes attempt stamps. Due
+means eligible, not a guaranteed start time: upstream runtime, backoff and finite
+worker capacity still apply. Search expiry remains handled by the normal index
+worker independently of crawl intervals. The legacy three-line selector remains
+available; production uses the independent lanes, replacing its former2:1 slots.
+
+Deploy `refresh-jobs.sh`, `refresh-collections.py` and `next-collection.py` together
+with the new ingest binary. The standard deployment copies all three and stops
+both collector container names plus the discovery worker before replacement.
+Preserve all lock/cursor state and provider policy; no cron frequency or global
+health reset is needed for cadence. Bulk discovery retains its separate15-minute
+cron entry. Run all operator tests on Linux before rollout; seven existing
+notification/disk tests are Linux-only.
