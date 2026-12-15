@@ -91,3 +91,16 @@ it('preserves application status notices and blocks invalid states after preview
   expect(screen.getByRole('button', { name: 'Enable collection' }).hasAttribute('disabled')).toBe(true);
   expect(screen.getByRole('button', { name: 'Preview collection' }).hasAttribute('disabled')).toBe(true);
 });
+
+it('round-trips structured metadata and requires a new preview after changing it', async () => {
+ const config = { links: 'a.job', title: 'h1', body: 'article', structured_metadata: true };
+ mocks.listCareerSources.mockResolvedValue({ shortlist: [], data: [{ ...seed, config, id: 12, provider: 'careerpage', board: seed.url, status: 'retired', state: 'paused' }] });
+ render(CareerSourcesView);
+ await fireEvent.click(await screen.findByRole('button', { name: 'Configure again' }));
+ const option=screen.getByLabelText('Retain matching structured job metadata') as HTMLInputElement;
+ expect(option.checked).toBe(true);
+ await verify();
+ expect(mocks.previewCareerSource).toHaveBeenCalledWith(expect.objectContaining({config:expect.objectContaining(config)}));
+ await fireEvent.click(option);
+ expect(screen.getByRole('button',{name:'Enable collection'}).hasAttribute('disabled')).toBe(true);
+});

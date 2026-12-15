@@ -505,6 +505,7 @@ export interface EmailBody extends EmailLinking {
  *    (`serverApi`), because a server-side relative `/api` would hit the Node app
  *    itself, not nginx→Go. `baseUrl` resolves that to a real server-to-server call. */
 export interface CareerPageConfig {
+  structured_metadata?: boolean;
   status?: string; status_map?: Record<string, 'open' | 'closed'>;
   category?: string; category_map?: Record<string, string>;
   links?: string; title?: string; body?: string; location?: string; posted?: string;

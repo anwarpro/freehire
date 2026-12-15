@@ -333,3 +333,38 @@ func TestCareerStructuredRoleAnchorsKeepDistinctIdentity(t *testing.T) {
 		t.Fatal("anchor bypassed detail host restriction")
 	}
 }
+
+func TestCareerHTMLRetainsMatchingStructuredMetadata(t *testing.T) {
+	cfg := &CareerPageConfig{Links: "a.job", Title: "h1", Body: "article", StructuredMetadata: true, Location: ".location", Deadline: ".deadline", DeadlineFormat: "english_date"}
+	e := CompanyEntry{Company: "Board label", Board: "https://example.test/careers", CareerPage: cfg}
+	raw := `<h1>Finance, HR &amp; Administration</h1><article>Complete responsibilities, qualifications and application instructions</article><p class="location">Dhaka</p><p class="deadline">31 December 2035</p><script type="application/ld+json">{"@type":"JobPosting","title":"Finance, HR &amp; Administration","description":"Short summary","datePosted":"2021-12-15T08:09:48Z","validThrough":"2020-01-01","hiringOrganization":{"name":"Published employer"},"employmentType":"FULL_TIME"}</script>`
+	f := careerFixture{e.Board: `<a class="job" href="/role">Role</a>`, "https://example.test/role": raw}
+	jobs, err := NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 1 {
+		t.Fatalf("jobs=%+v err=%v", jobs, err)
+	}
+	j := jobs[0]
+	if j.Title != "Finance, HR & Administration" || strings.TrimSpace(j.Description) != "Complete responsibilities, qualifications and application instructions" || j.Company != "Published employer" || j.PostedAt == nil || j.PostedAt.Year() != 2021 || j.Location != "Dhaka" || j.EmploymentType != "full_time" || !j.Removed || j.ApplicationDeadline == nil || j.ApplicationDeadline.Year() != 2020 {
+		t.Fatalf("lost structured metadata or revived expired role: %+v", j)
+	}
+	cfg.DeadlineOptional = true
+	f["https://example.test/role"] = strings.ReplaceAll(raw, `<p class="deadline">31 December 2035</p>`, "")
+	jobs, err = NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 1 || !jobs[0].Removed || jobs[0].ApplicationDeadline == nil {
+		t.Fatalf("optional HTML deadline discarded structured expiry: %+v %v", jobs, err)
+	}
+	cfg.Deadline = ""
+	cfg.DeadlineOptional = false
+	cfg.DeadlineFormat = ""
+	for _, bad := range []string{strings.ReplaceAll(raw, `"title":"Finance, HR &amp; Administration"`, `"title":"Another job"`), `<h1>Role</h1><article>Full details</article>`, raw + `<script type="application/ld+json">{"@type":"JobPosting","title":"Other","description":"Other"}</script>`} {
+		f["https://example.test/role"] = bad
+		if _, err := NewCompanyCareerPage(f).Fetch(context.Background(), e); err == nil {
+			t.Fatal("accepted missing, ambiguous or unrelated metadata")
+		}
+	}
+	for _, bad := range []CareerPageConfig{{StructuredMetadata: true}, {StructuredMetadata: true, Links: "a.job", Body: "article", Posted: "time"}} {
+		if bad.Validate() == nil {
+			t.Fatal("invalid structured metadata configuration")
+		}
+	}
+}
