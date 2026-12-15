@@ -368,3 +368,23 @@ func TestCareerHTMLRetainsMatchingStructuredMetadata(t *testing.T) {
 		}
 	}
 }
+
+func TestCareerReviewedCompanyLabelDisambiguatesWithoutChangingRoles(t *testing.T) {
+	e := CompanyEntry{Company: "Doodle Inc. (thedoodleinc.com)", Board: "https://example.test/careers", CareerPage: &CareerPageConfig{ReviewedCompany: true}}
+	f := careerFixture{e.Board: `<script type="application/ld+json">{"@type":"JobPosting","title":"Engineer","description":"Complete published role","url":"#engineer","hiringOrganization":{"name":"Doodle Inc."},"jobLocation":{"address":{"addressLocality":"Berlin","addressCountry":"DE"}},"datePosted":"2021-12-15"}</script>`}
+	jobs, err := NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 1 || jobs[0].Company != e.Company || len(jobs[0].Countries) != 1 || jobs[0].Countries[0] != "de" || jobs[0].PostedAt == nil || jobs[0].PostedAt.Year() != 2021 {
+		t.Fatalf("qualified company changed source facts: %+v %v", jobs, err)
+	}
+	id := jobs[0].ExternalID
+	e.CareerPage.ReviewedCompany = false
+	jobs, err = NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 1 || jobs[0].Company != "Doodle Inc." || jobs[0].ExternalID != id {
+		t.Fatalf("unconfigured employer/role changed: %+v %v", jobs, err)
+	}
+	e.Company = ""
+	e.CareerPage.ReviewedCompany = true
+	if _, err := NewCompanyCareerPage(f).Fetch(context.Background(), e); err == nil {
+		t.Fatal("empty reviewed label accepted")
+	}
+}

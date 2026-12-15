@@ -104,3 +104,15 @@ it('round-trips structured metadata and requires a new preview after changing it
  await fireEvent.click(option);
  expect(screen.getByRole('button',{name:'Enable collection'}).hasAttribute('disabled')).toBe(true);
 });
+
+it('preserves a reviewed company label and invalidates preview on edits', async () => {
+ const config = { reviewed_company: true };
+ mocks.listCareerSources.mockResolvedValue({ shortlist: [], data: [{ ...seed, company:'Example (example.test)', config, id:12, provider:'careerpage', board:seed.url, status:'retired', state:'paused' }] });
+ render(CareerSourcesView);
+ await fireEvent.click(await screen.findByRole('button',{name:'Configure again'}));
+ expect((screen.getByLabelText('Use the reviewed company label') as HTMLInputElement).checked).toBe(true);
+ await verify();
+ expect(mocks.previewCareerSource).toHaveBeenCalledWith(expect.objectContaining({company:'Example (example.test)',config:expect.objectContaining(config)}));
+ await fireEvent.input(screen.getByLabelText('Company name'),{target:{value:'Other verified label'}});
+ expect(screen.getByRole('button',{name:'Enable collection'}).hasAttribute('disabled')).toBe(true);
+});

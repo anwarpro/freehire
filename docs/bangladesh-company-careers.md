@@ -232,3 +232,12 @@ normalized) are required; missing, ambiguous or unrelated metadata fails verific
 Leave the posted selector blank. The earliest published structured/HTML deadline
 wins, including when the HTML deadline is optional. Existing configurations retain
 their behavior unless this option is enabled.
+
+## Reviewed company labels for brand collisions
+
+An official domain can distinguish unrelated employers that share a normalized
+brand. Set `reviewed_company: true` to use the reviewed input company label, such
+as `Doodle Inc. (thedoodleinc.com)`, instead of an unqualified structured name.
+Verify the official domain and employer before opting in. This is source-scoped,
+not a global name alias; it does not modify job identity, dates or geography.
+Existing records are updated through the normal board-scoped ingestion path.
