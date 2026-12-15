@@ -45,20 +45,24 @@ func New(repo boardcatalog.Repository) *Service {
 }
 
 func (s *Service) Preview(ctx context.Context, in Input) (Preview, error) {
+	p, _, err := s.preview(ctx, in)
+	return p, err
+}
+func (s *Service) preview(ctx context.Context, in Input) (Preview, []sources.Job, error) {
 	in.Company = strings.TrimSpace(in.Company)
 	if in.Company == "" || len(in.Company) > 200 {
-		return Preview{}, fmt.Errorf("company name is required (maximum 200 characters)")
+		return Preview{}, nil, fmt.Errorf("company name is required (maximum 200 characters)")
 	}
 	canonical, err := sources.CareerPageURL(in.URL)
 	if err != nil {
-		return Preview{}, err
+		return Preview{}, nil, err
 	}
 	e := sources.CompanyEntry{Company: in.Company, Provider: "careerpage", Board: canonical, CareerPage: in.Config}
 	for _, seed := range Shortlist() {
 		if seed.URL == canonical {
 			if seed.Fallback != "" {
 				if in.Config == nil {
-					return Preview{}, fmt.Errorf("%s", seed.Fallback)
+					return Preview{}, nil, fmt.Errorf("%s", seed.Fallback)
 				}
 				break
 			}
@@ -82,23 +86,23 @@ func (s *Service) Preview(ctx context.Context, in Input) (Preview, error) {
 		}
 	}
 	if err := (sources.Config{Provider: e.Provider, Sources: []sources.CompanyEntry{e}}).Validate(s.Registry); err != nil {
-		return Preview{}, err
+		return Preview{}, nil, err
 	}
 	src, ok := s.Registry[e.Provider]
 	if !ok {
-		return Preview{}, fmt.Errorf("source adapter is unavailable")
+		return Preview{}, nil, fmt.Errorf("source adapter is unavailable")
 	}
 	jobs, err := src.Fetch(ctx, e)
 	if err != nil {
-		return Preview{}, fmt.Errorf("could not verify collection: %w", err)
+		return Preview{}, nil, fmt.Errorf("could not verify collection: %w", err)
 	}
 	out := Preview{Provider: e.Provider, Board: e.Board, Entry: e, Samples: []Sample{}}
 	for _, j := range jobs {
 		if j.Unreadable {
-			return Preview{}, fmt.Errorf("a listed job could not be read; collection was not enabled")
+			return Preview{}, nil, fmt.Errorf("a listed job could not be read; collection was not enabled")
 		}
 		if !j.Removed && (j.Title == "" || j.Description == "" || j.URL == "") {
-			return Preview{}, fmt.Errorf("adapter returned an incomplete job")
+			return Preview{}, nil, fmt.Errorf("adapter returned an incomplete job")
 		}
 		if j.Removed {
 			out.Closed++
@@ -109,7 +113,7 @@ func (s *Service) Preview(ctx context.Context, in Input) (Preview, error) {
 			out.Samples = append(out.Samples, Sample{j.Title, j.URL, j.Removed})
 		}
 	}
-	return out, nil
+	return out, jobs, nil
 }
 func (s *Service) Enable(ctx context.Context, in Input) (boardcatalog.Board, Preview, error) {
 	preview, err := s.Preview(ctx, in)

@@ -241,3 +241,50 @@ as `Doodle Inc. (thedoodleinc.com)`, instead of an unqualified structured name.
 Verify the official domain and employer before opting in. This is source-scoped,
 not a global name alias; it does not modify job identity, dates or geography.
 Existing records are updated through the normal board-scoped ingestion path.
+
+## Bulk discovery and automatic onboarding
+
+Company lists now expose **Bulk career discovery**. `POST
+/api/v1/moderation/company-candidates/discovery` queues up to5,000 unlinked,
+non-ignored candidates (`candidate_ids` optionally narrows the selection).
+`automatic: true` authorizes enabling verified sources; false discovers only.
+Duplicate requests preserve the existing task's policy and progress. Existing
+board/social references and all ordinary import/review behavior are unchanged.
+
+The durable PostgreSQL queue survives restart. The existing `company-careers`
+worker supports `-discover -limit=50 -workers=2`; production drains requested tasks
+once every15 minutes under its own lock, with a10-minute run budget and90 seconds
+per candidate. Each candidate follows at most8 observed public pages, reuses the
+SSRF-guarded client and existing ATS recognizer/Preview, and never guesses a tenant
+or generates custom selectors. Concurrency is bounded separately from ingestion.
+Unreachable sites/timeouts retry at30/60 minutes, up to3 attempts; expired crash
+leases are reclaimed and exhausted leases become failed, never permanently running.
+
+Automatic approval requires one unshared website domain, matching employer brand
+in page titles/headings, an observed hiring link, a complete nonempty supported
+feed, matching role employers, readable descriptions, classified active roles and
+valid source dates. Native boards also require their own matching brand. Generic
+feeds with unaccounted hiring links need review. Existing public company slugs,
+registered company groups, source duplicates, redirects to another domain,
+unclassified roles, unsupported HTML and unproven empty pages do not auto-enable.
+These deterministic checks are conservative evidence, not proof against a forged
+website; supplied domains and provisional name groups still require review when
+ambiguous. No paid AI, search vendor, social expansion or access bypass is used.
+
+Board insertion, version-checked candidate linking and an explicitly automatic
+review event commit together. Human edits fence an in-flight task into stale;
+attempt fencing rolls back an expired worker's writes. Original notes and source
+publication dates/countries remain unchanged. New sources use ordinary ingestion
+and indexing; an enabled board or Preview count is not a searchable-job receipt.
+
+`GET .../discovery?state=needs_review&after=0` exposes paginated evidence/reasons and
+state counts. The moderator can open the existing company review, inspect hiring
+links and retry unresolved candidates with `POST .../discovery/:id/retry`.
+Ignored/linked/enabled candidates cannot be retried. Failed source collection is
+reported through existing career-source health; fixes and new adapters retain
+separate PRs, while supported company registrations are database data.
+
+Apply migration0227 before deploying the API/worker and install
+`ops/hero-jobs/discover-company-careers.sh` with the updated cron. Pause discovery
+reversibly by removing its cron entry or using the deployment flag; do not delete
+queue rows or reset task attempts to hide failures.

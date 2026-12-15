@@ -357,6 +357,23 @@ type CompanyAccount struct {
 	EmailConfirmedAt pgtype.Timestamptz `json:"email_confirmed_at"`
 }
 
+type CompanyCareerDiscovery struct {
+	CandidateID      int64              `json:"candidate_id"`
+	CandidateVersion int64              `json:"candidate_version"`
+	RequestedBy      pgtype.Int8        `json:"requested_by"`
+	Automatic        bool               `json:"automatic"`
+	State            string             `json:"state"`
+	Attempts         int32              `json:"attempts"`
+	Reason           string             `json:"reason"`
+	Evidence         json.RawMessage    `json:"evidence"`
+	BoardID          pgtype.Int8        `json:"board_id"`
+	LeaseUntil       pgtype.Timestamptz `json:"lease_until"`
+	NextAttemptAt    pgtype.Timestamptz `json:"next_attempt_at"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	CheckedAt        pgtype.Timestamptz `json:"checked_at"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+}
+
 type CompanyFeedback struct {
 	ID           int64              `json:"id"`
 	UserID       pgtype.Int8        `json:"user_id"`

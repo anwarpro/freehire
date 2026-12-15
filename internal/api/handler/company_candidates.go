@@ -30,6 +30,9 @@ func (h *companyCandidateHandlers) register(api fiber.Router, mw middleware) {
 	group.Post("/imports", h.Import)
 	group.Get("/references", h.References)
 	group.Get("/", h.List)
+	group.Get("/discovery", h.Discovery)
+	group.Post("/discovery", h.QueueDiscovery)
+	group.Post("/discovery/:candidate/retry", h.RetryDiscovery)
 	group.Get("/:id", h.Detail)
 	group.Patch("/:id", h.Review)
 }

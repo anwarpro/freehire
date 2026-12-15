@@ -1,5 +1,5 @@
 import type { FacebookSource, FacebookSourceList } from './facebookSources.js';
-import type { CompanyImportInput, CompanyImportPreview, CompanyCandidatePage, CompanyCandidateDetail, CompanyReviewInput, CompanyCandidate, CompanySourceImport, CompanySourceReference } from './companyCandidates.js';
+import type { CompanyDiscoveryPage, CompanyImportInput, CompanyImportPreview, CompanyCandidatePage, CompanyCandidateDetail, CompanyReviewInput, CompanyCandidate, CompanySourceImport, CompanySourceReference } from './companyCandidates.js';
 import type { LinkedInSource, LinkedInSourceList } from './linkedinSources.js';
 import type { SessionSummary, StoredMessage } from './assistant/wire.js';
 import type { StudentFollowup, StudentFollowupCreate, StudentFollowupUpdate, StudentContactInput, StudentFollowupEvent, StudentFollowupQueue, StudentFollowupFilter } from './studentFollowups.js';
@@ -762,6 +762,9 @@ export function createApi(
   }
 
   async function listCareerSources(): Promise<CareerCatalog> { return request<CareerCatalog>('/api/v1/moderation/career-pages'); }
+  async function companyDiscovery(params = new URLSearchParams()): Promise<CompanyDiscoveryPage> { return request(`/api/v1/moderation/company-candidates/discovery?${params}`); }
+  async function queueCompanyDiscovery(automatic: boolean): Promise<{ queued: number; automatic: boolean }> { return requestData('/api/v1/moderation/company-candidates/discovery', jsonBody('POST', { automatic, limit: 5000 })); }
+  async function retryCompanyDiscovery(id: number, automatic: boolean): Promise<{ queued: number }> { return requestData(`/api/v1/moderation/company-candidates/discovery/${id}/retry`, jsonBody('POST', { automatic })); }
   async function companyCandidates(params: URLSearchParams): Promise<CompanyCandidatePage> { return request(`/api/v1/moderation/company-candidates?${params}`); }
   async function companyCandidate(id: number, after = 0): Promise<CompanyCandidateDetail> { return request(`/api/v1/moderation/company-candidates/${id}?after=${after}`); }
   async function companyImports(): Promise<CompanySourceImport[]> { return requestData('/api/v1/moderation/company-candidates/imports'); }
@@ -3303,7 +3306,7 @@ export function createApi(
     facetCounts,
     closedJobs,
     listCareerSources, previewCareerSource, enableCareerSource, pauseCareerSource,
-    companyCandidates, companyCandidate, companyImports, previewCompanyImport, importCompanies, reviewCompanyCandidate, companySourceReferences,
+    companyDiscovery, queueCompanyDiscovery, retryCompanyDiscovery, companyCandidates, companyCandidate, companyImports, previewCompanyImport, importCompanies, reviewCompanyCandidate, companySourceReferences,
     jobsActivity,
     userGrowth,
     engagementStats,
