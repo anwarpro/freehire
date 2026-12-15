@@ -1,0 +1,11 @@
+{
+  "company": "InovixaSoft",
+  "url": "https://www.inovixasoft.com/careers",
+  "config": {
+    "links": "main a[href^=\"/careers/\"]",
+    "title": "main h1",
+    "body": "main",
+    "location": "main .bg-hero .text-text-muted > span:first-child",
+    "posted": "main time[datetime]"
+  }
+}
