@@ -222,8 +222,8 @@ func (d *Discoverer) Discover(ctx context.Context, company string, inputs []stri
 	// Prefer an observed native board, but never silently choose between tenants.
 	native := map[string]string{}
 	for _, link := range hiring {
-		if p, b, _, ok := atsboard.Recognize(link); ok {
-			native[p+":"+b] = link
+		if p, b, r, ok := atsboard.Recognize(link); ok {
+			native[p+":"+b+":"+r] = link
 		}
 	}
 	targets := hiring
@@ -252,9 +252,13 @@ func (d *Discoverer) Discover(ctx context.Context, company string, inputs []stri
 		if i >= 8 {
 			break
 		}
+		if len(native) == 0 && !discoveryListing(raw) {
+			rejectedReason = "posting_detail_is_not_company_listing"
+			continue
+		}
 		if len(native) > 0 {
-			doc, _, err := d.HTTP.GetHTMLResolved(ctx, raw)
-			if err != nil || !brandedPage(doc, company) {
+			doc, final, err := d.HTTP.GetHTMLResolved(ctx, raw)
+			if err != nil || !nativeIdentityMatches(raw, final) || !brandedPage(doc, company) {
 				rejectedReason = "native_employer_identity_needs_review"
 				continue
 			}
@@ -264,6 +268,13 @@ func (d *Discoverer) Discover(ctx context.Context, company string, inputs []stri
 		if err != nil {
 			rejectedReason = "unsupported_or_incomplete_feed"
 			continue
+		}
+		if len(native) > 0 {
+			provider, board, region, _ := atsboard.Recognize(raw)
+			if p.Entry.Provider != provider || p.Entry.Board != board || p.Entry.Region != region {
+				rejectedReason = "native_board_identity_needs_review"
+				continue
+			}
 		}
 		if p.Provider != "careerpage" && len(native) == 0 {
 			rejectedReason = "embedded_board_needs_observed_link"
@@ -316,7 +327,7 @@ func (d *Discoverer) Discover(ctx context.Context, company string, inputs []stri
 	e.Input = approvedInput
 	e.Active = approved.Active
 	e.Closed = approved.Closed
-	e.Checks = append(e.Checks, "complete_classified_roles", "matching_employer_names", "nonempty_proven_template", "published_dates_preserved")
+	e.Checks = append(e.Checks, "complete_classified_roles", "matching_employer_names", "nonempty_proven_template", "published_dates_preserved", "stable_unique_posting_ids")
 	return e, *approved, ""
 }
 
@@ -327,7 +338,15 @@ func automaticJobChecks(company string, jobs []sources.Job, now time.Time) strin
 	if len(jobs) > 200 {
 		return "large_inventory_needs_review"
 	}
+	seenIDs := map[string]bool{}
 	for _, j := range jobs {
+		if strings.TrimSpace(j.ExternalID) == "" || len(j.ExternalID) > 2048 || seenIDs[j.ExternalID] {
+			return "missing_or_duplicate_posting_identity"
+		}
+		seenIDs[j.ExternalID] = true
+		if _, err := sources.CareerPageURL(j.URL); err != nil {
+			return "invalid_posting_url"
+		}
 		if normalize.CompanySlug(j.Company) != normalize.CompanySlug(company) {
 			return "role_employer_mismatch"
 		}
@@ -349,4 +368,29 @@ func automaticJobChecks(company string, jobs []sources.Job, now time.Time) strin
 		}
 	}
 	return ""
+}
+
+// Native redirects may change presentation, but cannot silently select another tenant/region.
+func nativeIdentityMatches(raw, final string) bool {
+	p, b, r, ok := atsboard.Recognize(raw)
+	fp, fb, fr, fok := atsboard.Recognize(final)
+	return ok && fok && p == fp && b == fb && r == fr
+}
+
+// A detail page's valid JobPosting is not evidence of a complete company board.
+func discoveryListing(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.RawQuery != "" {
+		return false
+	}
+	parts := strings.Split(strings.Trim(strings.ToLower(u.Path), "/"), "/")
+	leaf := parts[len(parts)-1]
+	for _, ext := range []string{".html", ".php", ".aspx"} {
+		leaf = strings.TrimSuffix(leaf, ext)
+	}
+	switch leaf {
+	case "career", "careers", "jobs", "job", "vacancy", "vacancies", "openings", "positions", "job-openings", "open-positions", "career-opportunities", "job-opportunities", "opportunities", "join-us", "join-our-team", "work-with-us", "job-listing", "job-listings", "available-jobs", "all-jobs", "current-openings", "open-roles":
+		return true
+	}
+	return false
 }

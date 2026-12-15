@@ -254,7 +254,8 @@ board/social references and all ordinary import/review behavior are unchanged.
 The durable PostgreSQL queue survives restart. The existing `company-careers`
 worker supports `-discover -limit=50 -workers=2`; production drains requested tasks
 once every15 minutes under its own lock, with a10-minute run budget and90 seconds
-per candidate. Each candidate follows at most8 observed public pages, reuses the
+per candidate. The discovery walk follows at most8 observed public pages; existing Preview may
+fetch linked role details within the same90-second candidate budget. It reuses the
 SSRF-guarded client and existing ATS recognizer/Preview, and never guesses a tenant
 or generates custom selectors. Concurrency is bounded separately from ingestion.
 Unreachable sites/timeouts retry at30/60 minutes, up to3 attempts; expired crash
@@ -300,3 +301,14 @@ An enabled source is immediately eligible for its first collection; thereafter
 existing complete-listing fingerprints and quiet streaks choose24/48/72 hours.
 Failure cooldowns and upstream latency can delay an actual fetch. No jobs are
 re-dated, reclassified or closed merely because a scheduled run skips a source.
+
+
+Automatic onboarding additionally requires unique, nonempty source posting IDs
+and valid HTTPS posting URLs. Native board redirects and the verified collector
+entry must retain the same provider, tenant and region. Unsupported regional
+resolution remains a review exception; it never silently uses a default region.
+These checks do not modify manually reviewed configurations or existing job IDs.
+
+A generic single-posting detail is never auto-enabled as a company feed merely
+because it contains a complete JobPosting record. Automatic generic entries must
+identify a recognized hiring-list section without an unreviewed query filter.

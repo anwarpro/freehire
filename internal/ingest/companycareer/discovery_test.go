@@ -80,3 +80,44 @@ func TestAutomaticRoleChecksRejectSummaryUnclassifiedAndFutureDate(t *testing.T)
 		}
 	}
 }
+
+func TestAutomaticDiscoveryRequiresStableUniquePostingIdentities(t *testing.T) {
+	now := time.Now()
+	job := fullDiscoveryJob()
+	if reason := automaticJobChecks("Acme", []sources.Job{job, job}, now); reason != "missing_or_duplicate_posting_identity" {
+		t.Fatal("duplicate posting accepted", reason)
+	}
+	job.ExternalID = ""
+	if reason := automaticJobChecks("Acme", []sources.Job{job}, now); reason != "missing_or_duplicate_posting_identity" {
+		t.Fatal("empty identity accepted", reason)
+	}
+	job = fullDiscoveryJob()
+	job.URL = "http://acme.example/careers/engineer"
+	if reason := automaticJobChecks("Acme", []sources.Job{job}, now); reason != "invalid_posting_url" {
+		t.Fatal("unverified posting URL accepted", reason)
+	}
+}
+func TestNativeDiscoveryRedirectCannotChangeTenantOrRegion(t *testing.T) {
+	if !nativeIdentityMatches("https://acme.easy.jobs/", "https://acme.easy.jobs/software-engineer") {
+		t.Fatal("same tenant redirect refused")
+	}
+	for _, target := range []string{"https://other.easy.jobs/", "https://acme.example/careers", "https://jobs.lever.co/other"} {
+		if nativeIdentityMatches("https://acme.easy.jobs/", target) {
+			t.Fatal("different tenant accepted", target)
+		}
+	}
+	if nativeIdentityMatches("https://jobs.eu.lever.co/acme", "https://jobs.lever.co/acme") {
+		t.Fatal("regional redirect accepted")
+	}
+}
+
+func TestAutomaticDiscoveryDoesNotEnableASinglePostingAsACompanyFeed(t *testing.T) {
+	pages := discoveryPages{"https://acme.example/careers/engineer": "<title>Acme Software Engineer</title>Complete job detail"}
+	evidence, _, reason := fixtureDiscoverer(pages, []sources.Job{fullDiscoveryJob()}).Discover(context.Background(), "Acme", []string{"https://acme.example/careers/engineer"})
+	if reason != "posting_detail_is_not_company_listing" || evidence.Input != nil {
+		t.Fatal("single posting became a company feed", reason, evidence)
+	}
+	if discoveryListing("https://acme.example/career.php?id=123") {
+		t.Fatal("filtered/detail query became a full board")
+	}
+}
