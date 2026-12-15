@@ -1,0 +1,17 @@
+{
+  "company": "Startise",
+  "url": "https://wpdeveloper.com/jobs/",
+  "config": {
+    "category": "h1.ej-job-title",
+    "category_map": {
+      "Management Trainee (Intern)": "operations"
+    },
+    "links": "a[href^=\"https://wpdeveloper.com/jobs/\"]:not([href=\"https://wpdeveloper.com/jobs/\"]):not([href*=\"#\"])",
+    "title": "h1.ej-job-title",
+    "body": ".ej-job-body",
+    "location": ".ej-job-highlights-item:has(.ej-job-highlights-item-label:contains(\"Location\")) .ej-job-highlights-item-value",
+    "deadline": ".ej-job-highlights-item:has(.ej-job-highlights-item-label:contains(\"Deadline\")) .ej-job-highlights-item-value",
+    "deadline_format": "english_date",
+    "deadline_timezone": "Asia/Dhaka"
+  }
+}
