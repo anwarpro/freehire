@@ -153,10 +153,10 @@
     {#if !rows.length}<p>No company groups match these filters.</p>{/if}
     <ul class="space-y-2">{#each rows as row (row.id)}
       <li class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border p-3">
-        <div><p class="font-semibold">{row.display_name}</p><p class="text-sm text-muted-foreground">#{row.id} · {label(row.status)} · {row.input_rows} original rows</p>
+        <div class="min-w-0 break-words"><p class="font-semibold">{row.display_name}</p><p class="text-sm text-muted-foreground">#{row.id} · {label(row.status)} · {row.input_rows} original rows</p>
           {#if (row.website_host_count ?? 0) > 1}<p class="text-sm">Multiple website hosts: review identity before using these links.</p>{/if}
           {#if row.shared_host}<p class="text-sm">A website host also appears under another name group.</p>{/if}
-        </div><Button variant="outline" disabled={busy} onclick={() => open(row.id)}>Review {row.display_name}</Button>
+        </div><Button class="h-auto min-h-9 max-w-full whitespace-normal break-words py-2" variant="outline" disabled={busy} onclick={() => open(row.id)}>Review {row.display_name}</Button>
       </li>
     {/each}</ul>
     <div class="flex gap-2"><Button variant="outline" disabled={!previous.length || busy} onclick={() => { const held = [...previous]; const after = held.pop() ?? 0; previous = held; void load(after); }}>Previous groups</Button><Button variant="outline" disabled={!next || busy} onclick={() => { previous = [...previous, cursor]; void load(next); }}>Next groups</Button></div>
