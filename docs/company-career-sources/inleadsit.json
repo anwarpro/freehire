@@ -1,0 +1,15 @@
+{
+  "company": "INLEADS IT",
+  "url": "https://inleadsit.com/careers/",
+  "config": {
+    "links": "a[href^=\"https://inleadsit.com/career/\"]",
+    "title": "h1",
+    "body": ".single_career_article",
+    "location": ".single_career_article b:contains(\"Location:\") + span",
+    "deadline": ".single_career_info_row span:contains(\"Application Deadline:\"):not(:matchesOwn(^Application Deadline:[[:space:]]*$)):not(:contains(\"Open until filled\"))",
+    "deadline_format": "english_date",
+    "deadline_timezone": "Asia/Dhaka",
+    "deadline_optional": true,
+    "default_location": "Bogura, Bangladesh"
+  }
+}
