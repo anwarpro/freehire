@@ -35,8 +35,8 @@ func (h *companyCareerHandlers) List(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	if len(rows) > 200 {
-		return fiber.NewError(503, "Career-source list exceeds 200 rows; contact the operator")
+	if len(rows) > 5000 {
+		return fiber.NewError(503, "Career-source list exceeds 5,000 rows; contact the operator")
 	}
 	out := make([]fiber.Map, 0, len(rows))
 	for _, r := range rows {

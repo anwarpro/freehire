@@ -312,3 +312,8 @@ These checks do not modify manually reviewed configurations or existing job IDs.
 A generic single-posting detail is never auto-enabled as a company feed merely
 because it contains a complete JobPosting record. Automatic generic entries must
 identify a recognized hiring-list section without an unreviewed query filter.
+
+The legacy career-source manager remains bounded at5,000 managed rows, enough for
+the current3,435 provisional groups; bulk discovery results use51-row cursor
+pages. A successful bulk activation must not break the older manager at201 rows.
+The source registry bound is separate from the public job catalogue.

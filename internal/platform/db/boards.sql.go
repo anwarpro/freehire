@@ -223,7 +223,7 @@ FROM boards b
 LEFT JOIN board_health h ON h.provider=b.provider AND lower(h.board)=lower(b.board) AND h.region=b.region
 WHERE b.surface='company-career'
 ORDER BY b.created_at DESC, b.id DESC
-LIMIT 201
+LIMIT 5001
 `
 
 type ListCompanyCareerPagesRow struct {
