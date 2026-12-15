@@ -15,6 +15,8 @@ sql:
           # Go initialism: column "url" -> field URL (not Url). JSON tag stays "url".
           url: "URL"
         overrides:
+          - column: "company_career_discoveries.evidence"
+            go_type: "encoding/json.RawMessage"
           - column: "curriculum_config.payload"
             go_type: "encoding/json.RawMessage"
           - column: "curriculum_config_events.payload"

@@ -1,0 +1,352 @@
+package companycareer
+
+import (
+	"context"
+	"net/url"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/strelov1/freehire/internal/dict/normalize"
+	"github.com/strelov1/freehire/internal/ingest/atsboard"
+	"github.com/strelov1/freehire/internal/ingest/sources"
+	"github.com/strelov1/freehire/internal/job/jobderive"
+	"golang.org/x/net/html"
+	"golang.org/x/net/publicsuffix"
+)
+
+// DiscoveryEvidence records observations, not untrusted upstream error bodies.
+type DiscoveryEvidence struct {
+	Visited    []string `json:"visited"`
+	HiringURLs []string `json:"hiring_urls"`
+	Input      *Input   `json:"input,omitempty"`
+	Active     int      `json:"active"`
+	Closed     int      `json:"closed"`
+	Checks     []string `json:"checks"`
+}
+
+type discoveryFetcher interface {
+	GetHTMLResolved(context.Context, string) (*html.Node, string, error)
+}
+
+type Discoverer struct {
+	Service *Service
+	HTTP    discoveryFetcher
+}
+
+func NewDiscoverer() *Discoverer { return &Discoverer{Service: New(nil), HTTP: sources.NewClient()} }
+
+func discoveryDomain(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return ""
+	}
+	host := strings.ToLower(u.Hostname())
+	d, err := publicsuffix.EffectiveTLDPlusOne(host)
+	if err != nil {
+		return host
+	}
+	return d
+}
+
+func discoveryURL(raw string) string {
+	if u, err := url.Parse(strings.TrimSpace(raw)); err == nil && u.Scheme == "http" {
+		u.Scheme = "https"
+		raw = u.String()
+	}
+	canonical, err := sources.CareerPageURL(raw)
+	if err != nil {
+		return ""
+	}
+	for _, host := range []string{"linkedin.com", "facebook.com", "fb.com", "github.com", "google.com", "youtube.com", "clutch.co", "goodfirms.co", "crunchbase.com", "bdjobs.com", "basis.org.bd"} {
+		if discoveryDomain(canonical) == host {
+			return ""
+		}
+	}
+	return canonical
+}
+
+func hiringLink(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	path := strings.ToLower(u.Path)
+	for _, part := range strings.FieldsFunc(path, func(r rune) bool { return r == '/' || r == '-' || r == '_' }) {
+		switch part {
+		case "career", "careers", "job", "jobs", "vacancies", "vacancy", "openings", "positions":
+			return true
+		}
+	}
+	return false
+}
+
+func pageLinks(doc *html.Node, base string) []string {
+	var links []string
+	u, _ := url.Parse(base)
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode && (n.Data == "a" || n.Data == "iframe") {
+			for _, a := range n.Attr {
+				if (n.Data == "a" && a.Key == "href") || (n.Data == "iframe" && a.Key == "src") {
+					v, err := url.Parse(a.Val)
+					if err == nil {
+						if s := discoveryURL(u.ResolveReference(v).String()); s != "" {
+							links = append(links, s)
+						}
+					}
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+	sort.Strings(links)
+	return compactLinks(links)
+}
+
+func compactLinks(in []string) []string {
+	out := []string{}
+	for _, s := range in {
+		if len(out) == 0 || out[len(out)-1] != s {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func brandedPage(doc *html.Node, company string) bool {
+	slug := normalize.CompanySlug(company)
+	if len(slug) < 3 {
+		return false
+	}
+	found := false
+	var text func(*html.Node) string
+	text = func(n *html.Node) string {
+		if n.Type == html.TextNode {
+			return n.Data
+		}
+		var s string
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			s += " " + text(c)
+		}
+		return s
+	}
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode && (n.Data == "title" || n.Data == "h1") {
+			v := "-" + normalize.CompanySlug(text(n)) + "-"
+			if strings.Contains(v, "-"+slug+"-") {
+				found = true
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+	return found
+}
+
+// Discover follows observed hiring links only. It never guesses an ATS tenant,
+// invents selectors, accepts a name collision, or approves an empty template.
+func (d *Discoverer) Discover(ctx context.Context, company string, inputs []string) (DiscoveryEvidence, Preview, string) {
+	e := DiscoveryEvidence{Visited: []string{}, HiringURLs: []string{}, Checks: []string{}}
+	var empty Preview
+	domains := map[string]bool{}
+	seeds := []string{}
+	for _, raw := range inputs {
+		u := discoveryURL(raw)
+		if u != "" {
+			domains[discoveryDomain(u)] = true
+			seeds = append(seeds, u)
+		}
+	}
+	if len(domains) != 1 {
+		return e, empty, "missing_or_conflicting_websites"
+	}
+	sort.Strings(seeds)
+	seeds = compactLinks(seeds)
+	if len(seeds) > 5 {
+		return e, empty, "too_many_entry_urls"
+	}
+	domain := discoveryDomain(seeds[0])
+	queue := append([]string{}, seeds...)
+	visited := map[string]bool{}
+	branded := false
+	successfulPages := 0
+	hiring := []string{}
+	for len(queue) > 0 && len(e.Visited) < 8 {
+		raw := queue[0]
+		queue = queue[1:]
+		if visited[raw] {
+			continue
+		}
+		visited[raw] = true
+		e.Visited = append(e.Visited, raw)
+		doc, final, err := d.HTTP.GetHTMLResolved(ctx, raw)
+		if err != nil {
+			continue
+		}
+		if discoveryDomain(final) != domain {
+			return e, empty, "unverified_redirect_domain"
+		}
+		successfulPages++
+		branded = branded || brandedPage(doc, company)
+		if hiringLink(raw) {
+			hiring = append(hiring, raw)
+		}
+		if _, _, _, ok := atsboard.Recognize(raw); ok {
+			hiring = append(hiring, raw)
+		}
+		for _, link := range pageLinks(doc, final) {
+			if provider, _, _, ok := atsboard.Recognize(link); ok && provider != "" {
+				hiring = append(hiring, link)
+			} else if discoveryDomain(link) == domain && hiringLink(link) && !visited[link] && len(queue) < 12 {
+				queue = append(queue, link)
+			}
+		}
+	}
+	sort.Strings(hiring)
+	hiring = compactLinks(hiring)
+	e.HiringURLs = hiring
+	if successfulPages == 0 {
+		return e, empty, "website_unreachable"
+	}
+	if !branded {
+		return e, empty, "employer_identity_needs_review"
+	}
+	e.Checks = append(e.Checks, "company_name_on_title_or_heading", "one_input_domain", "observed_hiring_links_only")
+	// Prefer an observed native board, but never silently choose between tenants.
+	native := map[string]string{}
+	for _, link := range hiring {
+		if p, b, _, ok := atsboard.Recognize(link); ok {
+			native[p+":"+b] = link
+		}
+	}
+	targets := hiring
+	if len(native) > 1 {
+		return e, empty, "multiple_native_boards"
+	}
+	if len(native) == 1 {
+		targets = []string{}
+		for _, link := range native {
+			targets = append(targets, link)
+		}
+	}
+	sort.SliceStable(targets, func(i, j int) bool {
+		a, _ := url.Parse(targets[i])
+		b, _ := url.Parse(targets[j])
+		return strings.Count(strings.Trim(a.Path, "/"), "/") < strings.Count(strings.Trim(b.Path, "/"), "/")
+	})
+	coveredRoles := map[string]bool{}
+	var approved *Preview
+	var approvedInput *Input
+	var rejectedReason string
+	for i, raw := range targets {
+		if coveredRoles[raw] {
+			continue
+		}
+		if i >= 8 {
+			break
+		}
+		if len(native) > 0 {
+			doc, _, err := d.HTTP.GetHTMLResolved(ctx, raw)
+			if err != nil || !brandedPage(doc, company) {
+				rejectedReason = "native_employer_identity_needs_review"
+				continue
+			}
+		}
+		in := Input{Company: company, URL: raw}
+		p, jobs, err := d.Service.preview(ctx, in)
+		if err != nil {
+			rejectedReason = "unsupported_or_incomplete_feed"
+			continue
+		}
+		if p.Provider != "careerpage" && len(native) == 0 {
+			rejectedReason = "embedded_board_needs_observed_link"
+			continue
+		}
+		if reason := automaticJobChecks(company, jobs, time.Now()); reason != "" {
+			rejectedReason = reason
+			continue
+		}
+		// The generic feed must account for observed job links, not just one JSON record.
+		if p.Provider == "careerpage" {
+			doc, _, err := d.HTTP.GetHTMLResolved(ctx, raw)
+			if err != nil {
+				rejectedReason = "listing_recheck_failed"
+				continue
+			}
+			known := map[string]bool{}
+			for _, j := range jobs {
+				u, _ := sources.CareerPageURL(j.URL)
+				known[u] = true
+			}
+			unknown := false
+			for _, link := range pageLinks(doc, raw) {
+				if discoveryDomain(link) == domain && hiringLink(link) && link != raw && !known[link] {
+					unknown = true
+				}
+			}
+			if unknown {
+				rejectedReason = "inventory_links_need_review"
+				continue
+			}
+		}
+		if approved != nil && (approved.Provider != p.Provider || approved.Board != p.Board) {
+			return e, empty, "multiple_verified_boards"
+		}
+		for _, j := range jobs {
+			u, _ := sources.CareerPageURL(j.URL)
+			coveredRoles[u] = true
+		}
+		copyPreview, copyInput := p, in
+		approved = &copyPreview
+		approvedInput = &copyInput
+	}
+	if approved == nil {
+		if rejectedReason == "" {
+			rejectedReason = "no_supported_hiring_feed"
+		}
+		return e, empty, rejectedReason
+	}
+	e.Input = approvedInput
+	e.Active = approved.Active
+	e.Closed = approved.Closed
+	e.Checks = append(e.Checks, "complete_classified_roles", "matching_employer_names", "nonempty_proven_template", "published_dates_preserved")
+	return e, *approved, ""
+}
+
+func automaticJobChecks(company string, jobs []sources.Job, now time.Time) string {
+	if len(jobs) == 0 {
+		return "empty_template_needs_review"
+	}
+	if len(jobs) > 200 {
+		return "large_inventory_needs_review"
+	}
+	for _, j := range jobs {
+		if normalize.CompanySlug(j.Company) != normalize.CompanySlug(company) {
+			return "role_employer_mismatch"
+		}
+		if j.Removed {
+			continue
+		}
+		if j.Unreadable || len(j.Description) < 400 || len(strings.Fields(j.Description)) < 60 || j.URL == "" || j.Title == "" {
+			return "incomplete_role_details"
+		}
+		if j.ApplicationDeadline != nil && !j.ApplicationDeadline.After(now) {
+			return "expired_role_not_marked_closed"
+		}
+		if j.PostedAt != nil && j.PostedAt.After(now.Add(24*time.Hour)) {
+			return "future_publication_date"
+		}
+		derived := jobderive.Derive(jobderive.Input{Title: j.Title, Company: j.Company, Location: j.Location, Description: j.Description, Category: j.Category, IsTechHint: j.IsTechHint, Countries: j.Countries, WorkMode: j.WorkMode})
+		if derived.Category == "" {
+			return "unclassified_role"
+		}
+	}
+	return ""
+}

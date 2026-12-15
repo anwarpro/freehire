@@ -20,7 +20,29 @@ import (
 func main() { worker.Main(run) }
 func run() int {
 	apply := flag.Bool("apply", false, "verify and enable the supported shortlist in Postgres")
+	discover := flag.Bool("discover", false, "process the durable company discovery queue")
+	limit := flag.Int("limit", 50, "maximum discovery candidates per run (1-500)")
+	workers := flag.Int("workers", 2, "concurrent discovery candidates (1-4)")
 	flag.Parse()
+	if *discover {
+		if *apply {
+			log.Print("-discover cannot be combined with -apply")
+			return 1
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+		defer cancel()
+		boot, _, pool, cleanup, err := worker.Bootstrap(ctx)
+		if err != nil {
+			log.Print(err)
+			return 1
+		}
+		defer cleanup()
+		if err := (companycareer.Candidates{Pool: pool, Queries: db.New(pool)}).RunDiscovery(boot, companycareer.NewDiscoverer(), *limit, *workers); err != nil {
+			log.Print(err)
+			return 1
+		}
+		return 0
+	}
 	ctx := context.Background()
 	var repo boardcatalog.Repository
 	if *apply {

@@ -12,3 +12,8 @@ services:
       FRONTEND_ORIGIN: https://jobs.programming-hero.org
       GOMAXPROCS: '2'
       GOMEMLIMIT: 900MiB
+  company-discovery:
+    extends:
+      service: tools
+    mem_limit: 512m
+    memswap_limit: 768m

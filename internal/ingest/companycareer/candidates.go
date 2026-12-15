@@ -21,7 +21,8 @@ var (
 	ErrCandidateConflict = errors.New("company candidate changed; reload before saving")
 )
 
-// Candidates stages company lists; it has no collector, fetcher or board writer.
+// Candidates stages company lists and persists human reviews. Discovery is an
+// explicitly requested, separate queue; importing or reviewing alone never fetches.
 type Candidates struct {
 	Pool    *pgxpool.Pool
 	Queries *db.Queries

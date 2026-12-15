@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import CompanyDiscoveryView from './CompanyDiscoveryView.svelte';
   import { api } from '#lib/api.js';
   import { companyEvidenceHref } from '#lib/companyCandidates.js';
   import type { CompanyCandidate, CompanyCandidateDetail, CompanyImportInput, CompanyImportPreview, CompanySourceImport, CompanySourceReference, CandidateStatus } from '#lib/companyCandidates.js';
@@ -122,6 +123,7 @@
 
 <section class="space-y-6" aria-label="Company list import and review">
   <div><h2 class="text-xl font-semibold">Company lists</h2><p class="mt-2 text-sm text-muted-foreground">Import placement-company lists, check their original evidence and record a review. Name groups are provisional; a shared name or domain does not prove the same employer.</p></div>
+  <CompanyDiscoveryView onReview={open} />
   <p class="rounded-lg border border-border p-3 text-sm">Importing or reviewing a company does not enable scraping, fetch its URLs or change any existing source. Use Company career pages to verify a hiring page before enabling collection.</p>
   {#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
   {#if notice}<p role="status" class="text-sm">{notice}</p>{/if}

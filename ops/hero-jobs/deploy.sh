@@ -11,7 +11,7 @@ exec 8>"$runtime/state/deploy.lock"
 flock -n 8 || { echo 'A deployment is already running' >&2; exit 1; }
 touch "$runtime/state/deploying"
 trap 'rm -f "$runtime/state/deploying"' EXIT HUP INT TERM
-for file in next-collection.py notify-jobs.sh match-curriculum.sh check-linkedin.sh compose.yaml compose.override.yaml Caddyfile nginx.conf Dockerfile.tools build-tools.sh backup.sh refresh-jobs.sh index-jobs.sh refresh-stats.sh discover-boards.sh discovery-providers.txt enabled-providers.txt hero-jobs.cron logrotate.conf greenhouse-seeds.json add-source.sh import-sources.sh expand-tech-catalog.sh; do
+for file in discover-company-careers.sh next-collection.py notify-jobs.sh match-curriculum.sh check-linkedin.sh compose.yaml compose.override.yaml Caddyfile nginx.conf Dockerfile.tools build-tools.sh backup.sh refresh-jobs.sh index-jobs.sh refresh-stats.sh discover-boards.sh discovery-providers.txt enabled-providers.txt hero-jobs.cron logrotate.conf greenhouse-seeds.json add-source.sh import-sources.sh expand-tech-catalog.sh; do
     install -m 644 "$config/$file" "$runtime/$file"
 done
 install -m 644 "$config/disk-maintenance.py" "$runtime/disk-maintenance.py"
@@ -32,6 +32,7 @@ docker compose build web
 docker compose run --rm -T --no-deps --entrypoint /app/migrate app
 # Stop collection only for the service replacement, retaining its cursor and all data.
 docker stop -t 150 hero-jobs-collector >/dev/null 2>&1 || true
+docker stop -t 100 hero-jobs-company-discovery >/dev/null 2>&1 || true
 docker compose up -d --no-build app web proxy
 docker compose run --rm -T --no-deps --entrypoint /app/hero-bootstrap tools > source-inventory.json
 docker compose run --rm -T --no-deps --entrypoint /app/hero-bootstrap tools --apply

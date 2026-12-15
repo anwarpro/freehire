@@ -487,6 +487,7 @@ type Querier interface {
 	// park during preview resolution (a captcha, an unscannable page) predicts the identical
 	// outcome the real submission would hit, so there is nothing a retry here would fix either.
 	ClaimAutoApplyPreviewBatch(ctx context.Context, arg ClaimAutoApplyPreviewBatchParams) ([]ClaimAutoApplyPreviewBatchRow, error)
+	ClaimCompanyCareerDiscovery(ctx context.Context) (CompanyCareerDiscovery, error)
 	// The daily cap: claims one of a user's 20 writes for the UTC day, and returns no row
 	// once they are spent, which the caller turns into a 429.
 	ClaimDictionaryGapWrite(ctx context.Context, arg ClaimDictionaryGapWriteParams) (int32, error)
@@ -1114,6 +1115,7 @@ type Querier interface {
 	// not change it) AND no answered fetch has been recorded since checked_since. A slug with
 	// no row at all is due.
 	CompanyDescriptionDue(ctx context.Context, arg CompanyDescriptionDueParams) (bool, error)
+	CompanyDiscoverySlugExists(ctx context.Context, companySlug string) (bool, error)
 	// Whether a company row already exists for the slug. The backfill checks this
 	// before upserting to log matched-existing vs inserted-reference counts — the
 	// upsert itself is blind to which path (insert or update) it took.
@@ -1222,6 +1224,7 @@ type Querier interface {
 	// so search/filter pagination reports the filtered total. Keep this WHERE identical
 	// to ListCompanies (including the job_count > 0 hiring scope).
 	CountCompanies(ctx context.Context, arg CountCompaniesParams) (int64, error)
+	CountCompanyCareerDiscoveryStates(ctx context.Context) ([]CountCompanyCareerDiscoveryStatesRow, error)
 	CountCompanyFeedback(ctx context.Context, companySlug string) (int64, error)
 	// How many company pages this engine has been sent since a moment. Counted separately
 	// from the job ledger and then ADDED by the caller: the budget belongs to the engine,
@@ -1986,6 +1989,7 @@ type Querier interface {
 	// pair was already queued by an earlier request) — it re-reads via
 	// GetAutoApplyQueueEntryForJob rather than treating an empty result as an error.
 	EnqueueAutoApply(ctx context.Context, arg EnqueueAutoApplyParams) (int64, error)
+	EnqueueCompanyCareerDiscovery(ctx context.Context, arg EnqueueCompanyCareerDiscoveryParams) ([]int64, error)
 	// Scoped, one-off re-enqueue used by cmd/backfill-company-type-hint: force OPEN,
 	// eligible jobs of the given company_slugs back into enrichment_outbox at the CURRENT
 	// target version, regardless of their existing enrichment_version. Unlike
@@ -2192,6 +2196,7 @@ type Querier interface {
 	// and the body_refresh_* arm withholds one whose stored body has gone stale so an employer's
 	// edit is re-read; see ExistingExternalIDs for both.
 	ExistingExternalIDsByBoard(ctx context.Context, arg ExistingExternalIDsByBoardParams) ([]ExistingExternalIDsByBoardRow, error)
+	ExpireCompanyCareerDiscoveryLeases(ctx context.Context) error
 	ExpireSocialIngestLeases(ctx context.Context) error
 	// Take up to batch_size STALE matches out of the pending set by stamping expired_at: a
 	// match older than the freshness window, or one whose job has closed. A stale match is
@@ -2306,6 +2311,7 @@ type Querier interface {
 	// stores an empty url, and "https://www." must not answer with one of those.
 	FindOpenJobByURL(ctx context.Context, url string) (string, error)
 	FindSocialIngestOriginal(ctx context.Context, arg FindSocialIngestOriginalParams) (string, error)
+	FinishCompanyCareerDiscovery(ctx context.Context, arg FinishCompanyCareerDiscoveryParams) (int64, error)
 	FinishSocialIngestItem(ctx context.Context, arg FinishSocialIngestItemParams) error
 	// The (id, title) of one company's open canonical postings — deliberately WITHOUT the
 	// description. The caller groups these into buckets with the same normalized-title function the
@@ -2453,6 +2459,7 @@ type Querier interface {
 	// per status, since a pending/revoked account needs to be distinguishable in the refusal.
 	GetCompanyAccountByUserID(ctx context.Context, userID int64) (CompanyAccount, error)
 	GetCompanyCareerPage(ctx context.Context, id int64) (Board, error)
+	GetCompanyDiscoveryInputs(ctx context.Context, candidateID int64) ([]string, error)
 	// The company_slug for a review id, read (unlocked) BEFORE HideCompanyFeedback so
 	// Service.Hide can take LockCompanyForVote before it touches the feedback row —
 	// the same company-then-feedback lock order Upsert/Delete already use, needed to
@@ -3884,6 +3891,7 @@ type Querier interface {
 	// absence is evidence only where we looked, and without the gate the signal would
 	// report our own blind spots as the employer's fault.
 	ListCompanyBoardTitles(ctx context.Context, arg ListCompanyBoardTitlesParams) ([]string, error)
+	ListCompanyCareerDiscoveries(ctx context.Context, arg ListCompanyCareerDiscoveriesParams) ([]ListCompanyCareerDiscoveriesRow, error)
 	// Moderator view, bounded independently of the job catalogue. Retired sources remain visible.
 	ListCompanyCareerPages(ctx context.Context) ([]ListCompanyCareerPagesRow, error)
 	// All companies with their current collection membership. cmd/import-collections
@@ -5147,6 +5155,8 @@ type Querier interface {
 	// Verified accounts inside the window that have not been greeted yet. This is the
 	// only step with no waiting period: it goes out on the next pass after signup.
 	ListWelcomeCandidates(ctx context.Context, arg ListWelcomeCandidatesParams) ([]ListWelcomeCandidatesRow, error)
+	LockCompanyDiscoveryCandidate(ctx context.Context, id int64) (CompanySourceCandidate, error)
+	LockCompanyDiscoverySlug(ctx context.Context, slug string) error
 	// Per-(user, company) thumbs votes. Unlike a job vote (a nullable column on the
 	// user_jobs row that persists for other marks), a company_votes row exists solely to
 	// hold the vote, so clearing a vote DELETEs the row. The domain layer branches in Go
@@ -6525,6 +6535,7 @@ type Querier interface {
 	// index probes, so this stays cheap on an 11M-row table — deliberately unfiltered,
 	// because counting the open rows would be a scan and the chunk query filters anyway.
 	RequirementsDerivedBackfillBounds(ctx context.Context) (RequirementsDerivedBackfillBoundsRow, error)
+	ResetCompanyCareerDiscovery(ctx context.Context, arg ResetCompanyCareerDiscoveryParams) (int64, error)
 	ResetCurriculumScan(ctx context.Context, mappingVersion int64) error
 	// A healthy (not-expired) probe clears any accumulated strikes, so only CONSECUTIVE
 	// expired probes can close a job. Guarded to the non-zero case so probing an

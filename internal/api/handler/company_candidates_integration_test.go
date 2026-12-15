@@ -55,7 +55,7 @@ func TestCompanyCandidateImportReview(t *testing.T) {
 		raw, _ := io.ReadAll(res.Body)
 		return res.StatusCode, raw
 	}
-	for _, route := range []struct{ method, path string }{{"GET", ""}, {"GET", "/imports"}, {"GET", "/references?search=acme"}, {"GET", "/1"}, {"POST", "/imports/preview"}, {"POST", "/imports"}, {"PATCH", "/1"}} {
+	for _, route := range []struct{ method, path string }{{"GET", ""}, {"GET", "/discovery"}, {"POST", "/discovery"}, {"POST", "/discovery/1/retry"}, {"GET", "/imports"}, {"GET", "/references?search=acme"}, {"GET", "/1"}, {"POST", "/imports/preview"}, {"POST", "/imports"}, {"PATCH", "/1"}} {
 		for _, account := range []struct {
 			cookie string
 			code   int

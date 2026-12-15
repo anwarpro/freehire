@@ -36,6 +36,15 @@ export interface CompanySourceImport {
 export function companyEvidenceHref(raw: string): string | undefined {
   try {
     const u = new URL(raw);
-    return ['https:', 'http:'].includes(u.protocol) && !u.username && !u.password && !/[\x00-\x1f\x7f]/.test(raw) ? u.href : undefined;
+    return ['https:', 'http:'].includes(u.protocol) && !u.username && !u.password && !Array.from(raw).some(c => c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127) ? u.href : undefined;
   } catch { return undefined; }
+}
+
+export interface CompanyDiscovery {
+  candidate_id: number; display_name: string; state: string; reason: string; collection_state?: string; next_attempt_at?: string;
+  automatic: boolean; attempts: number; board_id: number | null; checked_at: string | null;
+  evidence: { visited?: string[]; hiring_urls?: string[]; active?: number; closed?: number; input?: { company: string; url: string }; checks?: string[] };
+}
+export interface CompanyDiscoveryPage {
+  data: CompanyDiscovery[]; counts: { state: string; total: number }[]; meta: { next_cursor: number };
 }
