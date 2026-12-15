@@ -121,3 +121,34 @@ func TestAutomaticDiscoveryDoesNotEnableASinglePostingAsACompanyFeed(t *testing.
 		t.Fatal("filtered/detail query became a full board")
 	}
 }
+
+func TestGenericFeedCannotHideClosedRolesWithoutDetailLinks(t *testing.T) {
+	page := `<h2>Current Openings</h2><div><h3>Software Engineer</h3><span>Now Closed</span></div><div><h3>QA Engineer</h3><span>Now Closed</span></div><div><h3>Product Designer</h3><span>Now Closed</span></div>`
+	doc, _ := html.Parse(strings.NewReader(page))
+	job := fullDiscoveryJob()
+	job.Removed = true
+	if reason := listingInventoryProblem(doc, "https://acme.example/careers", []sources.Job{job}); reason != "listing_action_count_exceeds_feed" {
+		t.Fatal("partial closed inventory accepted", reason)
+	}
+	jobs := []sources.Job{job, job, job}
+	jobs[1].ExternalID = "qa"
+	jobs[1].URL = "https://acme.example/careers/qa"
+	jobs[1].Title = "QA Engineer"
+	jobs[2].ExternalID = "design"
+	jobs[2].URL = "https://acme.example/careers/design"
+	jobs[2].Title = "Product Designer"
+	if reason := listingInventoryProblem(doc, "https://acme.example/careers", jobs); reason != "" {
+		t.Fatal("complete closed inventory refused", reason)
+	}
+}
+func TestGenericInventoryRequiresVisibleProofAndIgnoresHiddenPlaceholders(t *testing.T) {
+	job := fullDiscoveryJob()
+	doc, _ := html.Parse(strings.NewReader(`<h1>Acme careers</h1>`))
+	if reason := listingInventoryProblem(doc, "https://acme.example/careers", []sources.Job{job}); reason != "unproven_listing_inventory" {
+		t.Fatal("unproven schema-only list accepted", reason)
+	}
+	doc, _ = html.Parse(strings.NewReader(`<a href='/careers/engineer'>Software Engineer</a><div hidden><h3>Unrelated placeholder</h3><span>Now Closed</span></div>`))
+	if reason := listingInventoryProblem(doc, "https://acme.example/careers", []sources.Job{job}); reason != "" {
+		t.Fatal("hidden placeholder affected verified links", reason)
+	}
+}

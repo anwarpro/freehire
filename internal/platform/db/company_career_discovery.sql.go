@@ -186,8 +186,8 @@ func (q *Queries) GetCompanyDiscoveryInputs(ctx context.Context, candidateID int
 }
 
 const listCompanyCareerDiscoveries = `-- name: ListCompanyCareerDiscoveries :many
-SELECT d.candidate_id, d.candidate_version, d.requested_by, d.automatic, d.state, d.attempts, d.reason, d.evidence, d.board_id, d.lease_until, d.next_attempt_at, d.created_at, d.checked_at, d.updated_at,c.display_name,CASE WHEN h.consecutive_failures>0 THEN 'collection_failed' WHEN h.last_success_at IS NOT NULL THEN 'healthy' ELSE 'awaiting_first_collection' END::text AS collection_state FROM company_career_discoveries d JOIN company_source_candidates c ON c.id=d.candidate_id LEFT JOIN boards b ON b.id=d.board_id LEFT JOIN board_health h ON h.provider=b.provider AND lower(h.board)=lower(b.board) AND h.region=b.region
-WHERE d.candidate_id>$1 AND ($2::text='' OR d.state=$2 OR ($2='needs_review' AND d.state='enabled' AND h.consecutive_failures>0))
+SELECT d.candidate_id, d.candidate_version, d.requested_by, d.automatic, d.state, d.attempts, d.reason, d.evidence, d.board_id, d.lease_until, d.next_attempt_at, d.created_at, d.checked_at, d.updated_at,c.display_name,CASE WHEN b.status='retired' THEN 'paused' WHEN h.consecutive_failures>0 THEN 'collection_failed' WHEN h.last_success_at IS NOT NULL THEN 'healthy' ELSE 'awaiting_first_collection' END::text AS collection_state FROM company_career_discoveries d JOIN company_source_candidates c ON c.id=d.candidate_id LEFT JOIN boards b ON b.id=d.board_id LEFT JOIN board_health h ON h.provider=b.provider AND lower(h.board)=lower(b.board) AND h.region=b.region
+WHERE d.candidate_id>$1 AND ($2::text='' OR d.state=$2 OR ($2='needs_review' AND d.state='enabled' AND (h.consecutive_failures>0 OR b.status='retired')))
 ORDER BY d.candidate_id LIMIT 51
 `
 

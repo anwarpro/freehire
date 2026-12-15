@@ -291,6 +291,10 @@ func (d *Discoverer) Discover(ctx context.Context, company string, inputs []stri
 				rejectedReason = "listing_recheck_failed"
 				continue
 			}
+			if reason := listingInventoryProblem(doc, raw, jobs); reason != "" {
+				rejectedReason = reason
+				continue
+			}
 			known := map[string]bool{}
 			for _, j := range jobs {
 				u, _ := sources.CareerPageURL(j.URL)
@@ -393,4 +397,134 @@ func discoveryListing(raw string) bool {
 		return true
 	}
 	return false
+}
+
+// A schema record alone does not prove the visible list is complete. Buttons and
+// closed badges can identify roles even when the site exposes no detail href.
+func listingInventoryProblem(doc *html.Node, base string, jobs []sources.Job) string {
+	titles := map[string]bool{}
+	links := map[string]bool{}
+	for _, j := range jobs {
+		titles[candidateNameKey(j.Title)] = true
+		u, _ := sources.CareerPageURL(j.URL)
+		links[u] = true
+	}
+	visibleRoles := map[string]bool{}
+	actions := 0
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if hiddenDiscoveryNode(n) {
+			return
+		}
+		if n.Type == html.ElementNode {
+			text := strings.ToLower(strings.Join(strings.Fields(discoveryNodeText(n)), " "))
+			if (n.Data == "button" || n.Data == "a" || n.Data == "span") && jobActionText(text) {
+				childAction := false
+				for c := n.FirstChild; c != nil; c = c.NextSibling {
+					if c.Type == html.ElementNode && jobActionText(strings.ToLower(strings.Join(strings.Fields(discoveryNodeText(c)), " "))) {
+						childAction = true
+					}
+				}
+				if !childAction {
+					actions++
+				}
+			}
+			if n.Data == "h2" || n.Data == "h3" || n.Data == "h4" {
+				key := candidateNameKey(discoveryNodeText(n))
+				switch key {
+				case "currentopenings", "openpositions", "openroles", "currentvacancies", "jobopenings", "careers", "joinourteam", "opportunities", "workwithus":
+					key = ""
+				}
+				for parent, depth := n.Parent, 0; key != "" && parent != nil && depth < 5; parent, depth = parent.Parent, depth+1 {
+					if discoveryHeadingCount(parent) > 1 {
+						break
+					}
+					content := strings.ToLower(strings.Join(strings.Fields(discoveryNodeText(parent)), " "))
+					for _, marker := range []string{"now closed", "applications closed", "application closed", "position closed", "apply now", "apply for this", "view job", "view role", "view opening", "আবেদন বন্ধ"} {
+						if strings.Contains(content, marker) {
+							visibleRoles[key] = true
+							break
+						}
+					}
+					if visibleRoles[key] {
+						break
+					}
+				}
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+	if actions > len(jobs) {
+		return "listing_action_count_exceeds_feed"
+	}
+	for title := range visibleRoles {
+		if !titles[title] {
+			return "unaccounted_role_cards"
+		}
+	}
+	linked := false
+	for _, link := range pageLinks(doc, base) {
+		if link != base && links[link] {
+			linked = true
+		}
+	}
+	if !linked && len(visibleRoles) == 0 {
+		return "unproven_listing_inventory"
+	}
+	return ""
+}
+
+func hiddenDiscoveryNode(n *html.Node) bool {
+	if n.Type != html.ElementNode {
+		return false
+	}
+	if n.Data == "script" || n.Data == "style" || n.Data == "noscript" {
+		return true
+	}
+	for _, a := range n.Attr {
+		if a.Key == "hidden" || (a.Key == "aria-hidden" && a.Val == "true") {
+			return true
+		}
+	}
+	return false
+}
+func discoveryNodeText(n *html.Node) string {
+	if hiddenDiscoveryNode(n) {
+		return ""
+	}
+	if n.Type == html.TextNode {
+		return n.Data
+	}
+	var result strings.Builder
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		result.WriteString(discoveryNodeText(c))
+		result.WriteByte(' ')
+	}
+	return result.String()
+}
+func discoveryHeadingCount(n *html.Node) int {
+	if hiddenDiscoveryNode(n) {
+		return 0
+	}
+	count := 0
+	if n.Type == html.ElementNode && (n.Data == "h1" || n.Data == "h2" || n.Data == "h3" || n.Data == "h4") {
+		count++
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		count += discoveryHeadingCount(c)
+		if count > 1 {
+			return count
+		}
+	}
+	return count
+}
+func jobActionText(s string) bool {
+	switch s {
+	case "now closed", "applications closed", "application closed", "position closed", "apply now", "view job", "view role", "view opening", "আবেদন বন্ধ":
+		return true
+	}
+	return strings.HasPrefix(s, "apply for this ")
 }

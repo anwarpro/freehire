@@ -317,3 +317,11 @@ The legacy career-source manager remains bounded at5,000 managed rows, enough fo
 the current3,435 provisional groups; bulk discovery results use51-row cursor
 pages. A successful bulk activation must not break the older manager at201 rows.
 The source registry bound is separate from the public job catalogue.
+
+Generic auto-onboarding also checks visible role cards and application/closed
+controls, including cards with no detail links. More role controls than structured
+records, unaccounted role titles, or schema-only data without visible role proof
+requires review. A real Octarnal canary exposed three closed cards versus one
+structured record; its new source was paused and its candidate reference retained
+before full-list activation. Paused sources show paused collection state and remain
+in review; linked/paused sources cannot be retried as new registrations.

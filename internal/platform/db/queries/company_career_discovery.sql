@@ -17,8 +17,8 @@ UPDATE company_career_discoveries SET state=sqlc.arg(state),reason=sqlc.arg(reas
 WHERE candidate_id=sqlc.arg(candidate_id) AND state='running' AND attempts=sqlc.arg(attempts);
 
 -- name: ListCompanyCareerDiscoveries :many
-SELECT d.*,c.display_name,CASE WHEN h.consecutive_failures>0 THEN 'collection_failed' WHEN h.last_success_at IS NOT NULL THEN 'healthy' ELSE 'awaiting_first_collection' END::text AS collection_state FROM company_career_discoveries d JOIN company_source_candidates c ON c.id=d.candidate_id LEFT JOIN boards b ON b.id=d.board_id LEFT JOIN board_health h ON h.provider=b.provider AND lower(h.board)=lower(b.board) AND h.region=b.region
-WHERE d.candidate_id>sqlc.arg(after_id) AND (sqlc.arg(state)::text='' OR d.state=sqlc.arg(state) OR (sqlc.arg(state)='needs_review' AND d.state='enabled' AND h.consecutive_failures>0))
+SELECT d.*,c.display_name,CASE WHEN b.status='retired' THEN 'paused' WHEN h.consecutive_failures>0 THEN 'collection_failed' WHEN h.last_success_at IS NOT NULL THEN 'healthy' ELSE 'awaiting_first_collection' END::text AS collection_state FROM company_career_discoveries d JOIN company_source_candidates c ON c.id=d.candidate_id LEFT JOIN boards b ON b.id=d.board_id LEFT JOIN board_health h ON h.provider=b.provider AND lower(h.board)=lower(b.board) AND h.region=b.region
+WHERE d.candidate_id>sqlc.arg(after_id) AND (sqlc.arg(state)::text='' OR d.state=sqlc.arg(state) OR (sqlc.arg(state)='needs_review' AND d.state='enabled' AND (h.consecutive_failures>0 OR b.status='retired')))
 ORDER BY d.candidate_id LIMIT 51;
 
 -- name: CountCompanyCareerDiscoveryStates :many
