@@ -221,3 +221,14 @@ keeps each anchor in the posting URL and stable identity. Tracking parameters ar
 still removed, duplicate copies of the same role are collapsed, and other hosts
 remain rejected. Board/crawl identities remain anchor-free. A title or description
 edit does not change the posting identity.
+
+## Full HTML descriptions with structured metadata
+
+Set `structured_metadata: true` with custom links/body selectors when JobPosting
+contains only a short summary. The full selected HTML description is combined with
+the matching structured employer, publication date, expiry, location and employment
+type. Exactly one JobPosting and an equal title (case, whitespace and HTML entities
+normalized) are required; missing, ambiguous or unrelated metadata fails verification.
+Leave the posted selector blank. The earliest published structured/HTML deadline
+wins, including when the HTML deadline is optional. Existing configurations retain
+their behavior unless this option is enabled.

@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	stdhtml "html"
 	"net/url"
 	"regexp"
 	"slices"
@@ -21,23 +22,24 @@ import (
 // CareerPageConfig describes a server-rendered career listing. Empty selectors use
 // schema.org JobPosting. Selectors are curator configuration, never executable code.
 type CareerPageConfig struct {
-	Status           string            `json:"status,omitempty"`
-	StatusMap        map[string]string `json:"status_map,omitempty"`
-	Category         string            `json:"category,omitempty"`
-	CategoryMap      map[string]string `json:"category_map,omitempty"`
-	Links            string            `json:"links,omitempty"`
-	Title            string            `json:"title,omitempty"`
-	Body             string            `json:"body,omitempty"`
-	Location         string            `json:"location,omitempty"`
-	Posted           string            `json:"posted,omitempty"`
-	Deadline         string            `json:"deadline,omitempty"`
-	DeadlineFormat   string            `json:"deadline_format,omitempty"`
-	DeadlineTimezone string            `json:"deadline_timezone,omitempty"`
-	DeadlineOptional bool              `json:"deadline_optional,omitempty"`
-	Next             string            `json:"next,omitempty"`
-	EmptyText        string            `json:"empty_text,omitempty"`
-	DetailHosts      []string          `json:"detail_hosts,omitempty"`
-	DefaultLocation  string            `json:"default_location,omitempty"`
+	StructuredMetadata bool              `json:"structured_metadata,omitempty"`
+	Status             string            `json:"status,omitempty"`
+	StatusMap          map[string]string `json:"status_map,omitempty"`
+	Category           string            `json:"category,omitempty"`
+	CategoryMap        map[string]string `json:"category_map,omitempty"`
+	Links              string            `json:"links,omitempty"`
+	Title              string            `json:"title,omitempty"`
+	Body               string            `json:"body,omitempty"`
+	Location           string            `json:"location,omitempty"`
+	Posted             string            `json:"posted,omitempty"`
+	Deadline           string            `json:"deadline,omitempty"`
+	DeadlineFormat     string            `json:"deadline_format,omitempty"`
+	DeadlineTimezone   string            `json:"deadline_timezone,omitempty"`
+	DeadlineOptional   bool              `json:"deadline_optional,omitempty"`
+	Next               string            `json:"next,omitempty"`
+	EmptyText          string            `json:"empty_text,omitempty"`
+	DetailHosts        []string          `json:"detail_hosts,omitempty"`
+	DefaultLocation    string            `json:"default_location,omitempty"`
 }
 
 // CareerPageURL canonicalizes a crawl identity without discarding meaningful query parameters.
@@ -59,6 +61,9 @@ func CareerPageURL(raw string) (string, error) {
 }
 
 func (c CareerPageConfig) Validate() error {
+	if c.StructuredMetadata && (c.Links == "" || c.Body == "" || c.Posted != "") {
+		return fmt.Errorf("structured metadata requires custom links/body and no posted selector")
+	}
 	for _, s := range []string{c.Links, c.Title, c.Body, c.Location, c.Posted, c.Deadline, c.Category, c.Status, c.Next} {
 		if len(s) > 512 {
 			return fmt.Errorf("selector exceeds 512 characters")
@@ -300,14 +305,34 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 					jobs = append(jobs, Job{ExternalID: careerIdentity(loc), URL: loc, Company: e.Company, Unreadable: true})
 					continue
 				}
+				if cfg.StructuredMetadata {
+					nodes := LDJobPostings(detail)
+					if len(nodes) != 1 {
+						return nil, fmt.Errorf("careerpage: structured metadata requires exactly one JobPosting at %s", loc)
+					}
+					metadata, err := careerLD(nodes[0], e, loc, job.Location)
+					if err != nil {
+						return nil, fmt.Errorf("careerpage: structured metadata: %w", err)
+					}
+					normalize := func(s string) string {
+						return strings.ToLower(strings.Join(strings.Fields(stdhtml.UnescapeString(s)), " "))
+					}
+					if normalize(metadata.Title) != normalize(job.Title) {
+						return nil, fmt.Errorf("careerpage: structured metadata title does not match the selected role at %s", loc)
+					}
+					metadata.Title, metadata.Description = job.Title, job.Description
+					job = metadata
+				}
 			}
 			if cfg.Deadline != "" {
 				deadline, err := careerHTMLDeadline(detail, cfg)
 				if err != nil {
 					return nil, fmt.Errorf("careerpage: detail deadline: %w", err)
 				}
-				job.ApplicationDeadline = deadline
-				job.Removed = deadline != nil && !deadline.After(time.Now())
+				if deadline != nil && (job.ApplicationDeadline == nil || deadline.Before(*job.ApplicationDeadline)) {
+					job.ApplicationDeadline = deadline
+				}
+				job.Removed = job.Removed || (deadline != nil && !deadline.After(time.Now()))
 			}
 			if cfg.Status != "" {
 				nodes := careerNodes(detail, cfg.Status)
