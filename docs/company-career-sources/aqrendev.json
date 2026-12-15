@@ -1,0 +1,14 @@
+{
+  "company": "Aqren.dev",
+  "url": "https://aqren.dev/en/career",
+  "config": {
+    "status": "main",
+    "status_map": {
+      "Applications Closed": "closed"
+    },
+    "links": "main a[href^=\"/en/career/\"]",
+    "title": "main h1",
+    "body": "main",
+    "location": "main section:first-child .flex.flex-wrap"
+  }
+}
