@@ -1,4 +1,7 @@
 {
-  "company": "Doodle Inc.",
-  "url": "https://www.thedoodleinc.com/careers"
+  "company": "Doodle Inc. (thedoodleinc.com)",
+  "url": "https://www.thedoodleinc.com/careers",
+  "config": {
+    "reviewed_company": true
+  }
 }
