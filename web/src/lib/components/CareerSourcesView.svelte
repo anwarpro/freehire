@@ -13,6 +13,7 @@
   let url = $state('');
   let advanced = $state(false);
   let structuredMetadata = $state(false);
+  let reviewedCompany = $state(false);
   let links = $state(''); let title = $state('h1'); let body = $state('');
   let location = $state(''); let posted = $state(''); let next = $state('');
   let deadline = $state(''); let deadlineFormat = $state<NonNullable<CareerPageConfig['deadline_format']>>(''); let deadlineTimezone = $state(''); let deadlineOptional = $state(false);
@@ -39,7 +40,7 @@
   });
   let preview = $state<CareerPreview | null>(null);
   let previewKey = $state('');
-  const input = $derived<CareerInput>({ company: company.trim(), url: url.trim(), ...(advanced ? { config: { links, title, body, location, posted, next, ...(structuredMetadata ? { structured_metadata: true } : {}), ...(statusSelector.trim() ? { status: statusSelector, status_map: statusMapping.value } : {}), ...(category.trim() ? { category, category_map: categoryMapping.value } : {}), ...(deadline.trim() ? { deadline, deadline_format: deadlineFormat, deadline_timezone: deadlineTimezone, deadline_optional: deadlineOptional } : {}), empty_text: emptyText, detail_hosts: detailHosts.split(',').map(v => v.trim()).filter(Boolean), default_location: defaultLocation } } : {}) });
+  const input = $derived<CareerInput>({ company: company.trim(), url: url.trim(), ...(advanced ? { config: { links, title, body, location, posted, next, ...(structuredMetadata ? { structured_metadata: true } : {}), ...(reviewedCompany ? { reviewed_company: true } : {}), ...(statusSelector.trim() ? { status: statusSelector, status_map: statusMapping.value } : {}), ...(category.trim() ? { category, category_map: categoryMapping.value } : {}), ...(deadline.trim() ? { deadline, deadline_format: deadlineFormat, deadline_timezone: deadlineTimezone, deadline_optional: deadlineOptional } : {}), empty_text: emptyText, detail_hosts: detailHosts.split(',').map(v => v.trim()).filter(Boolean), default_location: defaultLocation } } : {}) });
   const canEnable = $derived(!(advanced && (categoryMapping.error || statusMapping.error)) && preview !== null && previewKey === JSON.stringify(input));
   const describeError = (e: unknown) => e instanceof ApiError ? e.message : 'Could not reach the server. Your configuration is preserved.';
   async function refresh() {
@@ -51,7 +52,7 @@
   function configure(seed: CareerInput) {
     company = seed.company; url = seed.url;
     const c: CareerPageConfig = seed.config ?? {};
-    advanced = Boolean(seed.config); structuredMetadata = c.structured_metadata ?? false;
+    advanced = Boolean(seed.config); structuredMetadata = c.structured_metadata ?? false; reviewedCompany = c.reviewed_company ?? false;
     links = c.links ?? ''; title = c.title ?? 'h1'; body = c.body ?? ''; location = c.location ?? '';
     deadline = c.deadline ?? ''; deadlineFormat = c.deadline_format === 'iso' ? '' : (c.deadline_format ?? ''); deadlineTimezone = c.deadline_timezone ?? ''; deadlineOptional = c.deadline_optional ?? false;
     statusSelector = c.status ?? ''; statusMapText = c.status_map ? JSON.stringify(c.status_map, null, 2) : '';
@@ -102,6 +103,8 @@
         <label class="flex flex-col gap-1 text-sm">Job links CSS selector<Input bind:value={links} maxlength={512} placeholder=".jobs a.job-link" /></label>
         <label class="flex flex-col gap-1 text-sm">Job title CSS selector<Input bind:value={title} maxlength={512} /></label>
         <label class="flex flex-col gap-1 text-sm">Full description CSS selector<Input bind:value={body} maxlength={512} placeholder=".job-description" /></label>
+        <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" bind:checked={reviewedCompany} />Use the reviewed company label</label>
+        <p class="text-xs text-muted-foreground sm:col-span-2">For verified employers that share a brand, qualify the company name with its official domain. The label identifies the employer and does not set a job's location.</p>
         <label class="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" bind:checked={structuredMetadata} />Retain matching structured job metadata</label>
         <p class="text-xs text-muted-foreground sm:col-span-2">Use the full HTML description with the role's original structured dates and location. Requires one JobPosting with a matching title, custom links and description selectors, and a blank posted selector.</p>
         <label class="flex flex-col gap-1 text-sm">Location CSS selector<Input bind:value={location} maxlength={512} /></label>

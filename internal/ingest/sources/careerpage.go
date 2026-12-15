@@ -22,6 +22,7 @@ import (
 // CareerPageConfig describes a server-rendered career listing. Empty selectors use
 // schema.org JobPosting. Selectors are curator configuration, never executable code.
 type CareerPageConfig struct {
+	ReviewedCompany    bool              `json:"reviewed_company,omitempty"`
 	StructuredMetadata bool              `json:"structured_metadata,omitempty"`
 	Status             string            `json:"status,omitempty"`
 	StatusMap          map[string]string `json:"status_map,omitempty"`
@@ -223,6 +224,9 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
+	if cfg.ReviewedCompany && strings.TrimSpace(e.Company) == "" {
+		return nil, fmt.Errorf("careerpage: reviewed company label is required")
+	}
 	base, _ := url.Parse(raw)
 	next := raw
 	visited := map[string]bool{}
@@ -387,6 +391,13 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 					return nil, err
 				}
 			}
+		}
+	}
+	// A moderator can qualify a verified employer with its official domain when
+	// another employer shares its brand. This never changes job geography or identity.
+	if cfg.ReviewedCompany {
+		for i := range jobs {
+			jobs[i].Company = e.Company
 		}
 	}
 	if len(jobs) > 200 {
