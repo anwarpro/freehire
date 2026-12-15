@@ -1,0 +1,10 @@
+{
+  "company": "Elegance IT Solution",
+  "url": "https://eleganceit.co/careers",
+  "config": {
+    "links": "a[href^=\"/careers/\"]",
+    "title": "h1",
+    "body": "section:has(h2:contains(\"What You\"))",
+    "location": "[class*=\"justify-between\"]:has(span:contains(\"Location:\")) > span:last-child"
+  }
+}
