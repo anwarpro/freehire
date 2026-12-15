@@ -1,0 +1,16 @@
+{
+  "company": "Dial2Support",
+  "url": "https://dial2support.com/career",
+  "config": {
+    "structured_metadata": true,
+    "category": "h1.entry-title",
+    "category_map": {
+      "Executive – Finance, HR & Administration": "operations",
+      "Jr. Telesales Executive": "sales"
+    },
+    "links": "a[href^=\"https://dial2support.com/jobs/\"]",
+    "title": "h1.entry-title",
+    "body": ".awsm-job-content",
+    "location": ".awsm-job-specification-job-location .awsm-job-specification-term"
+  }
+}
