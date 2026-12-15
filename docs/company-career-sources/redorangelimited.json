@@ -1,0 +1,18 @@
+{
+  "company": "RedOrange Technologies",
+  "url": "https://www.redorangecom.com/careers",
+  "config": {
+    "category": "main h1",
+    "category_map": {
+      "Software Engineer - Flutter Developer": "mobile"
+    },
+    "links": "a[href^=\"/careers/\"]",
+    "title": "main h1",
+    "body": "main",
+    "location": "main .grid > div:has(span:contains(\"Location\")) > p",
+    "deadline": "main .grid > div:has(span:contains(\"Deadline\")) > p:not(:contains(\"Ongoing\"))",
+    "deadline_format": "english_date",
+    "deadline_timezone": "Asia/Dhaka",
+    "deadline_optional": true
+  }
+}
