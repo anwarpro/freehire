@@ -1,0 +1,17 @@
+{
+  "company": "CleverCreator AI",
+  "url": "https://clevercreator.ai/careers",
+  "config": {
+    "structured_metadata": true,
+    "category": "main h1",
+    "category_map": {
+      "Campus Ambassador - Central Asia": "marketing",
+      "Campus Ambassador - Pakistan": "marketing",
+      "CleverCreator AI Campus Ambassador - UAE Universities": "marketing",
+      "CleverCreator Bangladesh Ambassador": "marketing"
+    },
+    "links": "a[href^=\"/careers/\"]",
+    "title": "main h1",
+    "body": "main"
+  }
+}
