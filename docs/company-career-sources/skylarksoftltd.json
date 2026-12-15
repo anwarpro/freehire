@@ -1,0 +1,7 @@
+{
+  "company": "Skylark Soft Limited",
+  "url": "https://www.skylarksoft.com/careers",
+  "config": {
+    "links": "a[href^=\"/careers/\"]"
+  }
+}
