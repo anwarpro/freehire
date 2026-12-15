@@ -1,0 +1,14 @@
+{
+  "company": "Fronture Technologies",
+  "url": "https://fronturetech.com/careers",
+  "config": {
+    "links": "main a[href^=\"/careers/\"]",
+    "title": "main h1",
+    "body": "main article",
+    "location": "main dl div:has(dt:contains(\"Job location\")) dd",
+    "deadline": "main dl div:has(dt:contains(\"Deadline\")) dd:not(:contains(\"As soon as possible\"))",
+    "deadline_format": "english_date",
+    "deadline_timezone": "Asia/Dhaka",
+    "deadline_optional": true
+  }
+}
