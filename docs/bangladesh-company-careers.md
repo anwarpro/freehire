@@ -213,3 +213,11 @@ as a text-only postal address unsupported by the shared schema reader. A usable
 structured location keeps precedence, then the detail selector, then an explicitly
 verified default location. Structured descriptions and publication timestamps stay
 intact; this does not replace an old posting date with the crawl date.
+
+## Structured roles on one page
+
+When complete JobPosting records identify roles with URL anchors, the collector
+keeps each anchor in the posting URL and stable identity. Tracking parameters are
+still removed, duplicate copies of the same role are collapsed, and other hosts
+remain rejected. Board/crawl identities remain anchor-free. A title or description
+edit does not change the posting identity.

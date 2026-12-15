@@ -381,6 +381,23 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 	return jobs, nil
 }
 
+// Structured feeds can publish several complete roles on one page. Their
+// anchors identify distinct postings, while crawl/board URLs remain anchor-free.
+func careerPostingLink(base *url.URL, raw string) (string, error) {
+	canonical, err := careerLink(base, raw, nil)
+	if err != nil {
+		return "", err
+	}
+	ref, err := url.Parse(raw)
+	if err != nil {
+		return "", err
+	}
+	if ref.Fragment != "" {
+		canonical += "#" + ref.EscapedFragment()
+	}
+	return canonical, nil
+}
+
 func careerLD(raw json.RawMessage, e CompanyEntry, fallback, location string) (Job, error) {
 	var d struct {
 		sitemapldjsonPosting
@@ -397,7 +414,7 @@ func careerLD(raw json.RawMessage, e CompanyEntry, fallback, location string) (J
 	if d.URL != "" {
 		base, _ := url.Parse(fallback)
 		var err error
-		loc, err = careerLink(base, d.URL, nil)
+		loc, err = careerPostingLink(base, d.URL)
 		if err != nil {
 			return Job{}, err
 		}

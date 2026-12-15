@@ -304,3 +304,32 @@ func TestCareerStructuredDetailUsesHTMLLocationFallback(t *testing.T) {
 		t.Fatalf("HTML overrode structured address: %+v %v", jobs, err)
 	}
 }
+
+func TestCareerStructuredRoleAnchorsKeepDistinctIdentity(t *testing.T) {
+	e := CompanyEntry{Company: "Employer", Board: "https://example.test/careers"}
+	f := careerFixture{e.Board: `<script type="application/ld+json">[
+ {"@type":"JobPosting","title":"Frontend Engineer","description":"Build accessible interfaces","url":"https://example.test/careers?utm_source=feed#frontend"},
+ {"@type":"JobPosting","title":"Backend Engineer","description":"Build reliable services","url":"#backend"},
+ {"@type":"JobPosting","title":"Frontend Engineer","description":"Build accessible interfaces","url":"#frontend"}
+ ]</script>`}
+	jobs, err := NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 2 {
+		t.Fatalf("collapsed role anchors: %+v %v", jobs, err)
+	}
+	if jobs[0].URL != e.Board+"#frontend" || jobs[1].URL != e.Board+"#backend" || jobs[0].ExternalID == jobs[1].ExternalID {
+		t.Fatalf("wrong role identities: %+v", jobs)
+	}
+	first := jobs[0].ExternalID
+	f[e.Board] = strings.ReplaceAll(f[e.Board], "Frontend Engineer", "Senior Frontend Engineer")
+	jobs, err = NewCompanyCareerPage(f).Fetch(context.Background(), e)
+	if err != nil || len(jobs) != 2 || jobs[0].ExternalID != first {
+		t.Fatalf("role edit changed identity: %+v %v", jobs, err)
+	}
+	if board, err := CareerPageURL(e.Board + "#frontend"); err != nil || board != e.Board {
+		t.Fatalf("board identity must stay anchor-free: %s %v", board, err)
+	}
+	f[e.Board] = `<script type="application/ld+json">{"@type":"JobPosting","title":"Engineer","description":"Build products","url":"https://other.test/careers#role"}</script>`
+	if _, err := NewCompanyCareerPage(f).Fetch(context.Background(), e); err == nil {
+		t.Fatal("anchor bypassed detail host restriction")
+	}
+}
