@@ -1,0 +1,10 @@
+{
+  "company": "EchoaSoft Limited",
+  "url": "https://echoasoft.com/career/",
+  "config": {
+    "links": "main a.elementor-button[href^=\"https://echoasoft.com/career/\"]",
+    "title": "main h1",
+    "body": "main",
+    "location": "main .lqd-bullet-list li:contains(\"Location:\")"
+  }
+}
