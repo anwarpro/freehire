@@ -26,3 +26,11 @@ describe('bulk career discovery', () => {
     expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Queue unavailable');
   });
 });
+
+it('shows a paused canary as paused and does not offer to retry a linked source', async () => {
+  mocks.companyDiscovery.mockResolvedValue({ data: [{ candidate_id: 7, display_name: 'Acme', state: 'enabled', collection_state: 'paused', board_id: 9, reason: 'verified_and_enabled', evidence: {} }], counts: [{ state: 'enabled', total: 1 }], meta: { next_cursor: 0 } });
+  render(CompanyDiscoveryView);
+  await fireEvent.click(screen.getByRole('button', { name: 'Refresh discovery' }));
+  expect(await screen.findByText('Collection: paused')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Retry Acme' })).toBeNull();
+});

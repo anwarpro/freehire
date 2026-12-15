@@ -45,6 +45,7 @@
   {#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
   {#if notice}<p role="status" class="text-sm">{notice}</p>{/if}
   {#if page}
+    <p class="text-sm text-muted-foreground">Discovery outcomes are historical; each source shows its current collection state below.</p>
     <p class="text-sm">{page.counts.map(c => `${label(c.state)}: ${c.total}`).join(' · ') || 'No discovery tasks yet.'}</p>
     <ul class="space-y-3">{#each page.data as row (row.candidate_id)}
       <li class="rounded-md border border-border p-3 text-sm">
@@ -55,7 +56,7 @@
         {#if row.evidence?.input}<p>Preview: {row.evidence.active ?? 0} open · {row.evidence.closed ?? 0} expired/closed</p>{/if}
         {#each row.evidence?.hiring_urls ?? [] as url (url)}<p><a class="underline" href={companyEvidenceHref(url)} target="_blank" rel="external noopener noreferrer">{url}</a></p>{/each}
         {#if onReview}<Button variant="outline" disabled={busy} onclick={() => onReview?.(row.candidate_id)}>Review company {row.display_name}</Button>{/if}
-        {#if ['needs_review', 'failed', 'stale'].includes(row.state)}<Button variant="outline" disabled={busy} onclick={() => retry(row.candidate_id)}>Retry {row.display_name}</Button>{/if}
+        {#if !row.board_id && ['needs_review', 'failed', 'stale'].includes(row.state)}<Button variant="outline" disabled={busy} onclick={() => retry(row.candidate_id)}>Retry {row.display_name}</Button>{/if}
       </li>
     {/each}</ul>
     <div class="flex gap-2"><Button variant="outline" disabled={busy || !cursor} onclick={() => refresh()}>First results</Button><Button variant="outline" disabled={busy || !page.meta.next_cursor} onclick={() => refresh(page?.meta.next_cursor)}>Next discovery results</Button></div>

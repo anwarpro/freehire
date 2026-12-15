@@ -161,6 +161,16 @@ func TestBulkDiscoveryDurabilityIdentityAndAtomicOnboarding(t *testing.T) {
 	if err := candidates.RunDiscovery(ctx, discoverer, 20, 2); err != nil {
 		t.Fatal(err)
 	}
+	acme, err := q.GetCompanySourceCandidate(ctx, ids["acme"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE boards SET status='retired' WHERE id=$1`, acme.BoardID.Int64); err != nil {
+		t.Fatal(err)
+	}
+	if code, raw := call("GET", "?state=needs_review", nil); code != 200 || !bytes.Contains(raw, []byte(`"collection_state":"paused"`)) {
+		t.Fatalf("paused discovery source hidden/misreported: %d %s", code, raw)
+	}
 	if code, raw := call("GET", "?state=enabled", nil); code != 200 || !bytes.Contains(raw, []byte(`"verified_and_enabled"`)) {
 		t.Fatalf("readback: %d %s", code, raw)
 	}
