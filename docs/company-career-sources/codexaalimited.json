@@ -1,0 +1,7 @@
+{
+  "company": "Codexaa",
+  "url": "https://codexaa.com/career",
+  "config": {
+    "links": "a[href^=\"/career/\"]"
+  }
+}
