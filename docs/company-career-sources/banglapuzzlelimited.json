@@ -1,0 +1,12 @@
+{
+  "company": "Bangla Puzzle Limited",
+  "url": "https://www.banglapuzzle.com/career",
+  "config": {
+    "links": "a[href*=\"/jobs/detail/\"]",
+    "title": "h1",
+    "body": ".container:has(h1)",
+    "deadline": ".row:has(h3:contains(\"Application Deadline\")) .col-lg-2:has(h3:contains(\"Application Deadline\")) p",
+    "deadline_format": "day_month_year",
+    "deadline_timezone": "Asia/Dhaka"
+  }
+}
