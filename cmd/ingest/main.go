@@ -64,8 +64,11 @@ func run() int {
 	// hand-run equivalent: resync one company/keyword — e.g. one jobleads keyword, one
 	// workday tenant — without waiting for or disturbing the rest of the provider's crawl.
 	var provider, shardSpec, boardFilter, regionFilter string
+	var excludeCompanyCareers bool
 	for _, a := range os.Args[1:] {
 		switch {
+		case a == "--exclude-company-careers":
+			excludeCompanyCareers = true
 		case strings.HasPrefix(a, "--shard="):
 			shardSpec = strings.TrimPrefix(a, "--shard=")
 		case a == "--shard":
@@ -161,12 +164,24 @@ func run() int {
 		log.Printf("config: load boards for %s: %v", provider, err)
 		return 1
 	}
+	if excludeCompanyCareers && (boardFilter != "" || regionFilter != "") {
+		log.Print("config: managed-source exclusion cannot be combined with board/region filters")
+		return 1
+	}
 	sourceCfg := sources.Config{Provider: provider, Sources: boards}
 
 	// Computed against the FULL, unsharded board list — see pipeline.AmbiguousBoardNames for
 	// why sharding (below) can otherwise hide a region-ambiguous board from the board-scoped
 	// close's per-run safety check.
 	crossShardAmbiguousBoards := pipeline.AmbiguousBoardNames(boards)
+	excludedManaged := false
+	if excludeCompanyCareers {
+		sourceCfg.Sources, excludedManaged = excludeManagedCareerBoards(boards)
+		log.Printf("ingest: general run keeps %d of %d boards; managed career sources have their own schedule", len(sourceCfg.Sources), len(boards))
+		if len(sourceCfg.Sources) == 0 && provider != "linkedin" && provider != "facebook" {
+			return 0
+		}
+	}
 
 	// Narrow to one board (optionally one region), if requested. A typo here must not look
 	// like a legitimate empty targeted run (see the sweep's own note on those below) — an
@@ -251,8 +266,8 @@ func run() int {
 
 	// A crawl that stopped early — its deadline, or a signal — still persisted everything it
 	// read and still proved the boards it finished; the sweep below narrows itself to those.
-	truncated := crawlErr != nil
-	if truncated {
+	truncated := crawlErr != nil || excludedManaged
+	if crawlErr != nil {
 		log.Printf("ingest: crawl stopped before every board was reached (%v) — sweeping only the boards it finished", crawlErr)
 	}
 

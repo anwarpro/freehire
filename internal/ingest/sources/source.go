@@ -33,6 +33,8 @@ const DefaultSweepGrace = 48 * time.Hour
 // transforming the key, because a plausible-but-wrong employer reads worse in the catalogue than
 // the parent brand. Optional and adapter-specific, exactly as Hub and Region are.
 type CompanyEntry struct {
+	// Surface is catalogue provenance used by scheduled general runs, not board identity.
+	Surface    string            `yaml:"surface,omitempty"`
 	CareerPage *CareerPageConfig `yaml:"career_page,omitempty"`
 	Company    string            `yaml:"company"`
 	Provider   string            `yaml:"provider"`

@@ -65,3 +65,10 @@ func TestLoadForProviderReturnsEmptyForUnknownProvider(t *testing.T) {
 		t.Errorf("entries = %+v, want empty", entries)
 	}
 }
+
+func TestCompanyEntryRetainsManagedScheduleProvenance(t *testing.T) {
+	b := Board{Provider: "careerpage", Board: "https://acme.example/careers", Company: "Acme", Surface: "company-career"}
+	if b.CompanyEntry().Surface != "company-career" {
+		t.Fatal("scheduler provenance lost before ingestion policy")
+	}
+}

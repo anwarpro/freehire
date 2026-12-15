@@ -288,3 +288,15 @@ Apply migration0227 before deploying the API/worker and install
 `ops/hero-jobs/discover-company-careers.sh` with the updated cron. Pause discovery
 reversibly by removing its cron entry or using the deployment flag; do not delete
 queue rows or reset task attempts to hide failures.
+
+
+## Adaptive24/48/72-hour collection
+
+The later adaptive scheduler supersedes the original minimum-one-hour company
+rotation described above. Current policy, independent general/company locks,
+bounded batches, provider-wide exclusion and read-only due/lag status are in the
+[operator guide](../ops/hero-jobs/README.md#adaptive-managed-company-scheduling).
+An enabled source is immediately eligible for its first collection; thereafter
+existing complete-listing fingerprints and quiet streaks choose24/48/72 hours.
+Failure cooldowns and upstream latency can delay an actual fetch. No jobs are
+re-dated, reclassified or closed merely because a scheduled run skips a source.
