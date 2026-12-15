@@ -1,0 +1,17 @@
+{
+  "company": "AppifyDevs",
+  "url": "https://appifydevs.com/career",
+  "config": {
+    "status": "main header",
+    "status_map": {
+      "Applications closed": "closed"
+    },
+    "links": "main a[href^=\"/career/\"]:not([href=\"/career/apply\"])",
+    "title": "main h1",
+    "body": "main section",
+    "location": "main dl div:has(dt:contains(\"Location\")) dd",
+    "deadline": "main dl div:has(dt:contains(\"Closed on\")) dd",
+    "deadline_format": "english_date",
+    "deadline_timezone": "Asia/Dhaka"
+  }
+}
