@@ -1,0 +1,13 @@
+{
+  "company": "Goinnovior Limited",
+  "url": "https://goinnovior.com/career",
+  "config": {
+    "links": "a[href^=\"/career/\"]",
+    "title": "main h1",
+    "body": "main main",
+    "location": "main dl div:has(dt:contains(\"Location\")) dd",
+    "deadline": "main dl div:has(dt:contains(\"Apply by\")) dd",
+    "deadline_format": "english_date",
+    "deadline_timezone": "Asia/Dhaka"
+  }
+}
