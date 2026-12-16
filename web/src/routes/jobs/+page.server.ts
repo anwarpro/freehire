@@ -1,4 +1,4 @@
-import { error } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { serverApi } from '#lib/server/api.js';
 import { pageExists, pageOffset, pageWithinWindow, parsePage } from '#lib/pagination.js';
 import type { PageServerLoad } from './$types';
@@ -16,6 +16,13 @@ const LIMIT = 20;
 // here — so this route inherits an audience that has been linking to it under the
 // other path for a year.
 export const load: PageServerLoad = async ({ url, fetch }) => {
+  // An ordinary entry into the feed starts with Bangladesh for every visitor.
+  // Put the default in the URL before searching, so SSR, hydration, pagination
+  // and the filter controls all use the same country from the first render.
+  // Explicit query links (including a deliberate worldwide search) keep their
+  // own scope. A temporary redirect lets a future default change take effect.
+  if (url.search === '') redirect(307, '/jobs?countries=bd');
+
   const params = new URLSearchParams(url.searchParams);
   // `page` addresses the feed rather than filtering it; the API would ignore it,
   // and leaving it in would make it part of what the client seeds its filters from.
