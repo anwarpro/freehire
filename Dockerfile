@@ -53,7 +53,8 @@ RUN apt-get update \
 COPY --from=build /out/hire /out/ingest /out/enrich /out/reindex /out/tg-ingest /out/tg-extract /out/backfill-derive /out/liveness /out/notify /out/import-collections /out/recount-companies /out/migrate /app/
 # The migration runner reads its *.sql files from the image (WORKDIR /app, default
 # -dir migrations), so /app/migrate works the same as `go run ./cmd/migrate` on the host.
-COPY --from=build /src/migrations /app/migrations
+# Source checkouts may contain owner-only SQL files; the runner is nonroot.
+COPY --from=build --chown=nonroot:nonroot /src/migrations /app/migrations
 # CV PDF rendering: the typst binary + the env that points the server at it. Absent this
 # the CV builder still works and the PDF endpoint returns 501 (config resolves via LookPath).
 COPY --from=typst /usr/local/bin/typst /app/typst
