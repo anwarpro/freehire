@@ -257,7 +257,7 @@ Australia, Germany, Netherlands, Ireland and New Zealand. This is a bounded disc
 
 Search has a $0.10 actor charge cap, 180-second remote timeout, no paid start
 retry, and no company/contact enrichment add-ons. It shares durable reservations
-with automatic LinkedIn page/group and Facebook Apify collection: at most $0.50
+with automatic LinkedIn page/group collection: at most $0.50
 per Bangladesh calendar day and $15 per UTC calendar month. The full maximum
 charge is reserved before the paid start and never refunded automatically, even
 if a request fails or the worker crashes. Every collection key has a 24-hour
@@ -284,3 +284,14 @@ their next run. Verify `/v2/users/me` and `/v2/users/me/limits` securely before 
 bounded live test. On December 16 the replacement token was verified against a Starter account
 with the account-wide monthly usage limit already set to $19. A bounded regional
 search is required for live acceptance after any credential or actor change.
+
+### Facebook uses Museboard push only
+
+Facebook API/Apify scraping has been removed. `ingest facebook` is a safe no-op,
+Facebook is excluded from the scraping rotation, and new/existing Facebook
+sources use `collection_method=external`. `APIFY_TOKEN` continues to serve
+LinkedIn only. Old `FACEBOOK_APIFY_*` settings cannot start outbound collection.
+
+Keep the existing `process-social-posts.sh` cron and inbound social intake routes:
+Museboard submissions, source grants, keys, review state and extraction remain
+active. Pausing a source still controls its inbound acceptance.
