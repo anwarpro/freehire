@@ -70,7 +70,7 @@ func (c CareerPageConfig) Validate() error {
 			return fmt.Errorf("selector exceeds 512 characters")
 		}
 		if s != "" {
-			if _, err := cascadia.Parse(s); err != nil {
+			if _, err := cascadia.ParseGroup(s); err != nil {
 				return fmt.Errorf("invalid CSS selector: %w", err)
 			}
 		}
@@ -149,7 +149,7 @@ func careerNodes(root *html.Node, selector string) []*html.Node {
 	if selector == "" {
 		return nil
 	}
-	sel, err := cascadia.Parse(selector)
+	sel, err := cascadia.ParseGroup(selector)
 	if err != nil {
 		return nil
 	}
@@ -255,7 +255,10 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 		}
 		selector := cfg.Links
 		if selector == "" {
-			selector = `a[href*="/job/"],a[href*="/jobs/"]`
+			selector, err = careerTemplateLinks(root)
+			if err != nil {
+				return nil, err
+			}
 		}
 		count := len(careerNodes(root, selector))
 		for _, n := range careerNodes(root, selector) {
@@ -273,6 +276,15 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 			links[loc] = true
 			if len(links) > 200 {
 				return nil, fmt.Errorf("careerpage: more than 200 jobs; configure a dedicated adapter")
+			}
+			if cfg.Links == "" {
+				if title, closed := careerExpiredAWSMCard(n); closed {
+					if title == "" {
+						return nil, fmt.Errorf("careerpage: expired WordPress card lacks a title")
+					}
+					jobs = append(jobs, Job{ExternalID: careerIdentity(loc), URL: loc, Company: e.Company, Title: title, Removed: true})
+					continue
+				}
 			}
 			detail, err := s.http.GetHTML(ctx, loc)
 			if err != nil {
@@ -380,8 +392,15 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 			return nil, fmt.Errorf("careerpage: no verified jobs or configured empty-list notice; page may require JavaScript or changed markup")
 		}
 		next = ""
-		if cfg.Next != "" {
-			nodes := careerNodes(root, cfg.Next)
+		nextSelector := cfg.Next
+		if cfg.Links == "" && nextSelector == "" {
+			nextSelector, err = careerTemplateNext(root)
+			if err != nil {
+				return nil, err
+			}
+		}
+		if nextSelector != "" {
+			nodes := careerNodes(root, nextSelector)
 			if len(nodes) > 1 {
 				return nil, fmt.Errorf("careerpage: pagination selector is ambiguous")
 			}

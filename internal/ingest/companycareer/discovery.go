@@ -175,6 +175,17 @@ func (d *Discoverer) Discover(ctx context.Context, company string, inputs []stri
 	domain := discoveryDomain(seeds[0])
 	queue := append([]string{}, seeds...)
 	visited := map[string]bool{}
+	redirects := map[string]string{}
+	observedURL := func(raw string) string {
+		for range 8 {
+			next, ok := redirects[raw]
+			if !ok || next == raw {
+				break
+			}
+			raw = next
+		}
+		return raw
+	}
 	branded := false
 	successfulPages := 0
 	hiring := []string{}
@@ -193,10 +204,12 @@ func (d *Discoverer) Discover(ctx context.Context, company string, inputs []stri
 		if discoveryDomain(final) != domain {
 			return e, empty, "unverified_redirect_domain"
 		}
+		redirects[raw] = final
+		visited[final] = true
 		successfulPages++
 		branded = branded || brandedPage(doc, company)
-		if hiringLink(raw) {
-			hiring = append(hiring, raw)
+		if hiringLink(final) {
+			hiring = append(hiring, final)
 		}
 		if _, _, _, ok := atsboard.Recognize(raw); ok {
 			hiring = append(hiring, raw)
@@ -208,6 +221,9 @@ func (d *Discoverer) Discover(ctx context.Context, company string, inputs []stri
 				queue = append(queue, link)
 			}
 		}
+	}
+	for i := range hiring {
+		hiring[i] = observedURL(hiring[i])
 	}
 	sort.Strings(hiring)
 	hiring = compactLinks(hiring)
@@ -253,7 +269,9 @@ func (d *Discoverer) Discover(ctx context.Context, company string, inputs []stri
 			break
 		}
 		if len(native) == 0 && !discoveryListing(raw) {
-			rejectedReason = "posting_detail_is_not_company_listing"
+			if rejectedReason == "" {
+				rejectedReason = "posting_detail_is_not_company_listing"
+			}
 			continue
 		}
 		if len(native) > 0 {
@@ -286,8 +304,8 @@ func (d *Discoverer) Discover(ctx context.Context, company string, inputs []stri
 		}
 		// The generic feed must account for observed job links, not just one JSON record.
 		if p.Provider == "careerpage" {
-			doc, _, err := d.HTTP.GetHTMLResolved(ctx, raw)
-			if err != nil {
+			doc, final, err := d.HTTP.GetHTMLResolved(ctx, raw)
+			if err != nil || final != raw {
 				rejectedReason = "listing_recheck_failed"
 				continue
 			}
@@ -302,6 +320,7 @@ func (d *Discoverer) Discover(ctx context.Context, company string, inputs []stri
 			}
 			unknown := false
 			for _, link := range pageLinks(doc, raw) {
+				link = observedURL(link)
 				if discoveryDomain(link) == domain && hiringLink(link) && link != raw && !known[link] {
 					unknown = true
 				}

@@ -152,3 +152,41 @@ func TestGenericInventoryRequiresVisibleProofAndIgnoresHiddenPlaceholders(t *tes
 		t.Fatal("hidden placeholder affected verified links", reason)
 	}
 }
+
+func (p discoveryPages) GetHTML(ctx context.Context, u string) (*html.Node, error) {
+	doc, _, err := p.GetHTMLResolved(ctx, u)
+	return doc, err
+}
+
+type redirectedDiscoveryPages struct {
+	discoveryPages
+	aliases map[string]string
+}
+
+func (p redirectedDiscoveryPages) GetHTMLResolved(ctx context.Context, u string) (*html.Node, string, error) {
+	final := u
+	if v, ok := p.aliases[u]; ok {
+		final = v
+	}
+	doc, _, err := p.discoveryPages.GetHTMLResolved(ctx, final)
+	return doc, final, err
+}
+func TestDiscoveryUsesObservedRedirectWithoutCreatingTwoCompanyBoards(t *testing.T) {
+	job := fullDiscoveryJob()
+	p := redirectedDiscoveryPages{discoveryPages: discoveryPages{"https://acme.example/": `<title>Acme</title><a href="/careers">Careers</a>`, "https://acme.example/careers/": `<title>Acme Careers</title><a href="/careers">Careers</a><a href="/careers/engineer">Engineer</a>`, job.URL: `<h1>Software Engineer</h1>`}, aliases: map[string]string{"https://acme.example/careers": "https://acme.example/careers/"}}
+	d := &Discoverer{HTTP: p, Service: &Service{Registry: map[string]sources.Source{"careerpage": fixtureSource{jobs: []sources.Job{job}}}}}
+	e, _, reason := d.Discover(context.Background(), "Acme", []string{"https://acme.example/"})
+	if reason != "" || e.Input == nil || e.Input.URL != "https://acme.example/careers/" {
+		t.Fatalf("duplicate redirect target or wrong canonical board: %+v %s", e, reason)
+	}
+}
+func TestDiscoveryRetainsListingFailureInsteadOfLastDetailURLReason(t *testing.T) {
+	pages := discoveryPages{"https://acme.example/careers": `<title>Acme careers</title><a href="/careers/engineer">Engineer</a>`, "https://acme.example/careers/engineer": `<h1>Engineer</h1>`}
+	_, _, reason := fixtureDiscoverer(pages, nil).Discover(context.Background(), "Acme", []string{"https://acme.example/careers"})
+	if reason != "empty_template_needs_review" {
+		t.Fatal("listing diagnosis overwritten by a detail skip", reason)
+	}
+	if !discoveryListing("https://acme.example/job-openings/") || discoveryListing("https://acme.example/job-openings/engineer") {
+		t.Fatal("WordPress listing/detail scope not distinguished")
+	}
+}
