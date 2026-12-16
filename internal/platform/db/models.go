@@ -39,6 +39,13 @@ type ApiKey struct {
 	Scope       string             `json:"scope"`
 }
 
+type ApifyCollectionAttempt struct {
+	ID            int64              `json:"id"`
+	CollectionKey string             `json:"collection_key"`
+	ReservedCents int64              `json:"reserved_cents"`
+	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+}
+
 type AppleGrant struct {
 	ID                     pgtype.UUID        `json:"id"`
 	UserID                 int64              `json:"user_id"`

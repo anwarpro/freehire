@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -105,56 +106,9 @@ func (a *Apify) FetchPosts(ctx context.Context, raw string) (posts []Post, err e
 		actor = groupActor
 		input = map[string]any{"startUrls": []string{target}, "postsPerTarget": a.config.MaxPosts, "maxItems": a.config.MaxPosts, "includeSeen": true, "includeReposts": true}
 	}
-	params := url.Values{"timeout": {"60"}, "memory": {"256"}, "maxTotalChargeUsd": {fmt.Sprintf("%.2f", a.config.MaxChargeUSD)}, "restartOnError": {"false"}, "waitForFinish": {"1"}}
-	var response runResponse
-	if e = a.request(ctx, http.MethodPost, "/acts/"+actor+"/runs?"+params.Encode(), input, &response); e != nil {
+	run, e := a.run(ctx, actor, input, a.config.MaxChargeUSD, 60, 256, a.config.MaxPosts)
+	if e != nil {
 		return nil, e
-	}
-	run := response.Data
-	if !resourceID.MatchString(run.ID) {
-		return nil, fmt.Errorf("Apify returned an invalid run ID")
-	}
-	terminal := false
-	defer func() {
-		if err != nil {
-			err = fmt.Errorf("Apify run %s: %w", run.ID, err)
-		}
-		if !terminal {
-			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-			defer cancel()
-			_ = a.request(cleanup, http.MethodPost, "/actor-runs/"+run.ID+"/abort", nil, nil)
-		}
-	}()
-	for {
-		switch run.Status {
-		case "SUCCEEDED":
-			terminal = true
-		case "FAILED", "TIMED-OUT", "ABORTED":
-			terminal = true
-			return nil, fmt.Errorf("Apify run %s ended with status %s", run.ID, run.Status)
-		case "READY", "RUNNING", "TIMING-OUT", "ABORTING":
-			timer := time.NewTimer(time.Second)
-			select {
-			case <-ctx.Done():
-				timer.Stop()
-				return nil, ctx.Err()
-			case <-timer.C:
-			}
-			if e = a.request(ctx, http.MethodGet, "/actor-runs/"+run.ID+"?waitForFinish=5", nil, &response); e != nil {
-				return nil, e
-			}
-			if response.Data.ID != run.ID {
-				return nil, fmt.Errorf("Apify returned a different run identity")
-			}
-			run = response.Data
-			continue
-		default:
-			return nil, fmt.Errorf("Apify returned an unknown run status")
-		}
-		break
-	}
-	if !resourceID.MatchString(run.Dataset) {
-		return nil, fmt.Errorf("Apify run has no valid dataset")
 	}
 	if !group {
 		if !resourceID.MatchString(run.Store) {
@@ -315,4 +269,59 @@ func postIdentity(raw string) (string, string, error) {
 		return m[1], "https://www.linkedin.com/feed/update/urn:li:activity:" + m[1] + "/", nil
 	}
 	return "", "", fmt.Errorf("Apify returned an unrecognized LinkedIn post URL")
+}
+
+func (a *Apify) run(ctx context.Context, actor string, input any, charge float64, timeout, memory, maxItems int) (result actorRun, err error) {
+	params := url.Values{"timeout": {strconv.Itoa(timeout)}, "memory": {strconv.Itoa(memory)}, "maxTotalChargeUsd": {fmt.Sprintf("%.2f", charge)}, "restartOnError": {"false"}, "waitForFinish": {"1"}, "maxItems": {strconv.Itoa(maxItems)}}
+	var response runResponse
+	if e := a.request(ctx, http.MethodPost, "/acts/"+actor+"/runs?"+params.Encode(), input, &response); e != nil {
+		return actorRun{}, e
+	}
+	run := response.Data
+	if !resourceID.MatchString(run.ID) {
+		return actorRun{}, fmt.Errorf("Apify returned an invalid run ID")
+	}
+	terminal := false
+	defer func() {
+		if err != nil {
+			err = fmt.Errorf("Apify run %s: %w", run.ID, err)
+		}
+		if !terminal {
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+			defer cancel()
+			_ = a.request(cleanup, http.MethodPost, "/actor-runs/"+run.ID+"/abort", nil, nil)
+		}
+	}()
+	for {
+		switch run.Status {
+		case "SUCCEEDED":
+			terminal = true
+		case "FAILED", "TIMED-OUT", "ABORTED":
+			terminal = true
+			return actorRun{}, fmt.Errorf("Apify run %s ended with status %s", run.ID, run.Status)
+		case "READY", "RUNNING", "TIMING-OUT", "ABORTING":
+			timer := time.NewTimer(time.Second)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return actorRun{}, ctx.Err()
+			case <-timer.C:
+			}
+			if e := a.request(ctx, http.MethodGet, "/actor-runs/"+run.ID+"?waitForFinish=5", nil, &response); e != nil {
+				return actorRun{}, e
+			}
+			if response.Data.ID != run.ID {
+				return actorRun{}, fmt.Errorf("Apify returned a different run identity")
+			}
+			run = response.Data
+			continue
+		default:
+			return actorRun{}, fmt.Errorf("Apify returned an unknown run status")
+		}
+		break
+	}
+	if !resourceID.MatchString(run.Dataset) {
+		return actorRun{}, fmt.Errorf("Apify run has no valid dataset")
+	}
+	return run, nil
 }

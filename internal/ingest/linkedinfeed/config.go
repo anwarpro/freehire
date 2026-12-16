@@ -25,7 +25,7 @@ type Config struct {
 }
 
 func LoadConfig() (Config, error) {
-	c := Config{Settings: Settings{Provider: strings.TrimSpace(os.Getenv("LINKEDIN_FEED_PROVIDER")), MaxPosts: 20, MaxChargeUSD: 0.10, IntervalHours: 6}, token: strings.TrimSpace(os.Getenv("APIFY_TOKEN"))}
+	c := Config{Settings: Settings{Provider: strings.TrimSpace(os.Getenv("LINKEDIN_FEED_PROVIDER")), MaxPosts: 10, MaxChargeUSD: 0.10, IntervalHours: 24}, token: strings.TrimSpace(os.Getenv("APIFY_TOKEN"))}
 	if c.Provider == "" {
 		c.Provider = "apify"
 	}

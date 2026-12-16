@@ -25,7 +25,7 @@ type Config struct {
 }
 
 func LoadConfig() (Config, error) {
-	c := Config{Settings: Settings{Provider: "apify", MaxPosts: 50, MaxChargeUSD: 0.50, IntervalHours: 6}, token: strings.TrimSpace(os.Getenv("APIFY_TOKEN"))}
+	c := Config{Settings: Settings{Provider: "apify", MaxPosts: 5, MaxChargeUSD: 0.10, IntervalHours: 24}, token: strings.TrimSpace(os.Getenv("APIFY_TOKEN"))}
 	if raw := os.Getenv("FACEBOOK_APIFY_MAX_POSTS"); raw != "" {
 		v, e := strconv.Atoi(raw)
 		if e != nil || v < 1 || v > 500 {

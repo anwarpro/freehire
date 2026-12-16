@@ -238,3 +238,49 @@ Preserve all lock/cursor state and provider policy; no cron frequency or global
 health reset is needed for cadence. Bulk discovery retains its separate15-minute
 cron entry. Run all operator tests on Linux before rollout; seven existing
 notification/disk tests are Linux-only.
+
+### Daily LinkedIn job search and the $19 Apify plan
+
+Automatic LinkedIn discovery uses `bebity/linkedin-jobs-scraper` when
+`LINKEDIN_FEED_PROVIDER=apify` (the default) and `APIFY_TOKEN` is configured. The existing native guest-endpoint
+search remains available with `LINKEDIN_FEED_PROVIDER=direct`. Apify search runs
+at most once per rolling 24 hours, even across restarts and simultaneous workers.
+Each batch searches the same technical keyword expression in Bangladesh and one
+rotating Asian country plus one international country, at most 20 jobs per
+country / 60 total, posted in the past
+week. Bangladesh is always included and its results are ingested first, followed by
+Asian jobs and then other international jobs. Valid foreign postings are retained. The second
+market rotates through India, Singapore, Malaysia, Indonesia, Vietnam, Thailand,
+the Philippines, Pakistan, Sri Lanka, Nepal, Japan, South Korea, Taiwan, UAE and
+Saudi Arabia. The international slot rotates through the UK, US, Canada,
+Australia, Germany, Netherlands, Ireland and New Zealand. This is a bounded discovery slice, not complete country coverage.
+
+Search has a $0.10 actor charge cap, 180-second remote timeout, no paid start
+retry, and no company/contact enrichment add-ons. It shares durable reservations
+with automatic LinkedIn page/group and Facebook Apify collection: at most $0.50
+per Bangladesh calendar day and $15 per UTC calendar month. The full maximum
+charge is reserved before the paid start and never refunded automatically, even
+if a request fails or the worker crashes. Every collection key has a 24-hour
+cooldown. When a budget is exhausted, sources wait; adding more sources does not
+increase the budget. Account usage is checked before every reservation, including
+other actors and storage, and collection stops at the lower of $15 or the
+account's actual limit. Usage-check failures stop collection. External social
+post intake does not buy Apify runs and does not consume this budget.
+
+The existing three LinkedIn sources plus the daily search reserve at most $0.40
+per day / $12.40 over 31 days. More paid sources compete for the remaining budget;
+it cannot guarantee daily coverage of an unlimited number of groups. The $15
+reservation ceiling leaves $4 of the requested plan for platform fees. Storage,
+other manual runs, and LLM extraction are not capped by actor-charge reservations.
+Set Apify Console's **Billing / Limits / monthly usage limit to $19** as the
+account-wide final stop; Starter includes pay-as-you-go and is not itself a hard
+$19 spending limit. The worker never raises that account limit automatically.
+
+For an upgrade on the same Apify account, retain its token. For a different
+account, replace `APIFY_TOKEN` securely in `/opt/hero-jobs/.env`; do not commit or
+paste it into chat. The app and tools both use that environment file. Recreate
+the app after changing credentials; scheduled one-shot tools pick up changes on
+their next run. Verify `/v2/users/me` and `/v2/users/me/limits` securely before a
+bounded live test. On December 16 the replacement token was verified against a Starter account
+with the account-wide monthly usage limit already set to $19. A bounded regional
+search is required for live acceptance after any credential or actor change.

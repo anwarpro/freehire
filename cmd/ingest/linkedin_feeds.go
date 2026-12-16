@@ -89,7 +89,12 @@ func collectLinkedInFeeds(ctx context.Context, pool *pgxpool.Pool, store pipelin
 			if claimErr != nil {
 				runErr = claimErr
 			} else {
-				stats, runErr = runner.Run(feedCtx, []sources.CompanyEntry{{Provider: "linkedin"}})
+				if feedConfig.Provider == "apify" {
+					runErr = reserveApifyCollection(feedCtx, pool, fmt.Sprintf("linkedin-feed-%d", feed.ID), feedConfig.MaxChargeUSD)
+				}
+				if runErr == nil {
+					stats, runErr = runner.Run(feedCtx, []sources.CompanyEntry{{Provider: "linkedin"}})
+				}
 			}
 		}
 		cancel()

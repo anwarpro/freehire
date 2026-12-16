@@ -131,7 +131,7 @@ func TestConfigAndOverlap(t *testing.T) {
 	if Since(time.Time{}, now) != now.Add(-7*24*time.Hour) || Since(now, now) != now.Add(-2*time.Hour) {
 		t.Fatal("wrong window")
 	}
-	if c.Due(now, now.Add(time.Hour)) || !c.Due(now, now.Add(6*time.Hour)) {
+	if c.Due(now, now.Add(time.Hour)) || !c.Due(now, now.Add(24*time.Hour)) {
 		t.Fatal("wrong cooldown")
 	}
 	for _, value := range []string{"NaN", "Inf", "0", "-1", "6", "invalid"} {

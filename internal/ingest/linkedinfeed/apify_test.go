@@ -192,7 +192,7 @@ func TestApifyConfigurationAndCadence(t *testing.T) {
 		t.Fatal("credential leaked through config JSON")
 	}
 	now := time.Now()
-	if !c.Due(time.Time{}, now) || c.Due(now.Add(-time.Hour), now) || !c.Due(now.Add(-6*time.Hour), now) {
+	if !c.Due(time.Time{}, now) || c.Due(now.Add(-time.Hour), now) || !c.Due(now.Add(-24*time.Hour), now) {
 		t.Fatal("cadence did not bound repeat runs")
 	}
 	for key, value := range map[string]string{"LINKEDIN_FEED_PROVIDER": "other", "LINKEDIN_APIFY_MAX_POSTS": "0", "LINKEDIN_APIFY_MAX_CHARGE_USD": "NaN", "LINKEDIN_FEED_INTERVAL_HOURS": "1"} {

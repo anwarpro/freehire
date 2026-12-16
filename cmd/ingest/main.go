@@ -32,6 +32,7 @@ import (
 
 	"github.com/strelov1/freehire/internal/ai/enrich"
 	"github.com/strelov1/freehire/internal/ingest/boardcatalog"
+	"github.com/strelov1/freehire/internal/ingest/linkedinfeed"
 	"github.com/strelov1/freehire/internal/ingest/pipeline"
 	"github.com/strelov1/freehire/internal/ingest/sources"
 	"github.com/strelov1/freehire/internal/platform/db"
@@ -251,10 +252,17 @@ func run() int {
 	}
 
 	crawlCtx, cancelCrawl := budget.crawlContext(ctx, started)
-	runStats, crawlErr := runner.Run(crawlCtx, sourceCfg.Sources)
+	var runStats pipeline.RunStats
+	var crawlErr error
+	searchConfig, searchConfigErr := linkedinfeed.LoadConfig()
+	useApifySearch := provider == "linkedin" && searchConfigErr == nil && searchConfig.Provider == "apify" && searchConfig.Configured
+	if !useApifySearch {
+		runStats, crawlErr = runner.Run(crawlCtx, sourceCfg.Sources)
+	}
 	feedFailures := 0
 	if provider == "linkedin" {
-		feedFailures = collectLinkedInFeeds(crawlCtx, pool, store)
+		feedFailures = collectLinkedInSearch(crawlCtx, pool, store)
+		feedFailures += collectLinkedInFeeds(crawlCtx, pool, store)
 	}
 	cancelCrawl()
 
