@@ -1,29 +1,29 @@
 .dark {
-  --background: oklch(0.16 0.006 110);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.155 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.21 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.985 0 0);
-  --primary-foreground: oklch(0.155 0 0);
-  --secondary: oklch(0.31 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.24 0 0);
-  --muted-foreground: oklch(0.72 0 0);
-  --accent: oklch(0.27 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #0e0c14;
+  --foreground: #efedf6;
+  --card: #16141f;
+  --card-foreground: #efedf6;
+  --popover: #1e192b;
+  --popover-foreground: #efedf6;
+  --primary: #9b6bf2;
+  --primary-foreground: #10091d;
+  --secondary: #241d33;
+  --secondary-foreground: #efedf6;
+  --muted: #211b2e;
+  --muted-foreground: #a6a1b6;
+  --accent: #302440;
+  --accent-foreground: #efedf6;
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.16 0 0);
   --destructive-strong: oklch(0.704 0.191 22.216); /** Same as the action color: on the dark background it already clears 4.5:1. */
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 35%);
-  --ring: oklch(0.6 0.09 118);
-  --brand: oklch(0.72 0.095 121); /** Oats green on dark — calmer olive (not neon) with dark ink. */
-  --brand-foreground: oklch(0.18 0.02 120);
-  --brand-strong: oklch(0.79 0.1 118);
-  --brand-muted: oklch(0.31 0.045 118);
-  --brand-ring: oklch(0.6 0.09 118);
+  --border: #352b46;
+  --input: #81718f;
+  --ring: #b98af9;
+  --brand: #9b6bf2; /** Brand in the purple dark palette. */
+  --brand-foreground: #10091d;
+  --brand-strong: #c2a6fa;
+  --brand-muted: #251c3d;
+  --brand-ring: #b98af9;
   --warning: oklch(0.828 0.189 84.429); /** Caution fill. The solid block that marks something as needing attention. */
   --warning-foreground: oklch(0.279 0.077 45.635); /** Text on the caution fill. */
   --warning-strong: oklch(0.828 0.189 84.429); /** Caution text and borders on the page background, where the fill is not legible. */

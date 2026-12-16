@@ -30,8 +30,13 @@ afterEach(() => {
 });
 
 describe('readStoredTheme', () => {
-  it('defaults to light with nothing stored', () => {
+  it('defaults to dark with nothing stored', () => {
     installStorage(new Map());
+    expect(readStoredTheme()).toBe('dark');
+  });
+
+  it('preserves a stored light mode', () => {
+    installStorage(new Map([[THEME_KEY, 'light']]));
     expect(readStoredTheme()).toBe('light');
   });
 
@@ -40,22 +45,22 @@ describe('readStoredTheme', () => {
     expect(readStoredTheme()).toBe('dark');
   });
 
-  it('treats an unrecognized value as light', () => {
+  it('treats an unrecognized value as dark', () => {
     installStorage(new Map([[THEME_KEY, 'system']]));
-    expect(readStoredTheme()).toBe('light');
+    expect(readStoredTheme()).toBe('dark');
   });
 
   // The regression this module exists for. Unguarded, the throw escaped a module-scope
   // constructor and took the whole theme module — and with it the root layout that
   // imports it — down for anyone browsing with site data blocked.
-  it('falls back to light when the document is denied storage', () => {
+  it('falls back to dark when the document is denied storage', () => {
     installHostileStorage();
     expect(() => readStoredTheme()).not.toThrow();
-    expect(readStoredTheme()).toBe('light');
+    expect(readStoredTheme()).toBe('dark');
   });
 
-  it('falls back to light when there is no storage at all (SSR)', () => {
-    expect(readStoredTheme()).toBe('light');
+  it('falls back to dark when there is no storage at all (SSR)', () => {
+    expect(readStoredTheme()).toBe('dark');
   });
 });
 

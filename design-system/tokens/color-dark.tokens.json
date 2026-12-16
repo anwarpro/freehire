@@ -2,46 +2,46 @@
   "$description": "Dark-mode color overrides. Same token paths as color.tokens.json; SD merges these into the .dark output. Values ported from web/src/app.css .dark block.",
   "$type": "color",
   "background": {
-    "$value": "oklch(0.16 0.006 110)"
+    "$value": "#0E0C14"
   },
   "foreground": {
-    "$value": "oklch(0.985 0 0)"
+    "$value": "#EFEDF6"
   },
   "card": {
-    "$value": "oklch(0.155 0 0)"
+    "$value": "#16141F"
   },
   "card-foreground": {
-    "$value": "oklch(0.985 0 0)"
+    "$value": "#EFEDF6"
   },
   "popover": {
-    "$value": "oklch(0.21 0 0)"
+    "$value": "#1E192B"
   },
   "popover-foreground": {
-    "$value": "oklch(0.985 0 0)"
+    "$value": "#EFEDF6"
   },
   "primary": {
-    "$value": "oklch(0.985 0 0)"
+    "$value": "#9B6BF2"
   },
   "primary-foreground": {
-    "$value": "oklch(0.155 0 0)"
+    "$value": "#10091D"
   },
   "secondary": {
-    "$value": "oklch(0.31 0 0)"
+    "$value": "#241D33"
   },
   "secondary-foreground": {
-    "$value": "oklch(0.985 0 0)"
+    "$value": "#EFEDF6"
   },
   "muted": {
-    "$value": "oklch(0.24 0 0)"
+    "$value": "#211B2E"
   },
   "muted-foreground": {
-    "$value": "oklch(0.72 0 0)"
+    "$value": "#A6A1B6"
   },
   "accent": {
-    "$value": "oklch(0.27 0 0)"
+    "$value": "#302440"
   },
   "accent-foreground": {
-    "$value": "oklch(0.985 0 0)"
+    "$value": "#EFEDF6"
   },
   "destructive": {
     "$value": "oklch(0.704 0.191 22.216)"
@@ -54,29 +54,29 @@
     "$description": "Same as the action color: on the dark background it already clears 4.5:1."
   },
   "border": {
-    "$value": "oklch(1 0 0 / 8%)"
+    "$value": "#352B46"
   },
   "input": {
-    "$value": "oklch(1 0 0 / 35%)"
+    "$value": "#81718F"
   },
   "ring": {
     "$value": "{brand-ring}"
   },
   "brand": {
-    "$value": "oklch(0.72 0.095 121)",
-    "$description": "Oats green on dark — calmer olive (not neon) with dark ink."
+    "$value": "#9B6BF2",
+    "$description": "Brand in the purple dark palette."
   },
   "brand-foreground": {
-    "$value": "oklch(0.18 0.02 120)"
+    "$value": "#10091D"
   },
   "brand-strong": {
-    "$value": "oklch(0.79 0.1 118)"
+    "$value": "#C2A6FA"
   },
   "brand-muted": {
-    "$value": "oklch(0.31 0.045 118)"
+    "$value": "#251C3D"
   },
   "brand-ring": {
-    "$value": "oklch(0.6 0.09 118)"
+    "$value": "#B98AF9"
   },
   "warning": {
     "$value": "oklch(0.828 0.189 84.429)",

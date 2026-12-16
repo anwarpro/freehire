@@ -1,61 +1,61 @@
 {
-  "$description": "Semantic color tokens. Light-mode values; dark overrides in color-dark.tokens.json. Ported from web/src/app.css :root block — do not drop or rename without reason.",
+  "$description": "Semantic color tokens. Light-mode values; dark overrides in color-dark.tokens.json. Ported from web/src/app.css :root block \u2014 do not drop or rename without reason.",
   "$type": "color",
   "background": {
-    "$value": "oklch(0.997 0.003 130)",
-    "$description": "Page background. One fill for the whole canvas; separation comes from spacing and thin borders."
+    "$value": "#FCFAFF",
+    "$description": "Background in the purple light palette."
   },
   "foreground": {
-    "$value": "oklch(0.13 0 0)",
-    "$description": "Default text color."
+    "$value": "#211A30",
+    "$description": "Foreground in the purple light palette."
   },
   "card": {
-    "$value": "oklch(1 0 0)",
-    "$description": "Card surface fill."
+    "$value": "#FFFFFF",
+    "$description": "Card in the purple light palette."
   },
   "card-foreground": {
-    "$value": "oklch(0.13 0 0)",
-    "$description": "Text on card surface."
+    "$value": "#211A30",
+    "$description": "Card foreground in the purple light palette."
   },
   "popover": {
-    "$value": "oklch(1 0 0)",
-    "$description": "Popover/dropdown surface fill."
+    "$value": "#FFFFFF",
+    "$description": "Popover in the purple light palette."
   },
   "popover-foreground": {
-    "$value": "oklch(0.13 0 0)",
-    "$description": "Text on popover surface."
+    "$value": "#211A30",
+    "$description": "Popover foreground in the purple light palette."
   },
   "primary": {
-    "$value": "oklch(0.13 0 0)",
-    "$description": "Primary action color (high-contrast neutral)."
+    "$value": "#7340C8",
+    "$description": "Primary in the purple light palette."
   },
   "primary-foreground": {
-    "$value": "oklch(1 0 0)",
-    "$description": "Text/icon on primary surface."
+    "$value": "#FFFFFF",
+    "$description": "Primary foreground in the purple light palette."
   },
   "secondary": {
-    "$value": "oklch(0.955 0 0)",
-    "$description": "Secondary surface fill."
+    "$value": "#F0EBF8",
+    "$description": "Secondary in the purple light palette."
   },
   "secondary-foreground": {
-    "$value": "oklch(0.13 0 0)",
-    "$description": "Text on secondary surface."
+    "$value": "#211A30",
+    "$description": "Secondary foreground in the purple light palette."
   },
   "muted": {
-    "$value": "oklch(0.955 0 0)",
-    "$description": "Muted surface fill (same as secondary in light)."
+    "$value": "#F0EBF8",
+    "$description": "Muted in the purple light palette."
   },
   "muted-foreground": {
-    "$value": "oklch(0.43 0 0)",
-    "$description": "Low-emphasis text (captions, placeholders)."
+    "$value": "#655B75",
+    "$description": "Muted foreground in the purple light palette."
   },
   "accent": {
-    "$value": "oklch(0.93 0 0)",
-    "$description": "Accent surface fill (hover states, highlights)."
+    "$value": "#EAE1F8",
+    "$description": "Accent in the purple light palette."
   },
   "accent-foreground": {
-    "$value": "oklch(0.13 0 0)",
-    "$description": "Text on accent surface."
+    "$value": "#211A30",
+    "$description": "Accent foreground in the purple light palette."
   },
   "destructive": {
     "$value": "oklch(0.577 0.245 27.325)",
@@ -70,36 +70,36 @@
     "$description": "Destructive text on the page background or a destructive tint, where the action color falls short of 4.5:1."
   },
   "border": {
-    "$value": "oklch(0.92 0 0)",
-    "$description": "Default border color."
+    "$value": "#DED5EB",
+    "$description": "Border in the purple light palette."
   },
   "input": {
-    "$value": "oklch(0.66 0 0)",
-    "$description": "Input border/fill color. Dark enough (3.1:1 on the page and on cards) that a field's edge identifies it as a control (WCAG 1.4.11); at 0.93 it measured 1.2:1 and empty fields vanished into the page."
+    "$value": "#9685AF",
+    "$description": "Input in the purple light palette."
   },
   "ring": {
     "$value": "{brand}",
     "$description": "Focus ring color: the brand fill, which clears 3:1 against every light surface (WCAG 1.4.11). brand-ring is too pale for a focus indicator on the page background (1.9:1)."
   },
   "brand": {
-    "$value": "#5b6f00",
-    "$description": "Brand CTA fill — oats green, dark olive (Granola palette)."
+    "$value": "#7340C8",
+    "$description": "Brand in the purple light palette."
   },
   "brand-foreground": {
-    "$value": "#f3f6e2",
-    "$description": "Text/icon on brand surface."
+    "$value": "#FFFFFF",
+    "$description": "Brand foreground in the purple light palette."
   },
   "brand-strong": {
-    "$value": "#4c5c00",
-    "$description": "Darker brand tone for readable text/links."
+    "$value": "#6735B5",
+    "$description": "Brand strong in the purple light palette."
   },
   "brand-muted": {
-    "$value": "#e5eacd",
-    "$description": "Soft brand tint for chips/badges."
+    "$value": "#EEE5FC",
+    "$description": "Brand muted in the purple light palette."
   },
   "brand-ring": {
-    "$value": "#b2c248",
-    "$description": "Focus outline color on brand surfaces."
+    "$value": "#9263D8",
+    "$description": "Brand ring in the purple light palette."
   },
   "warning": {
     "$value": "oklch(0.769 0.188 70.08)",

@@ -44,7 +44,6 @@
   "web/src/lib/components/HeaderProfileMenu.svelte": 1,
   "web/src/lib/components/HeaderSearch.svelte": 2,
   "web/src/lib/components/HomeFunnel.svelte": 1,
-  "web/src/lib/components/HomeLandingView.svelte": 1,
   "web/src/lib/components/HomeView.svelte": 14,
   "web/src/lib/components/InboxLandingView.svelte": 2,
   "web/src/lib/components/InboxView.svelte": 8,
