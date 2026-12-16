@@ -155,7 +155,7 @@ type apifyRow struct {
 var postHost = regexp.MustCompile(`^(?:www\.|[a-z]{2}\.)?linkedin\.com$`)
 var postPath = regexp.MustCompile(`^/feed/update/urn:li:(activity|ugcPost):([1-9][0-9]{0,24})/?$`)
 var groupPostPath = regexp.MustCompile(`^/feed/update/urn:li:groupPost:([1-9][0-9]{0,18})-([1-9][0-9]{0,24})/?$`)
-var slugPostPath = regexp.MustCompile(`^/posts/[^/]*-activity-([1-9][0-9]{0,24})-[^/]*/?$`)
+var slugPostPath = regexp.MustCompile(`^/posts/[^/]*[-_]activity-([1-9][0-9]{0,24})-[^/]*/?$`)
 
 func parseApifyRows(rows []apifyRow, target string, group bool, limit int) ([]Post, error) {
 	posts := []Post{}
