@@ -83,7 +83,6 @@ def choose(rows, enabled, state, now, lane='mixed'):
 def load_rows():
     query = """WITH general AS (
       SELECT DISTINCT provider FROM boards WHERE status IN ('active','pending') AND surface<>'company-career'
-      UNION SELECT 'facebook' WHERE EXISTS(SELECT 1 FROM facebook_group_sources WHERE enabled)
       UNION SELECT 'linkedin' WHERE EXISTS(SELECT 1 FROM linkedin_feed_sources WHERE enabled)
     ) SELECT COALESCE(json_agg(item),'[]'::json) FROM (
       SELECT json_build_object('provider',provider,'board','','region','','surface','curator') item FROM general

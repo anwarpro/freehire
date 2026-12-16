@@ -15,7 +15,7 @@ export interface FacebookSource {
 }
 
 export interface FacebookCollectionSettings {
-  provider: 'apify';
+  provider: 'apify' | 'external';
   configured: boolean;
   message: string;
   max_posts: number;

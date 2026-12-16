@@ -1,3 +1,7 @@
+> Current operation: Facebook API/Apify scraping is retired. Museboard pushes posts
+> through external intake. The scraper command is a no-op; the historical Apify
+> setup below is retained only as implementation history and cannot enable scraping.
+
 # Facebook group job collection
 
 Admins manage groups under **Team workspace → Facebook groups**. Add a group

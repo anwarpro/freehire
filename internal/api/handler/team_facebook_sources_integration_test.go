@@ -85,7 +85,7 @@ func TestAdminFacebookSources(t *testing.T) {
 	if !strings.Contains(string(initial), "findwebdeveloperbd") {
 		t.Fatal("seed sources missing")
 	}
-	if strings.Contains(string(initial), "admin-test-secret-apify-token") || !strings.Contains(string(initial), `"provider":"apify"`) {
+	if strings.Contains(string(initial), "admin-test-secret-apify-token") || !strings.Contains(string(initial), `"provider":"external"`) {
 		t.Fatal("unsafe or missing collection metadata")
 	}
 	input := map[string]any{"name": "Extra company", "url": "https://m.facebook.com/groups/extra/?ref=share"}
@@ -119,6 +119,13 @@ func TestAdminFacebookSources(t *testing.T) {
 	change["enabled"] = true
 	change["expected_version"] = 2
 	want("PATCH", path, adminCookie, change, 200)
+	// Legacy attempt history remains readable, but new sources default to push.
+	if created.Data.CollectionMethod != "external" {
+		t.Fatal("new source enabled scraping")
+	}
+	if _, err := pool.Exec(ctx, "UPDATE facebook_group_sources SET collection_method='apify' WHERE id=$1", created.Data.ID); err != nil {
+		t.Fatal(err)
+	}
 	claimed, err := q.ClaimFacebookGroupSource(ctx, db.ClaimFacebookGroupSourceParams{ID: created.Data.ID, IntervalHours: 6})
 	if err != nil {
 		t.Fatal(err)
