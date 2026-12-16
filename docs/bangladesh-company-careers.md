@@ -325,3 +325,21 @@ requires review. A real Octarnal canary exposed three closed cards versus one
 structured record; its new source was paused and its candidate reference retained
 before full-list activation. Paused sources show paused collection state and remain
 in review; linked/paused sources cannot be retried as new registrations.
+
+### weDevs public recruitment feed
+
+The current career page populates `[data-openings]` with the public WP ERP jobs
+endpoint on `lounge.wedevs.com`. The existing weDevs careerpage profile now reads
+that observed feed and validates every visible posting's ERP detail page. Its board,
+provider and URL-derived posting identities remain unchanged; stored profiles do
+not require replacement or a health reset.
+
+The employer's own frontend omits test/dummy titles, elapsed expiry days, and jobs
+without an expiry whose publication day is at least90 days old. The collector
+mirrors these explicit visibility rules, including the site's UTC date-only day
+boundaries. It does not invent an application deadline for the90-day rule or a
+publication timezone for unqualified local timestamps. A complete feed with no
+visible jobs is a successful empty monitor. Missing/malformed feeds,100-row
+saturation, changed page contracts, duplicate identities or unreadable/mismatched
+details fail the board. Live verification found five API records, all test/old
+entries hidden by the employer's current rules; they are not new vacancies.
