@@ -227,6 +227,9 @@ func (s careerPage) Fetch(ctx context.Context, e CompanyEntry) ([]Job, error) {
 	if cfg.ReviewedCompany && strings.TrimSpace(e.Company) == "" {
 		return nil, fmt.Errorf("careerpage: reviewed company label is required")
 	}
+	if raw == weDevsCareerURL && cfg.Body == ".erp-recruitment-description" && strings.Contains(cfg.Links, "data-openings-list") {
+		return s.fetchWeDevs(ctx, e, cfg)
+	}
 	base, _ := url.Parse(raw)
 	next := raw
 	visited := map[string]bool{}
