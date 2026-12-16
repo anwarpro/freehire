@@ -46,6 +46,9 @@
       <p class="font-semibold">{settings.provider === 'apify' ? 'Apify collection' : 'Direct public collection'} · {settings.configured ? 'Configured' : 'Setup required'}</p>
       {#if settings.message}<p class="mt-1">{settings.message}</p>{/if}
       <p class="mt-1">Up to {settings.max_posts} posts per source, at least {settings.interval_hours} hours between attempts.{settings.provider === 'apify' ? ` Maximum Apify charge: $${settings.max_charge_usd.toFixed(2)} per source run.` : ''}</p>
+      {#if settings.provider === 'apify'}
+        <p class="mt-2">Job search runs at most once every 24 hours: Bangladesh first, then Asian countries, with international jobs included. Each batch searches Bangladesh, one rotating Asian country and one rotating international country, up to 60 jobs from the past week. All automatic Apify collection shares a $0.50 daily and $15 monthly budget. Sources pause when the budget is reached.</p>
+      {/if}
     </div>
   {/if}
   <form onsubmit={add} class="space-y-3 rounded-lg border border-border p-4">

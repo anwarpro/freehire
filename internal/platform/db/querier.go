@@ -5155,6 +5155,7 @@ type Querier interface {
 	// Verified accounts inside the window that have not been greeted yet. This is the
 	// only step with no waiting period: it goes out on the next pass after signup.
 	ListWelcomeCandidates(ctx context.Context, arg ListWelcomeCandidatesParams) ([]ListWelcomeCandidatesRow, error)
+	LockApifyCollectionBudget(ctx context.Context) error
 	LockCompanyDiscoveryCandidate(ctx context.Context, id int64) (CompanySourceCandidate, error)
 	LockCompanyDiscoverySlug(ctx context.Context, slug string) error
 	// Per-(user, company) thumbs votes. Unlike a job vote (a nullable column on the
@@ -6535,6 +6536,7 @@ type Querier interface {
 	// index probes, so this stays cheap on an 11M-row table — deliberately unfiltered,
 	// because counting the open rows would be a scan and the chunk query filters anyway.
 	RequirementsDerivedBackfillBounds(ctx context.Context) (RequirementsDerivedBackfillBoundsRow, error)
+	ReserveApifyCollection(ctx context.Context, arg ReserveApifyCollectionParams) (int64, error)
 	ResetCompanyCareerDiscovery(ctx context.Context, arg ResetCompanyCareerDiscoveryParams) (int64, error)
 	ResetCurriculumScan(ctx context.Context, mappingVersion int64) error
 	// A healthy (not-expired) probe clears any accumulated strikes, so only CONSECUTIVE

@@ -77,7 +77,10 @@ func collectFacebookGroups(ctx context.Context, pool *pgxpool.Pool, store pipeli
 		case extractor == nil:
 			attemptErr = fmt.Errorf("configure LLM_BASE_URL, LLM_API_KEY and LLM_MODEL before Facebook collection")
 		default:
-			result, attemptErr = remote.FetchPosts(attemptCtx, group.URL, facebookfeed.Since(group.CollectedThroughAt.Time, time.Now()))
+			attemptErr = reserveApifyCollection(attemptCtx, pool, fmt.Sprintf("facebook-group-%d", group.ID), cfg.MaxChargeUSD)
+			if attemptErr == nil {
+				result, attemptErr = remote.FetchPosts(attemptCtx, group.URL, facebookfeed.Since(group.CollectedThroughAt.Time, time.Now()))
+			}
 			if attemptErr == nil {
 				jobs, extractErr := collector.Extract(attemptCtx, group.ID, result)
 				adapter := &facebookGroupAdapter{jobs: jobs}
