@@ -233,3 +233,12 @@ func TestApifyPollsUntilRunSucceeds(t *testing.T) {
 		t.Fatalf("posts=%+v polls=%d err=%v", posts, polls.Load(), err)
 	}
 }
+
+func TestApifyCompanyBareActivitySlug(t *testing.T) {
+	rows := strings.ReplaceAll(companyRows, "talent-mesh-tech_hiring-activity-12345-ABcd", "talent-mesh-tech_activity-12345-ABcd")
+	a := fixtureApify(t, false, `{"usedExample":false,"status":"success"}`, rows, "SUCCEEDED")
+	posts, err := a.FetchPosts(context.Background(), companyTarget)
+	if err != nil || len(posts) != 1 || posts[0].ID != "12345" || posts[0].URL != "https://www.linkedin.com/feed/update/urn:li:activity:12345/" {
+		t.Fatalf("%+v %v", posts, err)
+	}
+}
