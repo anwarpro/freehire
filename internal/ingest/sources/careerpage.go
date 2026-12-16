@@ -477,15 +477,17 @@ func careerLD(raw json.RawMessage, e CompanyEntry, fallback, location string) (J
 			return Job{}, err
 		}
 	}
-	removed := false
-	if deadline := careerDeadline(d.ValidThrough); deadline != nil {
-		removed = deadline.Before(time.Now())
+	deadline := careerDeadline(d.ValidThrough)
+	if strings.TrimSpace(d.ValidThrough) != "" && deadline == nil {
+		return Job{}, fmt.Errorf("careerpage: unreadable or ambiguous structured deadline")
 	}
-	return Job{ExternalID: careerIdentity(loc), URL: loc, Company: firstNonEmpty(d.HiringOrganization.Name, e.Company), Title: d.Title, Description: sanitizeHTML(d.Description), Location: firstNonEmpty(d.location(), location), Countries: d.countries(), EmploymentType: schemaEmploymentRaw(d.EmploymentType), Remote: strings.EqualFold(d.JobLocationType, "TELECOMMUTE"), PostedAt: parseRFC3339OrDate(d.DatePosted), ApplicationDeadline: careerDeadline(d.ValidThrough), Removed: removed}, nil
+	removed := deadline != nil && !deadline.After(time.Now())
+	return Job{ExternalID: careerIdentity(loc), URL: loc, Company: firstNonEmpty(d.HiringOrganization.Name, e.Company), Title: d.Title, Description: sanitizeHTML(d.Description), Location: firstNonEmpty(d.location(), location), Countries: d.countries(), EmploymentType: schemaEmploymentRaw(d.EmploymentType), Remote: strings.EqualFold(d.JobLocationType, "TELECOMMUTE"), PostedAt: parseRFC3339OrDate(d.DatePosted), ApplicationDeadline: deadline, Removed: removed}, nil
 }
 
 // Deadlines may be in the future; the posted-at parser deliberately rejects them.
 func careerDeadline(raw string) *time.Time {
+	raw = strings.TrimSpace(raw)
 	if raw == "" {
 		return nil
 	}
@@ -497,7 +499,24 @@ func careerDeadline(raw string) *time.Time {
 			return &t
 		}
 	}
-	return nil
+
+	// Some publishers emit numeric day/month/year instead of schema.org ISO dates.
+	// Accept it only when both interpretations identify one calendar date.
+	dayFirst, dayErr := time.Parse("02-01-2006", raw)
+	monthFirst, monthErr := time.Parse("01-02-2006", raw)
+	var calendar time.Time
+	switch {
+	case dayErr == nil && monthErr != nil:
+		calendar = dayFirst
+	case monthErr == nil && dayErr != nil:
+		calendar = monthFirst
+	case dayErr == nil && monthErr == nil && dayFirst.Equal(monthFirst):
+		calendar = dayFirst
+	default:
+		return nil
+	}
+	calendar = calendar.AddDate(0, 0, 1)
+	return &calendar
 }
 
 // A configured deadline must be observable and unambiguous. A changed date format

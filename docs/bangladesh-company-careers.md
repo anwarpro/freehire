@@ -366,3 +366,10 @@ Posting-detail paths remain ineligible as whole-company sources. A detail skip n
 longer overwrites an earlier listing failure. Employer identity, readable complete
 inventories, category, duplicate-company and version/lease fences remain required
 before automatic activation. Coverage observations are not verified-source counts.
+
+A stated structured deadline must be parseable before a role can be approved.
+Besides ISO dates/timestamps, numeric day-month-year and month-day-year are accepted
+only when they identify a single calendar date (for example16-12-2026). Ambiguous
+01-02-2026 or malformed values fail verification rather than silently becoming
+unknown expiry. Date-only values retain the existing inclusive-day UTC convention;
+ambiguous publication dates remain unknown and are not assigned a guessed timezone.
