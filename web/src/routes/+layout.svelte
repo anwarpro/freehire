@@ -254,7 +254,9 @@
 
   <!-- Self-gating: renders until dismissed. Below the verification prompt on purpose
        — a promo strip must not push a security notice further from the header. -->
-  <CliBanner />
+  {#if page.url.pathname !== '/'}
+    <CliBanner />
+  {/if}
 
   <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
     {@render children()}
@@ -272,7 +274,9 @@
 <!-- Open-source support toast: fixed-position, so it belongs here rather than beside
      <CliBanner /> up in the flow. Self-gating — it yields this same corner to the
      consent banner above, and retires for good once answered. -->
-<SupportToast />
+{#if page.url.pathname !== '/'}
+  <SupportToast />
+{/if}
 
 <CvRefreshDialog />
 

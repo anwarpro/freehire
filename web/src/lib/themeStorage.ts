@@ -17,14 +17,14 @@ export const THEME_KEY = 'hire.theme';
 
 export type ThemeMode = 'light' | 'dark';
 
-/** The stored mode, or `light` when none is recorded or storage is unreachable.
+/** The stored mode, or `dark` when none is recorded or storage is unreachable.
  *  Never throws. */
 export function readStoredTheme(): ThemeMode {
   try {
-    if (typeof localStorage === 'undefined') return 'light';
-    return localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light';
+    if (typeof localStorage === 'undefined') return 'dark';
+    return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
   } catch {
-    return 'light';
+    return 'dark';
   }
 }
 

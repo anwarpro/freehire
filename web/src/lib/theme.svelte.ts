@@ -1,6 +1,6 @@
 // Theme controller. Two explicit modes — `light` / `dark` — persisted in
-// localStorage under `hire.theme`. Defaults to `light` regardless of the OS
-// preference; `dark` only applies once the user explicitly toggles it. The
+// localStorage under `hire.theme`. Defaults to `dark` regardless of the OS
+// preference; `light` applies when the user explicitly selects it. The
 // root layout calls `initTheme()` on mount; components read `themeStore` and
 // call `setMode(...)`. SSR-safe: every browser API is guarded, so importing this
 // module on the server (via the header menu) never touches window/localStorage.
@@ -49,7 +49,7 @@ export const themeStore = new ThemeStore();
 
 /** Re-apply the stored theme. Browser-only (called from the layout's onMount) —
  *  the singleton may have been first constructed on the server, where storage is
- *  unreachable and the mode falls back to `light`. */
+ *  unreachable and the mode falls back to `dark`. */
 export function initTheme() {
   if (!browser) return;
   themeStore.mode = readStoredTheme();

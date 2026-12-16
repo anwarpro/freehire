@@ -17,8 +17,8 @@
 </script>
 
 <Seo
-  title="freehire — the open-source search engine for tech jobs"
-  description="Search 3M+ tech jobs indexed straight from company career boards — deduplicated and tagged by stack, seniority and location. Free, open source, no walls."
+  title="PH Jobs — Find your next opportunity"
+  description="Explore tech roles in Bangladesh and beyond. Find opportunities by role, company and skill, and apply directly at the original source."
   canonical="{origin}/"
 />
 
