@@ -343,3 +343,26 @@ visible jobs is a successful empty monitor. Missing/malformed feeds,100-row
 saturation, changed page contracts, duplicate identities or unreadable/mismatched
 details fail the board. Live verification found five API records, all test/old
 entries hidden by the employer's current rules; they are not new vacancies.
+
+### Shared structured career templates
+
+Career selectors now compile as CSS selector groups. Previously the default
+comma-separated `/job/` and `/jobs/` selector was passed to the single-selector
+parser and silently found no links. The shared reader also follows observed
+`/career/`, `/careers/`, vacancy, position, role and opening detail URL families,
+using the existing JobPosting decoder for employer, full description, dates and
+geography. It follows explicit next-page links and fails on missing pages, loops,
+JavaScript load-more controls or the existing page/job caps.
+
+WordPress Job Openings list/grid cards use their published template selectors.
+Their `data-listings` page-size bound must be readable and unsaturated; every card
+must name a posting. Explicit expired cards remain removed entries, with no invented
+deadline or new open advertisement. Plugin assets alone do not prove an empty feed.
+Other unknown/partial templates retain review status.
+
+Discovery deduplicates only actually observed same-company redirects, preserving
+one canonical listing instead of treating `/career` and `/career/` as two boards.
+Posting-detail paths remain ineligible as whole-company sources. A detail skip no
+longer overwrites an earlier listing failure. Employer identity, readable complete
+inventories, category, duplicate-company and version/lease fences remain required
+before automatic activation. Coverage observations are not verified-source counts.
