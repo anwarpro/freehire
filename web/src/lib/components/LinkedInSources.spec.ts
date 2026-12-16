@@ -9,7 +9,7 @@ beforeEach(() => { vi.resetAllMocks(); list.mockResolvedValue({ data: [row], met
 describe('LinkedIn admin sources', () => {
   it('shows Apify setup and run limits', async () => {
     render(LinkedInSources);
-    expect(await screen.findByText(/Apify collection/)).toBeTruthy();
+    expect(await screen.findByText(/^Apify collection · Setup required$/)).toBeTruthy();
     expect(screen.getByText(/Configure APIFY_TOKEN/)).toBeTruthy();
     expect(screen.getByText(/Maximum Apify charge: \$0.10/)).toBeTruthy();
   });

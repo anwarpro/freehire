@@ -121,10 +121,10 @@
     <div class={['flex shrink-0 items-center', wideHeader && 'flex-1 basis-0']}>
       <a
         href={resolve('/')}
-        aria-label="PH Jobs"
+        aria-label="PH Jobs home"
         class="flex items-center gap-2 text-sm font-semibold tracking-tight"
       >
-        <BrandMark />
+        <BrandMark class="size-7 shrink-0 text-brand-strong" />
         <!-- Dropped on a phone to leave the middle slot its width for the search box —
              except wherever showSiteNav puts no box there (the homepage's own hero is the
              box; the API reference's is Scalar's), which has the room. What the row spends

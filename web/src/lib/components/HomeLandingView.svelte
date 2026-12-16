@@ -1,7 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { ArrowRight } from '@lucide/svelte';
+  import { ArrowRight, BriefcaseBusiness, Globe2, Search, ShieldCheck } from '@lucide/svelte';
   import FilterModal from './filters/FilterModal.svelte';
   import HeaderSearch from './HeaderSearch.svelte';
   import RecentJobsFeed from './RecentJobsFeed.svelte';
@@ -13,24 +13,10 @@
   import { emptyFilters, filtersToParams } from '#lib/facetModel.js';
   import type { StagedFilters } from '#lib/stagedFilters.svelte.js';
   import { starterSuggestions } from '#lib/suggestions.js';
-  import { SectionLabel } from '#lib/ui/index.js';
+  import { Button } from '#lib/ui/index.js';
   import type { CatalogScale, FacetCounts } from '#lib/types.js';
 
-  // The homepage. One search box on an otherwise empty screen, and under it — for the
-  // visitor who came to look rather than to search — how big the catalogue is and the
-  // two places PH Jobs runs that are not this page.
-  //
-  // The box is the header's own search component at hero size. On a page with no list
-  // registered, that component already drives a target that turns every pick into a
-  // link to the feed (see browseTarget) — so the dropdown, its three sections, the
-  // keyboard walk, the composed picks and the hotkeys all arrive here unchanged, and
-  // the landing owns none of that behaviour. The header renders no box on this route
-  // (see TopBar): one screen, one field.
-  //
-  // Everything below the fold is a POINTER, not a second copy of a page that exists:
-  // /open owns the numbers, /cli owns the CLI, /features/extension owns the extension.
-  // Each section here says the one sentence that makes someone click, and the copy is
-  // lifted verbatim from the page it leads to rather than written again.
+  // Reuse the shared search and filter navigation; this page owns presentation only.
   let {
     counts,
     scale,
@@ -158,145 +144,123 @@
     void goto(query ? `${resolve('/jobs')}?${query}` : resolve('/jobs'));
   }
 
+  const steps = [
+    { icon: Search, title: 'Find your direction', text: 'Search by role, company or the skills you are building.' },
+    { icon: ShieldCheck, title: 'Get the full picture', text: 'Read the requirements, location and original source before you decide.' },
+    { icon: ArrowRight, title: 'Take the next step', text: 'Open the employer’s listing and apply directly at the source.' },
+  ];
 </script>
 
-<!-- One row of shortcuts into the catalogue. Two rows use it — the crafts and the
-     places — and they differ only in what they list, so they are one shape. -->
-{#snippet chipRow(label: string, chips: Chip[])}
-  <nav aria-label={label} class="flex flex-wrap justify-center gap-2">
-    {#each chips as chip (chip.href)}
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- feedHref resolves /jobs and appends the serialized filter -->
-      <a href={chip.href}
-        class="rounded-full border border-border px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:border-brand-strong hover:text-foreground"
-      >
-        {chip.label}
-        {#if chip.count !== undefined}
-          <span class="ml-1 text-xs tabular-nums"
-            >{chip.count.toLocaleString('en-US')}</span
-          >
-        {/if}
-      </a>
-    {/each}
-  </nav>
-{/snippet}
-
-<!-- The one link shape this page uses twice: an onward link with an arrow that leans
-     when you point at it. Written once so the two cannot drift into being two
-     different-looking ways of saying "there is more of this over there". -->
-{#snippet onward(href: string, text: string)}
-  <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- every caller passes a resolve() result; the rule cannot see through a snippet parameter -->
-  <a {href}
-    class="group inline-flex items-center gap-1.5 text-sm font-medium text-brand-strong transition-colors hover:text-foreground"
-  >
-    {text}
-    <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5" />
-  </a>
-{/snippet}
-
-<!-- Hero. Deliberately shorter than the viewport: `-19rem` is the 3.5rem header plus
-     the room the figures below need, so how big the catalogue is lands on the FIRST
-     screen rather than under it. The number is the argument — a stranger deciding
-     whether to type anything into the box is answering "does this place even have my
-     job", and making them scroll to find out asks them to trust it first.
-
-     `svh` rather than `vh`: on mobile Safari `100vh` counts browser chrome that is not
-     there, so the box it centres would sit noticeably below the middle of the screen.
-
-     `dot-grid` is the shared backdrop from app.css that every landing hero here wears.
-     `dot-grid-centred` (also in app.css) is its one variant: the same grid, the same
-     fade from the top, moved to the horizontal centre because this hero is not a left
-     column beside a visual. -->
-<section
-  class="dot-grid dot-grid-centred -mx-4 flex min-h-[calc(100svh-19rem)] flex-col items-center justify-center px-4 pb-10 pt-10"
->
-  <div class="flex w-full max-w-2xl flex-col items-center gap-6">
-    <!-- No mark or wordmark here: the header carries both, three centimetres above and
-         on the same screen. Repeating them made the page introduce itself twice before
-         it said anything. -->
-    <div class="flex flex-col items-center gap-5 text-center">
-      <h1 class="text-balance text-3xl font-semibold tracking-tight sm:text-4xl">
-        Every tech job, straight from the source.
-      </h1>
-      <p class="text-balance text-base leading-relaxed text-muted-foreground">
-        Indexed from company career boards, deduplicated, and tagged by stack, seniority
-        and location. Free, open source, no walls.
-      </p>
+<section class="landing-hero relative -mx-4 px-4 pb-12 pt-14 sm:pb-16 sm:pt-20">
+  <div class="relative z-10 mx-auto flex max-w-3xl flex-col items-center text-center">
+    <p class="mb-6 inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand-muted px-4 py-2 text-xs font-medium text-brand-strong">
+      <span class="size-1.5 rounded-full bg-brand" aria-hidden="true"></span>
+      YOUR SKILLS. YOUR NEXT CHAPTER.
+    </p>
+    <h1 class="text-balance text-4xl font-semibold leading-tight tracking-tight sm:text-6xl">
+      Build your future.<br />
+      <span class="text-brand-strong">Find your next opportunity.</span>
+    </h1>
+    <p class="mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground sm:text-lg">
+      Explore tech roles in Bangladesh and beyond. Find opportunities for your
+      skills, discover what comes next, and apply straight at the source.
+    </p>
+    <div class="mt-8 flex flex-wrap justify-center gap-3">
+      <Button href={resolve('/jobs')} variant="cta" size="lg">
+        Browse jobs <ArrowRight class="size-4" />
+      </Button>
+      <Button href={feedHref('work_mode', 'remote')} variant="outline" size="lg">
+        <Globe2 class="size-4" /> Explore remote roles
+      </Button>
     </div>
-
-    <!-- The box's root is `min-w-0 flex-1`, so this wrapper is what sets its width.
-         `relative z-30` makes it the layer every panel the box opens (suggestions, the
-         Location popover, the link panel — each `z-50` inside it) is drawn in: above
-         the chips and figures that follow it in the page, and below the sticky header
-         (`z-40`), so a panel left open while the page scrolls slides under the header
-         instead of over it. -->
-    <div class="relative z-30 flex w-full">
-      <!-- The visible examples are roles; the accessible name is the broad one, because
-           this box does search companies and skills too. An example is a starting point
-           rather than a boundary, and a role is what people actually type first.
-
-           `autofocus` stays, deliberately: this box is the page's one task, it takes the
-           caret only at `sm` and up (HeaderSearch's WIDE_QUERY), and it opens no panel
-           when it does. What a screen-reader user loses is the h1 and one sentence, and
-           both precede the box in the DOM, so reading backwards from the field reaches
-           them; the field announces itself by the descriptive name below rather than by
-           an example role. -->
+    <div class="relative z-30 mt-10 flex w-full rounded-2xl border border-brand/30 bg-card p-2 shadow-lg shadow-brand/5 sm:p-3">
       <HeaderSearch
         placeholder={ROLE_PLACEHOLDER}
         label="Search jobs, companies and skills"
         size="hero"
-        autofocus
         {counts}
         onOpenFilters={() => (filtersOpen = true)}
       />
     </div>
-
-    {#if crafts.length > 0}
-      {@render chipRow('Browse by specialization', crafts)}
-    {/if}
-    {#if places.length > 1}
-      <!-- Only with real countries behind it: Remote alone is a row that looks like a
-           measurement and is a constant. -->
-      {@render chipRow('Browse by location', places)}
-    {/if}
-
-    {@render onward(resolve('/jobs'), 'Browse the whole catalogue')}
+    <p class="mt-4 text-xs leading-relaxed text-muted-foreground">
+      Search by job title, company or skill. Use filters to narrow your next move.
+    </p>
   </div>
 </section>
 
+{#if crafts.length > 0}
+  <section aria-labelledby="browse-heading" class="py-8 sm:py-10">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p class="mb-2 text-xs font-medium uppercase tracking-widest text-brand-strong">A PLACE TO START</p>
+        <h2 id="browse-heading" class="text-2xl font-semibold tracking-tight sm:text-3xl">Find your direction</h2>
+        <p class="mt-2 text-sm text-muted-foreground">Explore the roles that fit what you love to do.</p>
+      </div>
+      <a href={resolve('/jobs')} class="inline-flex items-center gap-2 text-sm font-medium text-brand-strong hover:underline">
+        View all jobs <ArrowRight class="size-4" />
+      </a>
+    </div>
+    <nav aria-label="Browse by specialization" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      {#each crafts as craft (craft.href)}
+        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- planHref resolves /jobs and serializes the existing filter -->
+        <a href={craft.href} class="group flex items-center gap-4 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-brand hover:bg-brand-muted">
+          <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-muted text-brand-strong">
+            <BriefcaseBusiness class="size-5" />
+          </span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-base font-semibold">{craft.label}</span>
+            {#if craft.count !== undefined}
+              <span class="mt-1 block text-sm text-muted-foreground">{craft.count.toLocaleString('en-US')} jobs</span>
+            {/if}
+          </span>
+          <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand-strong" />
+        </a>
+      {/each}
+    </nav>
+    {#if places.length > 1}
+      <nav aria-label="Browse by location" class="mt-5 flex flex-wrap items-center gap-2">
+        <span class="mr-1 text-xs text-muted-foreground">Looking elsewhere?</span>
+        {#each places as place (place.href)}
+          <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- feedHref resolves /jobs and serializes the existing location filter -->
+          <a href={place.href} class="rounded-full border border-border px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-brand hover:text-brand-strong">{place.label}</a>
+        {/each}
+      </nav>
+    {/if}
+  </section>
+{/if}
+
 {#if figures.length > 0}
-  <!-- How big it is. The figures come from the one catalogue-scale snapshot /open
-       reads, so the two pages cannot quote numbers measured at different moments —
-       and a figure the snapshot could not measure is dropped rather than shown as a
-       zero. `tabular-nums` keeps the row from twitching as the counts move. -->
-  <section class="border-t border-border py-10">
-    <SectionLabel as="h2" text="the catalogue, today" />
-    <dl class="mt-6 grid grid-cols-2 gap-x-6 gap-y-6 sm:grid-cols-4">
+  <section aria-label="The catalogue today" class="my-6 rounded-2xl border border-border bg-card px-6 py-7 sm:px-8">
+    <dl class="grid grid-cols-2 gap-6 sm:grid-cols-4">
       {#each figures as f (f.label)}
-        <!-- `flex-col-reverse` so the number reads first and the label sits under it,
-             while the DOM keeps the term before its description. The label is written
-             once and is its own <dt>: an sr-only copy plus an aria-label plus a visible
-             span was three spellings of one word, and each could go stale alone. -->
         <div class="flex flex-col-reverse gap-1">
           <dt class="text-sm text-muted-foreground">{f.label}</dt>
-          <dd class="text-3xl font-semibold tabular-nums tracking-tight sm:text-4xl">
-            {f.value}
-          </dd>
+          <dd class="text-2xl font-semibold tabular-nums tracking-tight sm:text-3xl">{f.value}</dd>
         </div>
       {/each}
     </dl>
-    <div class="mt-6">
-      {@render onward(resolve('/open'), 'Every number, live, with the endpoint behind it')}
-    </div>
   </section>
 {/if}
 
 <RecentJobsFeed />
 
-<!-- Seeded empty and applied by navigating: see `searchWithFilters`. `savedSearches`
-     is off — that tab manages the alerts a signed-in visitor saved from a list, and
-     this modal has no list behind it. `counts` seeds the controls before the first
-     staged fetch answers; `stagedCounts` is what keeps them right, and what gives the
-     dynamic facets any options at all. -->
+<section aria-labelledby="how-heading" class="pb-14 pt-10 sm:pb-20 sm:pt-14">
+  <p class="text-xs font-medium uppercase tracking-widest text-brand-strong">YOUR NEXT MOVE, MADE SIMPLER</p>
+  <h2 id="how-heading" class="mt-3 text-2xl font-semibold tracking-tight sm:text-3xl">From exploring to applying.</h2>
+  <div class="mt-7 grid gap-6 sm:grid-cols-3">
+    {#each steps as step, i (step.title)}
+      <div class="border-t border-border pt-5">
+        <div class="mb-4 flex items-center justify-between text-brand-strong">
+          <step.icon class="size-5" />
+          <span class="text-xs tabular-nums">0{i + 1}</span>
+        </div>
+        <h3 class="text-base font-semibold">{step.title}</h3>
+        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{step.text}</p>
+      </div>
+    {/each}
+  </div>
+</section>
+
 <FilterModal
   seed={emptyFilters()}
   {counts}
@@ -307,3 +271,18 @@
   applyLabel="Search jobs"
   onApply={searchWithFilters}
 />
+
+<style>
+  .landing-hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse at 50% 12%, color-mix(in srgb, var(--brand) 18%, transparent), transparent 65%),
+      linear-gradient(color-mix(in srgb, var(--brand) 6%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in srgb, var(--brand) 6%, transparent) 1px, transparent 1px);
+    background-size: auto, 3rem 3rem, 3rem 3rem;
+    mask-image: linear-gradient(to bottom, black 55%, transparent);
+  }
+</style>

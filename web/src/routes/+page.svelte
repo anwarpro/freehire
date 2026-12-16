@@ -17,8 +17,8 @@
 </script>
 
 <Seo
-  title="PH Jobs — Worldwide Tech Jobs"
-  description="Explore worldwide tech jobs, in-demand skills and technology stacks. PH Jobs is the Programming Hero team’s job research workspace."
+  title="PH Jobs — Find your next opportunity"
+  description="Explore tech roles in Bangladesh and beyond. Find opportunities by role, company and skill, and apply directly at the original source."
   canonical="{origin}/"
 />
 

@@ -254,7 +254,9 @@
 
   <!-- Self-gating: renders until dismissed. Below the verification prompt on purpose
        — a promo strip must not push a security notice further from the header. -->
-  <CliBanner />
+  {#if page.url.pathname !== '/'}
+    <CliBanner />
+  {/if}
 
   <main id="main-content" tabindex="-1" class="flex-1 focus:outline-none">
     {@render children()}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="%lang%">
+<html lang="%lang%" class="dark">
   <head>
     <meta charset="utf-8" />
     <!-- `interactive-widget=resizes-content` asks the browser to SHRINK the page when the
@@ -27,19 +27,19 @@
     <link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="%sveltekit.assets%/favicon.png" sizes="32x32" type="image/png" />
     <link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
-    <!-- The browser chrome's colour: the light --background token in sRGB, since light is
-         the default. The script below swaps in the dark one before paint, and
+    <!-- The browser chrome's colour: the dark --background token in sRGB, since dark is
+         the default. The script below restores a saved light choice before paint, and
          theme.svelte.ts re-reads the token on every toggle. -->
-    <meta name="theme-color" content="#fdfefc" />
+    <meta name="theme-color" content="#0e0c14" />
     <script>
       // No flash of the wrong theme: apply the persisted choice before first
-      // paint. Defaults to light (no OS sniffing) — mirrors theme.svelte.ts;
+      // paint. Defaults to dark (no OS sniffing) — mirrors theme.svelte.ts;
       // the toggle re-syncs on mount.
       (function () {
         try {
-          if (localStorage.getItem('hire.theme') === 'dark') {
-            document.documentElement.classList.add('dark');
-            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0e0b');
+          if (localStorage.getItem('hire.theme') === 'light') {
+            document.documentElement.classList.remove('dark');
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#fcfaff');
           }
         } catch (e) {}
       })();
