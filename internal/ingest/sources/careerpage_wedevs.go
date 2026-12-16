@@ -42,7 +42,8 @@ func (s careerPage) fetchWeDevs(ctx context.Context, e CompanyEntry, cfg CareerP
 	if err != nil {
 		return nil, err
 	}
-	if len(careerNodes(root, "[data-openings]")) != 1 || !strings.Contains(innerHTML(root), weDevsRecruitmentURL) {
+	contract := innerHTML(root)
+	if len(careerNodes(root, "[data-openings]")) != 1 || !strings.Contains(contract, weDevsRecruitmentURL) || !strings.Contains(contract, "90*") || !strings.Contains(contract, "864e5") || !strings.Contains(contract, "test|testing|dummy|sample|demo") {
 		return nil, fmt.Errorf("careerpage: weDevs public recruitment contract changed")
 	}
 	var response struct {

@@ -25,7 +25,7 @@ func weDevsEntry() CompanyEntry {
 	return CompanyEntry{Company: "weDevs", Board: weDevsCareerURL, CareerPage: &CareerPageConfig{Links: `[data-openings-list] a[href^="https://lounge.wedevs.com/job/"]`, Title: "h1", Body: ".erp-recruitment-description", DetailHosts: []string{"lounge.wedevs.com"}}}
 }
 func weDevsPages() careerFixture {
-	return careerFixture{weDevsCareerURL: `<main data-openings><div data-openings-list></div></main><script>fetch("` + weDevsRecruitmentURL + `")</script>`, "https://lounge.wedevs.com/job/engineer/": `<h1>Software Engineer</h1><div class="erp-recruitment-description"><p>` + strings.Repeat("Develop software and review code with the engineering team. ", 10) + `</p></div>`}
+	return careerFixture{weDevsCareerURL: `<main data-openings><div data-openings-list></div></main><script>const day=864e5;const hidden=t=>t+90*day<=Date.now();const test=/test|testing|dummy|sample|demo/;fetch("` + weDevsRecruitmentURL + `")</script>`, "https://lounge.wedevs.com/job/engineer/": `<h1>Software Engineer</h1><div class="erp-recruitment-description"><p>` + strings.Repeat("Develop software and review code with the engineering team. ", 10) + `</p></div>`}
 }
 
 const weDevsValidRow = `{"id":"42","title":"Software Engineer","status":"publish","guid":"https://lounge.wedevs.com/job/engineer/","publish_date":"2025-01-01T09:00:00Z","expire_date":"2035-12-31","employment_type":"permanent","location":"Remote","remote_job":true}`
@@ -64,7 +64,9 @@ func TestWeDevsFailsClosedOnPartialChangedOrUnreadableFeeds(t *testing.T) {
 			t.Fatal("unsafe inventory accepted", payload[:min(100, len(payload))])
 		}
 	}
-	for _, change := range []func(*weDevsFixture){func(f *weDevsFixture) { f.apiErr = true }, func(f *weDevsFixture) { f.careerFixture[weDevsCareerURL] = `<title>Challenge</title>` }, func(f *weDevsFixture) { delete(f.careerFixture, "https://lounge.wedevs.com/job/engineer/") }, func(f *weDevsFixture) {
+	for _, change := range []func(*weDevsFixture){func(f *weDevsFixture) {
+		f.careerFixture[weDevsCareerURL] = strings.Replace(f.careerFixture[weDevsCareerURL], "90*", "180*", 1)
+	}, func(f *weDevsFixture) { f.apiErr = true }, func(f *weDevsFixture) { f.careerFixture[weDevsCareerURL] = `<title>Challenge</title>` }, func(f *weDevsFixture) { delete(f.careerFixture, "https://lounge.wedevs.com/job/engineer/") }, func(f *weDevsFixture) {
 		f.careerFixture["https://lounge.wedevs.com/job/engineer/"] = `<h1>Different Role</h1><div class="erp-recruitment-description">Unrelated description</div>`
 	}} {
 		f := weDevsFixture{careerFixture: weDevsPages(), payload: `{"jobs":[` + weDevsValidRow + `]}`}
