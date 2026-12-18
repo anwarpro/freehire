@@ -5,7 +5,6 @@
   import FilterModal from './filters/FilterModal.svelte';
   import HeaderSearch from './HeaderSearch.svelte';
   import JobRow from './JobRow.svelte';
-  import RecentJobsFeed from './RecentJobsFeed.svelte';
   import { ROLE_PLACEHOLDER } from '#lib/placeholderRoles.js';
   import { api } from '#lib/api.js';
   import { browseQuery, planForSuggestion } from '#lib/browseTarget.js';
@@ -271,7 +270,7 @@
   {/if}
 </section>
 
-<RecentJobsFeed />
+<!-- Live company/job arrivals are disabled here to avoid confusion with the recent jobs list. -->
 
 <section aria-labelledby="how-heading" class="pb-14 pt-10 sm:pb-20 sm:pt-14">
   <p class="text-xs font-medium uppercase tracking-widest text-brand-strong">YOUR NEXT MOVE, MADE SIMPLER</p>
