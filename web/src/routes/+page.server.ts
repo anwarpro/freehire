@@ -6,10 +6,9 @@ import type { PageServerLoad } from './$types';
 // The homepage is the landing page: one search box, and under it the shortcuts into
 // the catalogue that are worth naming out loud. The feed moved to /jobs.
 //
-// The page renders without either call — `allSettled`, not `all`. Its job is to put
+// The page renders even if a call fails — `allSettled`, not `all`. Its job is to put
 // the search box on screen, and a stats endpoint being cold or down must cost it its
-// chips and its counters, never the box. Both are aggregate, unauthenticated and
-// cached server-side, so this stays a cheap SSR on the site's busiest URL.
+// chips, counters or recent jobs, never the box. Calls are public and bounded.
 export const load: PageServerLoad = async ({ url, fetch }) => {
   // 301, query string carried through verbatim, so /?q=go&work_mode=remote still lands
   // on the same filtered feed.
@@ -22,13 +21,15 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
   // already pays for, and hands the box the distribution instead of making it fetch
   // the same thing again on first focus. `countries` rides along for the second row of
   // chips: a job hunt is a place as often as it is a craft.
-  const [counts, scale] = await Promise.allSettled([
+  const [counts, scale, recentJobs] = await Promise.allSettled([
     api.facetCounts(new URLSearchParams(), { facets: ['category', 'countries'] }),
     api.catalogScale(),
+    api.searchJobs(new URLSearchParams({ countries: 'bd', sort: 'posted_at' }), 12, 0),
   ]);
 
   return {
     counts: counts.status === 'fulfilled' ? counts.value : null,
     scale: scale.status === 'fulfilled' ? scale.value : null,
+    recentJobs: recentJobs.status === 'fulfilled' ? recentJobs.value.items : null,
   };
 };
