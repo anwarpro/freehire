@@ -1,0 +1,58 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const { searchJobs, facetCounts, catalogScale } = vi.hoisted(() => ({
+  searchJobs: vi.fn(), facetCounts: vi.fn(), catalogScale: vi.fn(),
+}));
+vi.mock('#lib/server/api.js', () => ({
+  serverApi: () => ({ searchJobs, facetCounts, catalogScale }),
+}));
+import { load } from './+page.server';
+
+function visit(path = '/') {
+  return (load as (event: unknown) => Promise<unknown>)({
+    url: new URL(path, 'https://jobs.example'), fetch: vi.fn(),
+  });
+}
+
+describe('homepage recent Bangladesh jobs', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    facetCounts.mockResolvedValue({ total: 3 });
+    catalogScale.mockResolvedValue({ companies: 2 });
+    searchJobs.mockResolvedValue({ items: [{ public_slug: 'latest-role' }], total: 40 });
+  });
+
+  it('loads twelve newest Bangladesh jobs for the initial HTML', async () => {
+    expect(await visit()).toMatchObject({ recentJobs: [{ public_slug: 'latest-role' }] });
+    expect(searchJobs).toHaveBeenCalledWith(
+      new URLSearchParams('countries=bd&sort=posted_at'), 12, 0,
+    );
+  });
+
+  it('preserves search, counts and scale when recent jobs fail', async () => {
+    searchJobs.mockRejectedValue(new Error('Search unavailable'));
+    expect(await visit()).toEqual({
+      counts: { total: 3 }, scale: { companies: 2 }, recentJobs: null,
+    });
+  });
+
+  it('distinguishes an empty result from a failed search', async () => {
+    searchJobs.mockResolvedValue({ items: [], total: 0 });
+    expect(await visit()).toMatchObject({ recentJobs: [] });
+  });
+
+  it('keeps recent jobs available when aggregate endpoints fail', async () => {
+    facetCounts.mockRejectedValue(new Error('Unavailable'));
+    catalogScale.mockRejectedValue(new Error('Unavailable'));
+    expect(await visit()).toMatchObject({
+      counts: null, scale: null, recentJobs: [{ public_slug: 'latest-role' }],
+    });
+  });
+
+  it('preserves legacy filtered links without making homepage requests', async () => {
+    await expect(visit('/?countries=bd')).rejects.toMatchObject({
+      status: 301, location: '/jobs?countries=bd',
+    });
+    expect(searchJobs).not.toHaveBeenCalled();
+  });
+});

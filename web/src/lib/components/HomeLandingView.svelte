@@ -4,6 +4,7 @@
   import { ArrowRight, BriefcaseBusiness, Globe2, Search, ShieldCheck } from '@lucide/svelte';
   import FilterModal from './filters/FilterModal.svelte';
   import HeaderSearch from './HeaderSearch.svelte';
+  import JobRow from './JobRow.svelte';
   import RecentJobsFeed from './RecentJobsFeed.svelte';
   import { ROLE_PLACEHOLDER } from '#lib/placeholderRoles.js';
   import { api } from '#lib/api.js';
@@ -14,12 +15,13 @@
   import type { StagedFilters } from '#lib/stagedFilters.svelte.js';
   import { starterSuggestions } from '#lib/suggestions.js';
   import { Button } from '#lib/ui/index.js';
-  import type { CatalogScale, FacetCounts } from '#lib/types.js';
+  import type { CatalogScale, FacetCounts, Job } from '#lib/types.js';
 
   // Reuse the shared search and filter navigation; this page owns presentation only.
   let {
     counts,
     scale,
+    recentJobs = null,
   }: {
     /** The unfiltered category and country distributions, or null when the call
      *  failed. Feeds both rows of chips below and — handed to the box — the empty
@@ -28,6 +30,8 @@
     counts: FacetCounts | null;
     /** How big the catalogue is, or null when the call failed. */
     scale: CatalogScale | null;
+    /** Latest public Bangladesh search results; null if search is unavailable. */
+    recentJobs?: Job[] | null;
   } = $props();
 
   /** How many shortcuts each row draws. The dropdown offers ten crafts; six and three
@@ -241,6 +245,31 @@
     </dl>
   </section>
 {/if}
+
+<section aria-labelledby="recent-jobs-heading" class="py-8 sm:py-10">
+  <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <p class="mb-2 text-xs font-medium uppercase tracking-widest text-brand-strong">FRESH OPPORTUNITIES</p>
+      <h2 id="recent-jobs-heading" class="text-2xl font-semibold tracking-tight sm:text-3xl">Recent jobs in Bangladesh</h2>
+      <p class="mt-2 text-sm text-muted-foreground">Explore the latest roles, with the newest postings first.</p>
+    </div>
+    <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- query appended to the resolved jobs route -->
+    <a href={`${resolve('/jobs')}?countries=bd&sort=posted_at`} class="inline-flex items-center gap-2 text-sm font-medium text-brand-strong hover:underline">
+      View all jobs <ArrowRight class="size-4" />
+    </a>
+  </div>
+  {#if recentJobs === null}
+    <p class="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">Recent jobs are temporarily unavailable. View all jobs to try again.</p>
+  {:else if recentJobs.length === 0}
+    <p class="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">No jobs in Bangladesh are available right now. Check back soon.</p>
+  {:else}
+    <ul aria-label="Recent jobs in Bangladesh" class="flex flex-col gap-3">
+      {#each recentJobs as job (job.public_slug)}
+        <li class="min-w-0"><JobRow {job} /></li>
+      {/each}
+    </ul>
+  {/if}
+</section>
 
 <RecentJobsFeed />
 
