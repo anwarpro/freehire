@@ -22,7 +22,7 @@ func (h *teamReviewHandlers) saveCurriculumSettings(c *fiber.Ctx) error {
 		return err
 	}
 	var in teamreview.CurriculumConfigInput
-	if err = teamBody(c, &in); err != nil {
+	if err = teamBodyLimit(c, &in, 2*1024*1024); err != nil {
 		return err
 	}
 	out, err := h.service.SaveCurriculumSettings(c.Context(), actor, in)

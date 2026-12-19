@@ -296,6 +296,9 @@ func (c *Client) GenerateJSON(ctx context.Context, system, user string, opts ...
 	}
 
 	callOpts := append([]llms.CallOption{llms.WithJSONMode()}, c.temperatureOptions()...)
+	if cfg.maxOutputTokens > 0 {
+		callOpts = append(callOpts, llms.WithMaxTokens(cfg.maxOutputTokens))
+	}
 	resp, err := model.GenerateContent(ctx, messages, callOpts...)
 	if err != nil {
 		wrapped := fmt.Errorf("llm: generate: %w", err)
@@ -392,6 +395,9 @@ func (c *Client) GenerateJSONStream(
 	})
 
 	callOpts := append([]llms.CallOption{llms.WithJSONMode(), stream}, c.temperatureOptions()...)
+	if cfg.maxOutputTokens > 0 {
+		callOpts = append(callOpts, llms.WithMaxTokens(cfg.maxOutputTokens))
+	}
 	resp, err := model.GenerateContent(ctx, messages, callOpts...)
 	err = contextOverrules(ctx, err)
 	// The fit model is slow (tens of seconds per call); log the duration so per-stage

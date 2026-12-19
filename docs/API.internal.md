@@ -1246,6 +1246,31 @@ curl "https://freehire.me/api/v1/team/curriculum/jobs/python-engineer/history" -
 { "data": [] }
 ```
 
+### Full syllabus analysis and publication
+
+The existing routes above remain compatible. Admin-only syllabus routes live
+under `/team/curriculum/syllabuses`: list/create, detail, `/{id}/analyze`, and
+`/{id}/publish`. They use session cookies and `private, no-store`; analysis start
+also uses the existing paid-AI gate and initiating-user attribution.
+
+Create accepts `{track_id,label,cohort,source}` (up to 3 MiB source). It returns an
+immutable source draft or reuses an identical draft. Analyze starts/resumes a
+bounded background run and returns 202 (200 if already ready). Detail reports
+status, section progress, source-backed analysis, model and publication revision;
+original source is included only with `?include_source=true`.
+
+Publish accepts `{expected_version,analysis:{topics:[...]}}`. Each topic has name,
+aliases, subtopics, depth (`introduction`, `practiced`, `applied`, `unspecified`)
+and exact source evidence. Publishing all completed sections atomically advances
+the existing mapping revision, records the corrected profile in mapping history,
+and resets the bounded matching scan. Stale mapping revisions return 409.
+
+Published-track match evidence adds `assessment`: automatic/partial/needs_review,
+syllabus/batch/policy version, recognized required skills, coverage/depth gaps,
+unresolved clauses and separate eligibility constraints. The existing
+`suggested_tracks` includes only automatic decisions. Human overrides retain
+precedence. See the [full workflow and limits](curriculum-matching.md#full-syllabus-ai-analysis-and-automatic-levels).
+
 ## Company list import and review
 
 Moderator-only company discovery candidates with original CSV evidence. No import or review fetches URLs, enables sources or creates jobs. Apply migration 0225 before deploying.

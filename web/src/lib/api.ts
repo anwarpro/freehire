@@ -3,7 +3,7 @@ import type { CompanyDiscoveryPage, CompanyImportInput, CompanyImportPreview, Co
 import type { LinkedInSource, LinkedInSourceList } from './linkedinSources.js';
 import type { SessionSummary, StoredMessage } from './assistant/wire.js';
 import type { StudentFollowup, StudentFollowupCreate, StudentFollowupUpdate, StudentContactInput, StudentFollowupEvent, StudentFollowupQueue, StudentFollowupFilter } from './studentFollowups.js';
-import type { CurriculumSettings, CurriculumDetail, CurriculumReviewInput, CurriculumQueue, CurriculumFilter, CurriculumEvent, CurriculumConfigEvent } from './curriculum.js';
+import type { CurriculumAnalysis, CurriculumSyllabus, CurriculumSyllabusSummary, CurriculumSyllabusInput, CurriculumSettings, CurriculumDetail, CurriculumReviewInput, CurriculumQueue, CurriculumFilter, CurriculumEvent, CurriculumConfigEvent } from './curriculum.js';
 import type { TeamAccess, TeamMember, TeamMemberInput, TeamMemberUpdate, TeamMemberEvent, TeamReview, TeamReviewInput, TeamReviewEvent, TeamQueue, TeamQueueFilter } from './teamReview.js';
 // The only module that knows the API base URL and wire shapes. Views call the
 // typed functions below; they never touch fetch or URLs directly. List endpoints
@@ -3268,6 +3268,11 @@ export function createApi(
   async function saveTeamReview(slug: string, input: TeamReviewInput): Promise<TeamReview> { return requestData(`/api/v1/team/jobs/${encodeURIComponent(slug)}`, jsonBody('PUT', input)); }
   async function teamReviewHistory(slug: string): Promise<TeamReviewEvent[]> { return requestData(`/api/v1/team/jobs/${encodeURIComponent(slug)}/history`); }
 
+  async function curriculumSyllabuses(): Promise<CurriculumSyllabusSummary[]> { return requestData('/api/v1/team/curriculum/syllabuses'); }
+  async function curriculumSyllabus(id: number, includeSource = false): Promise<CurriculumSyllabus> { return requestData(`/api/v1/team/curriculum/syllabuses/${id}${includeSource ? '?include_source=true' : ''}`); }
+  async function createCurriculumSyllabus(input: CurriculumSyllabusInput): Promise<CurriculumSyllabus> { return requestData('/api/v1/team/curriculum/syllabuses', jsonBody('POST', input)); }
+  async function analyzeCurriculumSyllabus(id: number, signal?: AbortSignal): Promise<CurriculumSyllabus> { return requestData(`/api/v1/team/curriculum/syllabuses/${id}/analyze`, { ...jsonBody('POST', {}), signal }); }
+  async function publishCurriculumSyllabus(id: number, expected_version: number, analysis: CurriculumAnalysis): Promise<CurriculumSettings> { return requestData(`/api/v1/team/curriculum/syllabuses/${id}/publish`, jsonBody('POST', { expected_version, analysis })); }
   async function curriculumSettings(): Promise<CurriculumSettings> { return requestData('/api/v1/team/curriculum'); }
   async function saveCurriculumSettings(input: { expected_version: number; config: CurriculumSettings['config'] }): Promise<CurriculumSettings> { return requestData('/api/v1/team/curriculum', jsonBody('PUT', input)); }
   async function curriculumConfigHistory(): Promise<CurriculumConfigEvent[]> { return requestData('/api/v1/team/curriculum/history'); }
@@ -3285,7 +3290,7 @@ export function createApi(
     teamBotStatus, teamBotSessions, createTeamBotSession, teamBotSession, deleteTeamBotSession,
     socialIntakeKeys, createSocialIntakeKey, revokeSocialIntakeKey,
     facebookSources, createFacebookSource, updateFacebookSource, linkedInSources, createLinkedInSource, updateLinkedInSource, teamAccess,
-    curriculumSettings, saveCurriculumSettings, curriculumConfigHistory, curriculumJobs, curriculumJob, reviewCurriculum, curriculumHistory, teamMembers, createTeamMember, updateTeamMember, teamMemberHistory, teamReviews, teamReview, saveTeamReview, teamReviewHistory,
+    curriculumSyllabuses, curriculumSyllabus, createCurriculumSyllabus, analyzeCurriculumSyllabus, publishCurriculumSyllabus, curriculumSettings, saveCurriculumSettings, curriculumConfigHistory, curriculumJobs, curriculumJob, reviewCurriculum, curriculumHistory, teamMembers, createTeamMember, updateTeamMember, teamMemberHistory, teamReviews, teamReview, saveTeamReview, teamReviewHistory,
     listJobs,
     getJob,
     getSimilarJobs,

@@ -44,9 +44,10 @@ const (
 type GenOption func(*genConfig)
 
 type genConfig struct {
-	schemaName  string
-	schema      llmschema.Schema
-	schemaAsked bool
+	maxOutputTokens int
+	schemaName      string
+	schema          llmschema.Schema
+	schemaAsked     bool
 	// reasoning is how much the model should deliberate over this call; see
 	// WithReasoning. The zero value sends nothing.
 	reasoning ReasoningEffort
@@ -60,6 +61,9 @@ func newGenConfig(opts []GenOption) genConfig {
 
 	return cfg
 }
+
+// WithMaxOutputTokens bounds generation for a bounded multi-section task.
+func WithMaxOutputTokens(n int) GenOption { return func(cfg *genConfig) { cfg.maxOutputTokens = n } }
 
 // WithSchema constrains the response to schema, sent in strict mode under name. The
 // name is the model-facing label for the shape and appears in provider logs, so it

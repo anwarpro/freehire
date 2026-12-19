@@ -5,7 +5,7 @@
   import type { CurriculumSettings, CurriculumConfigEvent } from '#lib/curriculum.js';
   import { Button } from '#lib/ui/index.js';
   let { settings, onSaved, onReload }: { settings: CurriculumSettings; onSaved: (value: CurriculumSettings) => void; onReload: () => void } = $props();
-  type Draft = { id: string; label: string; enabled: boolean; minimum: number; rules: string };
+  type Draft = { id: string; label: string; enabled: boolean; minimum: number; rules: string; profile?: import('#lib/curriculum.js').CurriculumProfile };
   let drafts = $state<Draft[]>([]);
   let saving = $state(false);
   let error = $state('');
@@ -20,7 +20,7 @@
     event.preventDefault(); if (saving || conflict) return;
     saving = true; error = '';
     try {
-      const config = { tracks: drafts.map((d) => ({ id: d.id, label: d.label, enabled: d.enabled, minimum: d.minimum, skills: parseSkillRules(d.rules) })) };
+      const config = { tracks: drafts.map((d) => ({ id: d.id, label: d.label, enabled: d.enabled, minimum: d.minimum, skills: parseSkillRules(d.rules), ...(d.profile ? { profile: d.profile } : {}) })) };
       const value = await api.saveCurriculumSettings({ expected_version: settings.version, config });
       if (alive) onSaved(value);
     } catch (e) {
@@ -44,8 +44,9 @@
         <div class="space-y-3 border-t border-border pt-4">
           <div class="grid gap-3 sm:grid-cols-2"><label class="text-sm font-medium">Track ID<input bind:value={draft.id} readonly={i < settings.config.tracks.length} required pattern={'[a-z][a-z0-9_-]{1,39}'} class={field} /></label><label class="text-sm font-medium">Badge label<input bind:value={draft.label} required maxlength="100" class={field} /></label></div>
           <label class="flex items-center gap-2 text-sm"><input type="checkbox" bind:checked={draft.enabled} />Enable {draft.label || 'this track'}</label>
-          <label class="block text-sm font-medium">Skill rules for {draft.label || draft.id}<textarea bind:value={draft.rules} rows="6" required spellcheck="false" class={field}></textarea><span class="mt-1 block text-xs font-normal text-muted-foreground">One skill per line: Skill name | alias, alias. Up to 30 skills and eight aliases per skill. Aliases match literal words or phrases.</span></label>
-          <label class="block max-w-sm text-sm font-medium">Distinct skills needed for a suggestion<input type="number" min="1" max="30" required bind:value={draft.minimum} class={field} /></label>
+          {#if draft.profile}<p class="text-sm text-muted-foreground">Full curriculum published for {draft.profile.cohort || 'this level'}. Reanalyze the syllabus to change its taught skills. Labels and enabled state remain editable here.</p>{/if}
+          <label class="block text-sm font-medium">Skill rules for {draft.label || draft.id}<textarea bind:value={draft.rules} rows="6" required readonly={!!draft.profile} spellcheck="false" class={field}></textarea><span class="mt-1 block text-xs font-normal text-muted-foreground">One skill per line: Skill name | alias, alias. Up to 30 skills and eight aliases per skill. Aliases match literal words or phrases.</span></label>
+          <label class="block max-w-sm text-sm font-medium">Distinct skills needed for a suggestion<input type="number" min="1" max="30" readonly={!!draft.profile} required bind:value={draft.minimum} class={field} /></label>
           {#if i >= settings.config.tracks.length}<Button variant="ghost" onclick={() => (drafts = drafts.filter((_, index) => index !== i))}>Remove unsaved track</Button>{/if}
         </div>
       {/each}

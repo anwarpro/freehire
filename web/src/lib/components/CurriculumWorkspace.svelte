@@ -1,4 +1,5 @@
 <script lang="ts">
+  import CurriculumSyllabusEditor from './CurriculumSyllabusEditor.svelte';
   import { onMount } from 'svelte';
   import { resolve } from '$app/paths';
   import { api, ApiError } from '#lib/api.js';
@@ -23,6 +24,7 @@
   let notice = $state('');
   let loading = $state(true);
   let editing = $state(false);
+  let analyzing = $state(false);
   let denied = $state(false);
   let alive = false;
   let generation = 0;
@@ -54,7 +56,7 @@
       <p class="mt-1 text-muted-foreground">{settings.progress.last_run_at ? `Last worker run: ${curriculumTime(settings.progress.last_run_at)} (Bangladesh)` : 'Waiting for the matching worker. Jobs become filterable as processing finishes.'} Changed job descriptions are queued automatically.</p>
       {#if settings.progress.last_error}<p role="alert" class="mt-1 text-destructive">{settings.progress.last_error}</p>{/if}
     </div>
-    {#if role === 'admin'}<Button variant="outline" onclick={() => (editing = !editing)}>{editing ? 'Close mapping settings' : 'Edit curriculum mapping'}</Button>{/if}
+    {#if role === 'admin'}<Button variant="outline" onclick={() => analyzing = !analyzing}>{analyzing ? 'Close curriculum analysis' : 'Analyze a full curriculum'}</Button>{#if analyzing}<CurriculumSyllabusEditor {settings} onSaved={saved} />{/if}<Button variant="outline" onclick={() => (editing = !editing)}>{editing ? 'Close mapping settings' : 'Edit curriculum mapping'}</Button>{/if}
     {#if editing && role === 'admin'}{#key settings.version}<CurriculumSettingsEditor {settings} onSaved={saved} onReload={() => void load(meta.offset)} />{/key}{/if}
     <form class="flex flex-wrap items-end gap-3" onsubmit={(e) => { e.preventDefault(); void load(); }}>
       <label class="space-y-1 text-sm"><span class="block">Curriculum track</span><select bind:value={track} class={field}><option value="">All tracks and unmatched jobs</option>{#each settings.config.tracks as t (t.id)}<option value={t.id}>{t.label}{t.enabled ? '' : ' (disabled)'}</option>{/each}</select></label>

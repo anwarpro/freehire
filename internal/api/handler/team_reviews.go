@@ -3,6 +3,7 @@ package handler
 import (
 	"errors"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
@@ -13,7 +14,11 @@ import (
 	"github.com/strelov1/freehire/internal/platform/db"
 )
 
-type teamReviewHandlers struct{ service *teamreview.Service }
+type teamReviewHandlers struct {
+	service      *teamreview.Service
+	syllabusLLM  llmBinding
+	syllabusJobs sync.Map
+}
 
 func newTeamReviewHandlers(pool *pgxpool.Pool, q *db.Queries) *teamReviewHandlers {
 	return &teamReviewHandlers{service: teamreview.New(pool, q, authHasher{})}
@@ -28,6 +33,7 @@ func (h *teamReviewHandlers) register(api fiber.Router, mw middleware) {
 	group.Post("/linkedin-sources", h.createLinkedInSource)
 	group.Patch("/linkedin-sources/:id", h.updateLinkedInSource)
 	group.Get("/curriculum", h.curriculumSettings)
+	h.registerSyllabuses(group, mw)
 	group.Put("/curriculum", h.saveCurriculumSettings)
 	group.Get("/curriculum/history", h.curriculumConfigHistory)
 	group.Get("/curriculum/jobs", h.curriculumJobs)
@@ -62,8 +68,9 @@ func teamError(err error) error {
 		return err
 	}
 }
-func teamBody(c *fiber.Ctx, out any) error {
-	if len(c.Body()) > 65536 {
+func teamBody(c *fiber.Ctx, out any) error { return teamBodyLimit(c, out, 65536) }
+func teamBodyLimit(c *fiber.Ctx, out any, limit int) error {
+	if len(c.Body()) > limit {
 		return fiber.NewError(413, "Team request is too large")
 	}
 	if err := c.BodyParser(out); err != nil {
