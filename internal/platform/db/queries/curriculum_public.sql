@@ -2,7 +2,15 @@
 WITH counts AS (
  SELECT track,count(*)::bigint AS jobs
  FROM curriculum_public_jobs p CROSS JOIN LATERAL unnest(p.effective_tracks) AS track
- WHERE p.matcher_version=sqlc.arg(matcher_version)::text GROUP BY track
+ WHERE p.matcher_version=sqlc.arg(matcher_version)::text
+ -- Empty and disabled-only projections cannot contribute to a public count.
+ -- Use the existing track GIN index before joining jobs or expanding labels.
+ AND p.effective_tracks && ARRAY(
+  SELECT t.value->>'id' FROM curriculum_config c
+  CROSS JOIN LATERAL jsonb_array_elements(c.payload->'tracks') t(value)
+  WHERE c.singleton AND (t.value->>'enabled')::boolean IS TRUE
+ )
+ GROUP BY track
 )
 SELECT COALESCE(t.value->>'id','')::text AS id,COALESCE(t.value->>'label','')::text AS label,
  COALESCE(n.jobs,0)::bigint AS jobs

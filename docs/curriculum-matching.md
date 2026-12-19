@@ -290,6 +290,11 @@ experience, language, location or other eligibility. Existing legacy tracks keep
 their existing skill-overlap semantics.
 
 Summary counts are cached for up to 60 seconds under mapping/matcher version keys.
+On a cache miss, the count query first filters effective tracks against the
+enabled public track IDs using the existing GIN index. Empty and disabled-only
+projections cannot contribute to those counts and do not need job visibility
+joins or label expansion. Enabled zero-count tracks still appear in configured
+order. The same public projection enforces all visibility and version checks.
 The result list rechecks public visibility on every request. A failed summary
 shows unavailable, rather than invented zero counts. While the bounded catalogue
 scan is incomplete, the results page explains that counts cover processed jobs so far.
