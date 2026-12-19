@@ -251,3 +251,27 @@ func TestNormalizeRepeatedModelSkillsWithoutInventingEvidence(t *testing.T) {
 		t.Fatal("normalization bypassed source evidence")
 	}
 }
+
+func TestProfileLiteralAliasWithComma(t *testing.T) {
+	source := "Search, sorting and pagination exercises"
+	got := normalizeAnalysis(Analysis{Topics: []Topic{{Name: "Search, sorting and pagination", Depth: "practiced", Evidence: []string{source}}}})
+	if err := ValidateAnalysis(got, source); err != nil {
+		t.Fatal(err)
+	}
+	track := Track{ID: "l1", Label: "L1", Enabled: true, Minimum: 1, Skills: []Skill{{Name: got.Topics[0].Name, Aliases: got.Topics[0].Aliases}}, Profile: &Profile{SyllabusID: 1, Policy: "coverage-v1", Topics: got.Topics}}
+	engine, err := New(Config{Tracks: []Track{track}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(engine.Match("Developer", "Required: Search, sorting and pagination").Matches) != 1 {
+		t.Fatal("literal profile alias did not match")
+	}
+	track.Profile = nil
+	if _, err = New(Config{Tracks: []Track{track}}); err == nil {
+		t.Fatal("legacy comma separator validation changed")
+	}
+	got.Topics[0].Evidence = []string{"Unsupported curriculum reference"}
+	if ValidateAnalysis(got, source) == nil {
+		t.Fatal("literal alias bypassed source validation")
+	}
+}
