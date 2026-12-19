@@ -24,6 +24,7 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
   if (url.search === '') redirect(307, '/jobs?countries=bd');
 
   const params = new URLSearchParams(url.searchParams);
+  if (!params.has('sort')) params.set('sort', 'developer');
   // `page` addresses the feed rather than filtering it; the API would ignore it,
   // and leaving it in would make it part of what the client seeds its filters from.
   params.delete('page');

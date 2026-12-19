@@ -7,7 +7,6 @@ vi.mock('#lib/server/api.js', () => ({
   serverApi: () => ({ searchJobs, facetCounts, catalogScale }),
 }));
 import { load } from './+page.server';
-import { HOME_TECH_CATEGORIES } from '#lib/homeJobScope.js';
 import { HOME_JOBS_QUERY } from '#lib/homeJobs.js';
 
 function visit(path = '/') {
@@ -24,11 +23,9 @@ describe('homepage recent Bangladesh jobs', () => {
     searchJobs.mockResolvedValue({ items: [{ public_slug: 'latest-role', company_slug: 'ati', countries: ['bd'], collections: ['bangladeshi-employers'], enrichment: { seniority: 'intern', category: 'backend' } }], total: 40 });
   });
 
-  it('loads employer-scoped junior-first jobs for the initial HTML', async () => {
+  it('loads employer-scoped role-prioritized jobs for the initial HTML', async () => {
     expect(await visit()).toMatchObject({ recentJobs: [{ public_slug: 'latest-role' }] });
     const expected = new URLSearchParams(HOME_JOBS_QUERY);
-    expected.set('seniority', 'intern');
-    expected.set('category', HOME_TECH_CATEGORIES.join(','));
     expect(searchJobs).toHaveBeenCalledWith(expected, 12, 0);
   });
 
@@ -64,8 +61,6 @@ describe('homepage recent Bangladesh jobs', () => {
   it('keeps homepage job pages on home and passes the global offset', async () => {
     expect(await visit('/?jobs_page=2')).toMatchObject({ jobsPage: 2, recentJobsTotal: 40 });
     const expected = new URLSearchParams(HOME_JOBS_QUERY);
-    expected.set('category', HOME_TECH_CATEGORIES.join(','));
-    expected.set('seniority', 'intern');
     expect(searchJobs).toHaveBeenCalledWith(expected, 12, 12);
   });
 

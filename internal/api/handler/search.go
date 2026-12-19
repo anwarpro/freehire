@@ -350,6 +350,12 @@ func searchSort(c *fiber.Ctx, ranked bool) []string {
 	if ranked {
 		return nil
 	}
+	if c.Query("sort") == "developer" {
+		return search.DeveloperSort()
+	}
+	if c.Query("sort") == "relevance" {
+		return nil
+	}
 	attr, ok := searchSortable[c.Query("sort")]
 	if !ok {
 		if c.Query("q") == "" {
