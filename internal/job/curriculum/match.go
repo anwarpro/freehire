@@ -112,7 +112,7 @@ func New(c Config) (*Engine, error) {
 }
 func Decode(raw []byte) (Config, error) { var c Config; err := json.Unmarshal(raw, &c); return c, err }
 func Hash(title, description string) string {
-	sum := sha256.Sum256([]byte("curriculum-v2\x00" + title + "\x00" + description))
+	sum := sha256.Sum256([]byte("curriculum-v3\x00" + title + "\x00" + description))
 	return hex.EncodeToString(sum[:])
 }
 
@@ -120,9 +120,9 @@ var sentences = regexp.MustCompile(`[.!?]\s+|[\n;]+`)
 var preferred = regexp.MustCompile(`(?i)\b(preferred|preferable|nice.to.have|good.to.have|bonus|advantage|optional|desirable|a plus)\b`)
 var required = regexp.MustCompile(`(?i)\b(required|requirements|qualifications|must|essential|mandatory|proficien\w*|experience (with|in|installing|using|developing|building|working)|knowledge of|[0-9]+\+?\s+years?)\b`)
 var explicitRequired = regexp.MustCompile(`(?i)\b(required|must|essential|mandatory)\b`)
-var heading = regexp.MustCompile(`(?i)^(responsibilities|about (us|the company)|benefits|what we offer|our (team|culture)|description|duties)\b`)
+var heading = regexp.MustCompile(`(?i)^(responsibilities|about (us|the company)|benefits|what we offer|our (team|culture)|description|duties|what you['’]ll do|what we value|how to (apply|become)|internship details|what you will learn)\b`)
 var preferredSection = regexp.MustCompile(`(?i)^(preferred( qualifications| skills)?|nice.to.have|good.to.have|optional( skills)?|bonus( skills)?|desirable( skills)?)[: ]*$`)
-var requiredSection = regexp.MustCompile(`(?i)^(requirements|qualifications|essential skills|must.have|what you (need|bring)|what we['’]re looking for|required skills|what you['’]ll bring)[: ]*$`)
+var requiredSection = regexp.MustCompile(`(?i)^(requirements|qualifications|essential skills|must.have|what you (need|bring)|what we need|technical requirements|required qualifications|must have|what we['’]re looking for|required skills|what you['’]ll bring)[: ]*$`)
 var negativeBefore = regexp.MustCompile(`(?i)\b(no|without|not (using|requiring|require|need|expect))\s+(prior\s+)?((experience|knowledge|proficiency)\s+(in|with|of)\s+)?$`)
 var negativeAfter = regexp.MustCompile(`(?i)^\s*[,(:-]?\s*((skills|experience|knowledge|proficiency)\s+)?((is|are)\s+)?(not (strictly )?(required|needed|necessary|mandatory|essential)|(isn['’]t|aren['’]t) (required|needed|necessary|mandatory|essential))\b`)
 

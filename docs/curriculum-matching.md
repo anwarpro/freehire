@@ -234,3 +234,36 @@ The optional `CURRICULUM_MODEL` selects only the syllabus extraction model using
 the existing gateway and credential configuration. Unset, it uses `LLM_MODEL`.
 Changing models requires a new draft; existing completed results retain their
 original provenance. Paid access and user attribution still apply.
+
+
+## Calibrated syllabus coverage
+
+Published syllabuses retain the conservative minimum: at least two distinct
+covered technical skills, every mandatory technical group covered at practiced
+or applied depth, no unresolved technical clause and no truncated description.
+Repeated alternatives satisfied by the same technology do not inflate the minimum.
+
+Known, complete soft-skill clauses are stored as `soft_skills` and displayed
+separately. Language and portfolio eligibility is also retained separately. Mixed
+clauses are split before classification; an unknown technology cannot disappear
+because its clause also mentions communication, a degree or experience. Unknown
+wording continues to require review. These labels never establish student
+eligibility, English proficiency, experience or portfolio ownership.
+
+Explicit OR lists and parenthesized groups retain the employer's grouping.
+JavaScript/TypeScript is a recognized language alternative; arbitrary slash lists
+such as HTML/CSS are not silently treated as OR. Ungrouped mixed AND/OR remains
+unresolved. Source text, strongest mandatory depth, negation and missing-skill
+evidence remain visible.
+
+API operations are scoped: consuming/integrating and developing/designing APIs
+require the corresponding named, source-backed taught capability. REST/RESTful
+aliases additionally require literal REST evidence in that capability's cited
+source/subtopics. API testing, browser storage APIs and framework familiarity do
+not imply REST integration or API design. Missing citation coverage is a profile
+review issue, never permission to invent teaching.
+
+Matcher fingerprint `curriculum-v3` invalidates earlier projections when the
+normal worker/detail refresh touches them. On deployment, restart the existing
+bounded catalogue scan; keep human reviews and mark older evidence stale. This
+calibration does not require a schema migration or per-job model calls.

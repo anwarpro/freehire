@@ -8,6 +8,14 @@ const tracks = [{ id: 'python', label: 'Python', enabled: true, minimum: 1, skil
 const detail = { job_id: 1, mapping_version: 2, input_hash: 'body-v1', tracks, suggested_tracks: ['python'], reviewed_tracks: null, effective_tracks: ['python'], review_version: 0, review_notes: '', reviewed: false, review_stale: false, evidence: { truncated: false, matches: [{ track_id: 'python', evidence: [{ skill: 'Python', alias: 'python', kind: 'required', text: 'Python required for APIs.' }] }] } };
 beforeEach(() => { vi.resetAllMocks(); mocks.curriculumJob.mockResolvedValue(detail); mocks.reviewCurriculum.mockResolvedValue({ ...detail, reviewed: true, reviewed_tracks: ['python'], review_version: 1 }); mocks.curriculumHistory.mockResolvedValue([]); });
 describe('curriculum review', () => {
+  it('separates soft skills and eligibility from covered technical requirements', async () => {
+    mocks.curriculumJob.mockResolvedValue({ ...detail, evidence: { truncated: false, matches: [{ track_id: 'l1', evidence: [], assessment: { decision: 'automatic', policy: 'coverage-v1', syllabus_id: 3, cohort: 'batch-12', required: 2, covered: 2, items: [], unresolved: [], soft_skills: ['Clear communication'], constraints: ['English: B2'] } }] } });
+    render(CurriculumJobReview, { slug: 'engineer' });
+    expect(await screen.findByText('Separate soft skill: Clear communication')).toBeTruthy();
+    expect(screen.getByText('Separate eligibility constraint: English: B2')).toBeTruthy();
+    expect(screen.getByText(/2\/2 required technical skills covered/)).toBeTruthy();
+    expect(screen.queryByText(/Needs interpretation:/)).toBeNull();
+  });
   it('shows quoted evidence and saves a reviewer correction with input and mapping versions', async () => {
     const onSaved = vi.fn(); render(CurriculumJobReview, { slug: 'engineer', onSaved });
     await screen.findByText('Python required for APIs.');
