@@ -16,7 +16,7 @@ var malformedLogical = regexp.MustCompile(`(?i)\b(and|or)\s*$|^(and|or)\b|\b(and
 var languagePair = regexp.MustCompile(`(?i)\b(JavaScript|JS)\s*/\s*(TypeScript|TS)\b`)
 var languageRequirement = regexp.MustCompile(`(?i)^(english|bangla|bengali|german|french)\s*[: -]`)
 var softCue = regexp.MustCompile(`(?i)communication|teamwork|team player|problem.solving|attention to detail|willingness to learn|learning mindset|work independently|analytical skills`)
-var plainWords = regexp.MustCompile(`[a-z]+`)
+var plainWords = regexp.MustCompile(`\pL+`)
 var softWords = strings.Fields("a an the and or as well with in to of for your our be is are have ability able good strong excellent effective clear written verbal spoken communication communicate skills skill teamwork team player work working independently independently analytical analysis problem solving mindset attention detail clean ui eye sharp commitment high quality code willingness willing learn learning new technologies technical improve ownership responsible dedicated attitude self motivated proactive fast questions ask help when needed logical thinking required requirements excellent")
 var languageWords = strings.Fields("english bangla bengali german french upper intermediate lower fluent fluency native basic advanced professional proficiency proficient written verbal spoken speak read write required level b c")
 
@@ -342,7 +342,7 @@ func apiTopic(ct compiledTrack, tag, text string, existing *Topic) *Topic {
 			continue
 		}
 		// REST is narrower than API; require literal REST evidence in this topic.
-		if tag == "rest" && !restSource.MatchString(strings.Join(append(t.Subtopics, source), " ")) {
+		if tag == "rest" && !restSource.MatchString(strings.Join(t.Subtopics, " ")+" "+source) {
 			continue
 		}
 		if existing == nil || depth(t.Depth) > depth(existing.Depth) {

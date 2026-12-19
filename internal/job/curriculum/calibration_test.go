@@ -14,6 +14,8 @@ func TestCalibratedTechnicalCoverageRemainsStrict(t *testing.T) {
 	}{
 		{"soft skills separate", "Requirements\nJavaScript and React\nClear communication\nTeam player with strong problem-solving and analytical skills", true},
 		{"mixed mandatory preferred", "JavaScript and React required. Rust required, Python preferred", false},
+		{"unicode unknown soft", "JavaScript and React required. Clear communication সঙ্গে ডেটাবেইজ required", false},
+		{"unicode unknown experience", "JavaScript and React required. 2 years ডেটাবেইজ experience required", false},
 		{"mixed soft and unknown", "JavaScript and React required. Strong communication and QuantumDB required", false},
 		{"language separate", "Requirements\nJavaScript and React\nEnglish: upper-intermediate (speak/read/write)", true},
 		{"language with technology", "JavaScript and React required. English and Python required", false},
@@ -141,5 +143,24 @@ func TestCalibrationPreservesAnalysisCacheIdentity(t *testing.T) {
 	}
 	if source == Hash("L1", "Original syllabus") {
 		t.Fatal("matching fingerprint still coupled to analysis cache")
+	}
+}
+
+func TestAPICoverageDoesNotMutatePublishedProfile(t *testing.T) {
+	subtopics := make([]string, 1, 2)
+	subtopics[0] = "Consuming REST APIs"
+	backing := subtopics[:2]
+	backing[1] = "unchanged"
+	p := profileEngine(t).tracks[0].track
+	p.Profile.Topics = append(p.Profile.Topics, Topic{Name: "Web API integration", Aliases: []string{"Fetch API"}, Depth: "applied", Subtopics: subtopics, Evidence: []string{"Fetch JSON data with a REST API"}})
+	e, err := New(Config{Tracks: []Track{p}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(e.Match("Developer", "React required. Integrate REST APIs required").TrackIDs()) == 0 {
+		t.Fatal("missing scoped API coverage")
+	}
+	if backing[1] != "unchanged" {
+		t.Fatal("matcher mutated the shared published profile")
 	}
 }

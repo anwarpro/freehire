@@ -130,7 +130,7 @@ func matchesAlias(ct compiledTrack, skill, text string) bool {
 // unknown technology alongside those years must still block technical coverage.
 var eligibilityTerms = regexp.MustCompile(`(?i)\b(degree|bachelor|master|citizen|authorization|visa|salary|relocat|residen)\b`)
 var qualificationWords = strings.Fields("a an the and or in of at to from with s b sc bsc bs ms msc phd bachelor bachelors master masters degree degrees diploma education computer science engineering electrical electronics information technology mathematics related field equivalent qualification qualifications final year students student recent graduates graduate university college pursuing currently enrollment enrolled required preferred higher accredited minimum years experience professional software development work authorization citizen citizenship visa salary usd eur bdt monthly annual per month year negotiable relocation residence resident")
-var eligibilityWords = regexp.MustCompile(`[a-z]+`)
+var eligibilityWords = regexp.MustCompile(`\pL+`)
 
 func eligibilityOnly(text string) bool {
 	if !constraints.MatchString(text) {
