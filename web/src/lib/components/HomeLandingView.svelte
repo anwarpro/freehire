@@ -22,7 +22,7 @@
     scale,
     recentJobs = null,
   }: {
-    /** The unfiltered category and country distributions, or null when the call
+    /** The unfiltered category, country and seniority distributions, or null when the call
      *  failed. Feeds both rows of chips below and — handed to the box — the empty
      *  dropdown's starting points, so the two cannot disagree about what the catalogue
      *  holds. */
@@ -90,6 +90,16 @@
       })),
   ]);
 
+  const experienceLevels = [
+    { value: 'junior', label: 'Junior level' },
+    { value: 'middle', label: 'Mid level' },
+    { value: 'senior', label: 'Senior level' },
+  ] as const;
+
+  // An absent distribution means unavailable, while an absent value within a
+  // successful distribution means no matching jobs. Keep those states distinct.
+  const seniorityCounts = $derived(counts?.facets?.seniority);
+
   type Figure = { value: string; label: string };
 
   /** One catalogue figure, or nothing at all. A cold stats snapshot answers with an
@@ -128,7 +138,7 @@
    *  has no compiled option list at all. FacetSection builds its entire list from this
    *  map (see its `def.dynamic` branch), so without it those four panes are empty
    *  selects with nothing to pick. The page's own `counts` cannot serve: the SSR call
-   *  asks for `category` and `countries` alone, which is all the chips need.
+   *  asks only for the category, country and seniority summaries.
    *
    *  `disjunctive` so each facet's numbers ignore its own selection — the same call
    *  every other host of this modal makes. */
@@ -189,6 +199,31 @@
       Search by job title, company or skill. Use filters to narrow your next move.
     </p>
   </div>
+</section>
+
+<section aria-labelledby="experience-heading" class="py-8 sm:py-10">
+  <div class="mb-6">
+    <p class="mb-2 text-xs font-medium uppercase tracking-widest text-brand-strong">YOUR EXPERIENCE. YOUR OPPORTUNITIES.</p>
+    <h2 id="experience-heading" class="text-2xl font-semibold tracking-tight sm:text-3xl">Jobs by experience level</h2>
+    <p class="mt-2 text-sm text-muted-foreground">Explore junior, mid and senior roles across all locations.</p>
+  </div>
+  <nav aria-label="Browse by experience level" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+    {#each experienceLevels as level (level.value)}
+      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- feedHref resolves /jobs and serializes the existing seniority filter -->
+      <a href={feedHref('seniority', level.value)} class="group rounded-2xl border border-border bg-card p-5 transition-colors hover:border-brand hover:bg-brand-muted">
+        <span class="flex items-center justify-between gap-3">
+          <span class="text-base font-semibold">{level.label}</span>
+          <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand-strong" />
+        </span>
+        {#if seniorityCounts !== undefined}
+          <span class="mt-3 block text-3xl font-semibold tabular-nums tracking-tight">{(seniorityCounts[level.value] ?? 0).toLocaleString('en-US')}</span>
+          <span class="mt-1 block text-sm text-muted-foreground">jobs available</span>
+        {:else}
+          <span class="mt-3 block text-sm text-muted-foreground">Count temporarily unavailable</span>
+        {/if}
+      </a>
+    {/each}
+  </nav>
 </section>
 
 {#if crafts.length > 0}
