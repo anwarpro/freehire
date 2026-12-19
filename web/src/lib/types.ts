@@ -2146,3 +2146,9 @@ export interface MentorProfileSuggestions {
   timezone?: string;
   company_slug?: string;
 }
+
+/** Public curriculum navigation: no syllabus or team review data. */
+export interface PublicCurriculum {
+  tracks: { id: string; label: string; count: number }[];
+  updating: boolean;
+}

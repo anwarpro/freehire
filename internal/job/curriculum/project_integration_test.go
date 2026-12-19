@@ -176,3 +176,29 @@ func TestMappingResetDuringSeedInitializationDoesNotSkipCatalogue(t *testing.T) 
 		t.Fatalf("new mapping falsely completed without matching: match=%d state=%+v", match.MappingVersion, state)
 	}
 }
+
+func TestUnversionedPublicProjectionIsRefreshedWithinWorkerBudget(t *testing.T) {
+	pool := testdb.Pool(t)
+	ctx := context.Background()
+	q := db.New(pool)
+	var id int64
+	if err := pool.QueryRow(ctx, `INSERT INTO jobs(source,external_id,url,title,description,public_slug) VALUES('curriculum','version-upgrade','https://example.test/version-upgrade','Engineer','Python required.','curriculum-version-upgrade') RETURNING id`).Scan(&id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Drain(ctx, pool, 1); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE curriculum_matches SET matcher_version='' WHERE job_id=$1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := Drain(ctx, pool, 0); err != nil || n != 0 {
+		t.Fatalf("zero budget processed %d: %v", n, err)
+	}
+	if n, err := Drain(ctx, pool, 1); err != nil || n != 1 {
+		t.Fatalf("one-job upgrade budget processed %d: %v", n, err)
+	}
+	m, err := q.GetCurriculumMatch(ctx, id)
+	if err != nil || m.MatcherVersion != MatcherVersion {
+		t.Fatalf("version not refreshed: %q %v", m.MatcherVersion, err)
+	}
+}

@@ -111,8 +111,11 @@ func New(c Config) (*Engine, error) {
 	return e, nil
 }
 func Decode(raw []byte) (Config, error) { var c Config; err := json.Unmarshal(raw, &c); return c, err }
+
+const MatcherVersion = "curriculum-v3"
+
 func Hash(title, description string) string {
-	sum := sha256.Sum256([]byte("curriculum-v3\x00" + title + "\x00" + description))
+	sum := sha256.Sum256([]byte(MatcherVersion + "\x00" + title + "\x00" + description))
 	return hex.EncodeToString(sum[:])
 }
 

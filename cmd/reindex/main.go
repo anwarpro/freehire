@@ -16,6 +16,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"maps"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -390,6 +391,7 @@ func recomputeRoleDuplicates(ctx context.Context, q *db.Queries) (int64, error) 
 // an ATS posting go unsuppressed. Best-effort and lock-scoped exactly like
 // recomputeRoleDuplicates.
 func suppressAggregatorDuplicates(ctx context.Context, q *db.Queries) (int64, error) {
+	firstPartySources := slices.Sorted(maps.Keys(sources.EmployerURLProviders()))
 	aggregators := sources.AggregatorProviders(sources.Taxonomy())
 	companies, err := q.CompaniesWithAggregatorPostings(ctx, aggregators)
 	if err != nil {
@@ -397,8 +399,9 @@ func suppressAggregatorDuplicates(ctx context.Context, q *db.Queries) (int64, er
 	}
 	return forCompanyBatches(ctx, companies, func(ctx context.Context, batch []string) (int64, error) {
 		return q.SuppressAggregatorDuplicatesForCompanies(ctx, db.SuppressAggregatorDuplicatesForCompaniesParams{
-			FoldedCompanies: foldCompanySlugs(batch),
-			Aggregators:     aggregators,
+			FoldedCompanies:   foldCompanySlugs(batch),
+			FirstPartySources: firstPartySources,
+			Aggregators:       aggregators,
 		})
 	})
 }

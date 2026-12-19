@@ -25,15 +25,17 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
   // already pays for, and hands the box the distribution instead of making it fetch
   // the same thing again on first focus. `countries` rides along for the second row of
   // chips: a job hunt is a place as often as it is a craft.
-  const [counts, scale, recentJobs] = await Promise.allSettled([
+  const [counts, scale, recentJobs, curriculum] = await Promise.allSettled([
     api.facetCounts(new URLSearchParams(), { facets: ['category', 'countries', 'seniority'] }),
     api.catalogScale(),
     loadHomeJobs(api.searchJobs, jobsPage),
+    api.publicCurriculum(),
   ]);
 
   const jobPage = recentJobs.status === 'fulfilled' ? recentJobs.value : null;
   if (jobPage && !pageExists(jobsPage, jobPage.total, HOME_JOB_PAGE_SIZE)) error(404, 'Page not found');
   return {
+    curriculum: curriculum.status === 'fulfilled' ? curriculum.value : null,
     jobsPage,
     recentJobsTotal: jobPage?.total ?? 0,
     counts: counts.status === 'fulfilled' ? counts.value : null,
