@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"strings"
 	"testing"
@@ -207,5 +209,30 @@ func TestCanonicalSkillMergeAndConciseProjection(t *testing.T) {
 	small := boundedTopic(&topic)
 	if len(small.Evidence) != 2 || len(small.Subtopics) != 6 || len(topic.Evidence) != 3 {
 		t.Fatal("projection bounds changed the full profile")
+	}
+}
+
+func TestCurriculumExtractionDisablesUnnecessaryReasoning(t *testing.T) {
+	var effort string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Error(err)
+		}
+		effort, _ = request["reasoning_effort"].(string)
+		content := `{"topics":[{"name":"React","aliases":["react"],"subtopics":[],"depth":"practiced","evidence":["React components exercises"]}]}`
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{"id": "fixture", "object": "chat.completion", "choices": []any{map[string]any{"index": 0, "finish_reason": "stop", "message": map[string]any{"role": "assistant", "content": content}}}})
+	}))
+	defer server.Close()
+	client, err := llm.New(server.URL+"/v1", "fixture-key", "fixture-model")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = AnalyzeSection(context.Background(), client, "React components exercises"); err != nil {
+		t.Fatal(err)
+	}
+	if effort != "none" {
+		t.Fatalf("extraction reasoning effort=%q", effort)
 	}
 }

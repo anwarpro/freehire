@@ -300,6 +300,7 @@ func (c *Client) GenerateJSON(ctx context.Context, system, user string, opts ...
 		callOpts = append(callOpts, llms.WithMaxTokens(cfg.maxOutputTokens))
 	}
 	resp, err := model.GenerateContent(ctx, messages, callOpts...)
+	err = contextOverrules(ctx, err)
 	if err != nil {
 		wrapped := fmt.Errorf("llm: generate: %w", err)
 		g := gen()
