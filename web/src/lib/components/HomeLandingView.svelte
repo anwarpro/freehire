@@ -4,6 +4,7 @@
   import { ArrowRight, BriefcaseBusiness, Globe2, Search, ShieldCheck } from '@lucide/svelte';
   import FilterModal from './filters/FilterModal.svelte';
   import HeaderSearch from './HeaderSearch.svelte';
+  import { HOME_JOBS_QUERY } from '#lib/homeJobs.js';
   import JobRow from './JobRow.svelte';
   import { ROLE_PLACEHOLDER } from '#lib/placeholderRoles.js';
   import { api } from '#lib/api.js';
@@ -29,7 +30,7 @@
     counts: FacetCounts | null;
     /** How big the catalogue is, or null when the call failed. */
     scale: CatalogScale | null;
-    /** Latest public Bangladesh search results; null if search is unavailable. */
+    /** Junior-first jobs from reviewed Bangladeshi employers; null if search is unavailable. */
     recentJobs?: Job[] | null;
   } = $props();
 
@@ -284,20 +285,20 @@
   <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
     <div>
       <p class="mb-2 text-xs font-medium uppercase tracking-widest text-brand-strong">FRESH OPPORTUNITIES</p>
-      <h2 id="recent-jobs-heading" class="text-2xl font-semibold tracking-tight sm:text-3xl">Recent jobs in Bangladesh</h2>
-      <p class="mt-2 text-sm text-muted-foreground">Explore the latest roles, with the newest postings first.</p>
+      <h2 id="recent-jobs-heading" class="text-2xl font-semibold tracking-tight sm:text-3xl">Jobs at Bangladeshi companies</h2>
+      <p class="mt-2 text-sm text-muted-foreground">Tech and IT roles first within each experience level, plus sales and marketing. Intern and junior opportunities lead.</p>
     </div>
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- query appended to the resolved jobs route -->
-    <a href={`${resolve('/jobs')}?countries=bd&sort=posted_at`} class="inline-flex items-center gap-2 text-sm font-medium text-brand-strong hover:underline">
+    <a href={`${resolve('/jobs')}?${HOME_JOBS_QUERY}`} class="inline-flex items-center gap-2 text-sm font-medium text-brand-strong hover:underline">
       View all jobs <ArrowRight class="size-4" />
     </a>
   </div>
   {#if recentJobs === null}
     <p class="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">Recent jobs are temporarily unavailable. View all jobs to try again.</p>
   {:else if recentJobs.length === 0}
-    <p class="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">No jobs in Bangladesh are available right now. Check back soon.</p>
+    <p class="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">No jobs from reviewed Bangladeshi companies are available right now. Check back soon.</p>
   {:else}
-    <ul aria-label="Recent jobs in Bangladesh" class="flex flex-col gap-3">
+    <ul aria-label="Jobs at Bangladeshi companies" class="flex flex-col gap-3">
       {#each recentJobs as job (job.public_slug)}
         <li class="min-w-0"><JobRow {job} /></li>
       {/each}
