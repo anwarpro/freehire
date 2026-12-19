@@ -308,8 +308,12 @@ Nonempty pages carry their exact total from the same SQL statement/snapshot;
 empty tracks and offsets beyond the end use the existing count query because
 there is no window-count row to read. Ordering remains descending job ID.
 
-This query change adds no result cache, timeout increase, migration or search
-index rebuild. Published mapping/matcher checks, dirty-input exclusions, current
+Migration 0233 adds a concurrent partial index over public, open, canonical job
+IDs. Counts can check that visibility with an index-only lookup instead of
+fetching tens of thousands of full job heap rows. Apply it before the summary
+release; normal PostgreSQL visibility rules still recheck recently changed pages.
+It needs no search index rebuild, cache TTL change or timeout increase.
+Published mapping/matcher checks, dirty-input exclusions, current
 human overrides and public/open/canonical visibility remain in the shared view.
 Deploy only the rebuilt backend; frontend and worker images remain compatible.
 
