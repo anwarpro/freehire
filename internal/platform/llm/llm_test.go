@@ -371,3 +371,11 @@ func TestStripJSONFence(t *testing.T) {
 		}
 	}
 }
+
+func TestGenerateJSONDeadlineOverrulesPartialProviderSuccess(t *testing.T) {
+	client := &Client{model: truncatingModel{content: `{"topics":[`}, timeout: 20 * time.Millisecond}
+	result, err := client.GenerateJSON(context.Background(), "system", "source")
+	if !errors.Is(err, context.DeadlineExceeded) || result != "" {
+		t.Fatalf("truncated response must be a deadline failure: %q %v", result, err)
+	}
+}

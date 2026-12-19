@@ -119,7 +119,7 @@ func AnalyzeSection(ctx context.Context, client *llm.Client, text string) (Analy
 	if err != nil {
 		return Analysis{}, err
 	}
-	raw, err := client.GenerateJSON(ctx, syllabusPrompt, text, llm.WithSchema("curriculum_section", schema), llm.WithMaxOutputTokens(10000))
+	raw, err := client.GenerateJSON(ctx, syllabusPrompt, text, llm.WithSchema("curriculum_section", schema), llm.WithMaxOutputTokens(10000), llm.WithReasoning(llm.ReasoningNone))
 	if err != nil {
 		return Analysis{}, err
 	}
