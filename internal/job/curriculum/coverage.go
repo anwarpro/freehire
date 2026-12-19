@@ -37,7 +37,7 @@ func assessProfile(ct compiledTrack, segments []textSegment, evidence []Evidence
 	p := ct.track.Profile
 	out := &Assessment{Decision: "needs_review", Policy: p.Policy, SyllabusID: p.SyllabusID, Cohort: p.Cohort, Items: []CoverageItem{}, Unresolved: []string{}, Constraints: []string{}}
 	taught := ct.taught
-	seen := map[string]bool{}
+	seen := map[string]int{}
 	for _, seg := range segments {
 		if constraints.MatchString(seg.text) && len(out.Constraints) < 12 {
 			out.Constraints = union(out.Constraints, []string{cut(seg.text, 500)}, 12)
@@ -49,7 +49,7 @@ func assessProfile(ct compiledTrack, segments []textSegment, evidence []Evidence
 		// Alias evidence supports curriculum-specific terms outside the shared dictionary.
 		local := map[string]*Topic{}
 		for _, ev := range evidence {
-			if ev.Kind == "required" && strings.Contains(strings.ToLower(seg.text), strings.ToLower(ev.Alias)) {
+			if ev.Kind == "required" && matchesAlias(ct, ev.Skill, seg.text) {
 				for i := range p.Topics {
 					if p.Topics[i].Name == ev.Skill {
 						local["course:"+ev.Skill] = &p.Topics[i]
@@ -85,7 +85,7 @@ func assessProfile(ct compiledTrack, segments []textSegment, evidence []Evidence
 				recognized := len(skilltag.Parse(clause)) > 0
 				if !recognized {
 					for _, ev := range evidence {
-						if ev.Kind == "required" && strings.Contains(strings.ToLower(clause), strings.ToLower(ev.Alias)) {
+						if ev.Kind == "required" && matchesAlias(ct, ev.Skill, clause) {
 							recognized = true
 							break
 						}
@@ -119,7 +119,7 @@ func assessProfile(ct compiledTrack, segments []textSegment, evidence []Evidence
 			if topic == nil {
 				topic = local[tag]
 			}
-			item := CoverageItem{Skill: tag, JobText: cut(seg.text, 600), Topic: topic}
+			item := CoverageItem{Skill: tag, JobText: cut(seg.text, 600), Topic: boundedTopic(topic)}
 			item.Covered = topic != nil && depth(topic.Depth) >= 2
 			item.DepthGap = topic != nil && (!item.Covered || advanced.MatchString(seg.text))
 			if item.DepthGap {
@@ -146,10 +146,16 @@ func assessProfile(ct compiledTrack, segments []textSegment, evidence []Evidence
 			items = []CoverageItem{chosen}
 		}
 		for _, item := range items {
-			if seen[item.Skill] {
+			if index, exists := seen[item.Skill]; exists {
+				// Every mandatory occurrence must be supported. A later advanced
+				// requirement cannot be hidden by the first, easier occurrence.
+				if out.Items[index].Covered && !item.Covered {
+					out.Covered--
+					out.Items[index] = item
+				}
 				continue
 			}
-			seen[item.Skill] = true
+			seen[item.Skill] = len(out.Items)
 			out.Required++
 			if item.Covered {
 				out.Covered++
@@ -182,4 +188,31 @@ func compileTaughtTopics(p *Profile) map[string]*Topic {
 		}
 	}
 	return taught
+}
+
+// Persist concise syllabus references per posting instead of duplicating every
+// lesson excerpt in every catalogue projection. Full detail stays in the profile.
+func boundedTopic(topic *Topic) *Topic {
+	if topic == nil {
+		return nil
+	}
+	out := *topic
+	out.Subtopics = out.Subtopics[:min(len(out.Subtopics), 6)]
+	out.Evidence = out.Evidence[:min(len(out.Evidence), 2)]
+	return &out
+}
+func matchesAlias(ct compiledTrack, skill, text string) bool {
+	for _, cs := range ct.skills {
+		if cs.skill.Name != skill {
+			continue
+		}
+		for _, pattern := range cs.patterns {
+			for _, at := range pattern.FindAllStringSubmatchIndex(text, -1) {
+				if !negativeBefore.MatchString(text[:at[4]]) && !negativeAfter.MatchString(text[at[5]:]) {
+					return true
+				}
+			}
+		}
+	}
+	return false
 }

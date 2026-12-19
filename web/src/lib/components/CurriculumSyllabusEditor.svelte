@@ -71,13 +71,13 @@
 </script>
 <section class="space-y-4 rounded-lg border border-border p-4" aria-label="AI curriculum analysis">
   <div><h2 class="text-lg font-semibold">Analyze a full curriculum</h2><p class="mt-1 text-sm text-muted-foreground">Name the level, then paste the full syllabus or course JSON export. AI analysis starts automatically. Review and publish when ready. Analysis continues in the background. Saved progress can be resumed after an interruption.</p></div>
-  <label class="block text-sm">Existing level or new level<select class={field} onchange={(e) => choose(e.currentTarget.value)}><option value="">Create a new level</option>{#each settings.config.tracks as t (t.id)}<option value={t.id}>{t.label}</option>{/each}</select></label>
+  <label class="block text-sm">Existing level or new level<select disabled={publishing} class={field} onchange={(e) => choose(e.currentTarget.value)}><option value="">Create a new level</option>{#each settings.config.tracks as t (t.id)}<option value={t.id}>{t.label}</option>{/each}</select></label>
   <div class="grid gap-3 sm:grid-cols-3">
-    <label class="text-sm">Level ID<input class={field} bind:value={track} oninput={changed} pattern={'[a-z][a-z0-9_-]{1,39}'} placeholder="l1" /></label>
-    <label class="text-sm">Level name<input class={field} bind:value={label} oninput={changed} maxlength="100" placeholder="L1" /></label>
-    <label class="text-sm">Batch or version<input class={field} bind:value={cohort} oninput={changed} maxlength="120" placeholder="Batch 12" /></label>
+    <label class="text-sm">Level ID<input disabled={publishing} class={field} bind:value={track} oninput={changed} pattern={'[a-z][a-z0-9_-]{1,39}'} placeholder="l1" /></label>
+    <label class="text-sm">Level name<input disabled={publishing} class={field} bind:value={label} oninput={changed} maxlength="100" placeholder="L1" /></label>
+    <label class="text-sm">Batch or version<input disabled={publishing} class={field} bind:value={cohort} oninput={changed} maxlength="120" placeholder="Batch 12" /></label>
   </div>
-  <label class="block text-sm">Full curriculum<textarea class={field} rows="8" bind:value={source} oninput={changed} spellcheck="false" placeholder="Paste the complete curriculum here"></textarea></label>
+  <label class="block text-sm">Full curriculum<textarea disabled={publishing} class={field} rows="8" bind:value={source} oninput={changed} spellcheck="false" placeholder="Paste the complete curriculum here"></textarea></label>
   <p class="text-xs text-muted-foreground">Analysis uses your paid AI access. Up to four new drafts per day; completed sections are reused on retry.</p>
   {#if busy}<p role="status">Analyzing curriculum… {current ? `${current.completed_sections} / ${current.total_sections} sections complete` : 'Saving draft'}</p>{/if}
   {#if error}<p role="alert" class="text-sm text-destructive">{error}</p>{/if}
@@ -87,11 +87,11 @@
     <p class="text-sm">{topics.length} taught skills · {current.cohort || 'No batch specified'} · all {current.total_sections} sections analyzed</p>
     {#each topics as topic, i (i)}
       <details class="space-y-3 rounded-md border border-border p-3"><summary class="cursor-pointer font-medium">{topic.name} · {topic.depth}</summary>
-        <label class="block text-sm">Skill name<input class={field} bind:value={topic.name} maxlength="80" /></label>
-        <label class="block text-sm">Taught depth<select class={field} bind:value={topic.depth}><option value="unspecified">Unspecified</option><option value="introduction">Introduction</option><option value="practiced">Practiced in exercises</option><option value="applied">Applied in projects</option></select></label>
-        <label class="block text-sm">Job skill aliases (one per line)<textarea class={field} value={topic.aliases.join('\n')} oninput={(e) => topic.aliases = list(e.currentTarget.value)} rows="3"></textarea></label>
-        <label class="block text-sm">Taught subtopics (one per line)<textarea class={field} value={topic.subtopics.join('\n')} oninput={(e) => topic.subtopics = list(e.currentTarget.value)} rows="4"></textarea></label>
-        <label class="block text-sm">Exact syllabus evidence (one excerpt per line)<textarea class={field} value={topic.evidence.join('\n')} oninput={(e) => topic.evidence = list(e.currentTarget.value)} rows="4"></textarea></label>
+        <label class="block text-sm">Skill name<input disabled={publishing} class={field} bind:value={topic.name} maxlength="80" /></label>
+        <label class="block text-sm">Taught depth<select disabled={publishing} class={field} bind:value={topic.depth}><option value="unspecified">Unspecified</option><option value="introduction">Introduction</option><option value="practiced">Practiced in exercises</option><option value="applied">Applied in projects</option></select></label>
+        <label class="block text-sm">Job skill aliases (one per line)<textarea disabled={publishing} class={field} value={topic.aliases.join('\n')} oninput={(e) => topic.aliases = list(e.currentTarget.value)} rows="3"></textarea></label>
+        <label class="block text-sm">Taught subtopics (one per line)<textarea disabled={publishing} class={field} value={topic.subtopics.join('\n')} oninput={(e) => topic.subtopics = list(e.currentTarget.value)} rows="4"></textarea></label>
+        <label class="block text-sm">Exact syllabus evidence (one excerpt per line)<textarea disabled={publishing} class={field} value={topic.evidence.join('\n')} oninput={(e) => topic.evidence = list(e.currentTarget.value)} rows="4"></textarea></label>
         <Button variant="ghost" onclick={() => topics = topics.filter((_, index) => index !== i)} disabled={publishing}>Remove this skill</Button>
       </details>
     {/each}

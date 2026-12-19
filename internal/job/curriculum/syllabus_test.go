@@ -182,3 +182,30 @@ func TestPrivateSuppliedCurriculumExport(t *testing.T) {
 	}
 	t.Logf("private export: %d source bytes; %d normalized bytes; %d complete sections; 880 units", len(raw), len(text), len(chunks))
 }
+
+func TestLaterMandatoryDepthCannotBeHidden(t *testing.T) {
+	e := profileEngine(t)
+	result := e.Match("Developer", "JavaScript and React required. Advanced JavaScript required.")
+	if len(result.TrackIDs()) > 0 {
+		t.Fatal("later advanced requirement was ignored")
+	}
+	result = e.Match("Developer", "JavaScript and React required. Reactive systems required.")
+	if len(result.TrackIDs()) > 0 {
+		t.Fatal("alias substring supplied false coverage")
+	}
+}
+func TestCanonicalSkillMergeAndConciseProjection(t *testing.T) {
+	first := Topic{Name: "Node.js", Aliases: []string{"nodejs", "NodeJS"}, Depth: "practiced", Evidence: []string{"Node.js exercises"}}
+	second := Topic{Name: "NodeJS", Aliases: []string{"node.js"}, Depth: "applied", Evidence: []string{"NodeJS project implementation"}}
+	got := MergeSections([]Analysis{{Topics: []Topic{first}}, {Topics: []Topic{second}}})
+	if len(got.Topics) != 1 || got.Topics[0].Depth != "applied" || len(got.Topics[0].Aliases) != 2 {
+		t.Fatalf("canonical duplicate not merged: %+v", got)
+	}
+	topic := got.Topics[0]
+	topic.Evidence = append(topic.Evidence, "Additional excerpt")
+	topic.Subtopics = []string{"a", "b", "c", "d", "e", "f", "g"}
+	small := boundedTopic(&topic)
+	if len(small.Evidence) != 2 || len(small.Subtopics) != 6 || len(topic.Evidence) != 3 {
+		t.Fatal("projection bounds changed the full profile")
+	}
+}

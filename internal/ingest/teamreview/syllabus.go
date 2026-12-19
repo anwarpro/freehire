@@ -6,6 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/strelov1/freehire/internal/job/curriculum"
@@ -78,7 +81,7 @@ func (s *Service) CreateSyllabus(ctx context.Context, actor int64, in SyllabusIn
 	if _, err := curriculum.New(curriculum.Config{Tracks: []curriculum.Track{{ID: in.TrackID, Label: in.Label, Enabled: true, Minimum: 1, Skills: []curriculum.Skill{{Name: "Pending analysis", Aliases: []string{"pending-analysis"}}}}}}); err != nil {
 		return SyllabusDetail{}, fmt.Errorf("%w: %v", ErrInvalid, err)
 	}
-	if len(in.Cohort) > 120 || strings.ContainsAny(in.Cohort, "\x00\n\r") {
+	if utf8.RuneCountInString(in.Cohort) > 120 || strings.ContainsFunc(in.Cohort, unicode.IsControl) {
 		return SyllabusDetail{}, ErrInvalid
 	}
 	_, chunks, err := curriculum.NormalizeSyllabus(in.Source)
@@ -158,7 +161,7 @@ func (s *Service) AnalyzeSyllabusSection(ctx context.Context, actor, id int64, c
 	if err != nil {
 		// Use a fresh bounded context if the browser disconnected. Never persist model
 		// output, provider URLs or credentials in a user-visible error message.
-		failCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5e9)
+		failCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
 		_ = s.q.FailCurriculumSection(failCtx, db.FailCurriculumSectionParams{ID: id, Attempts: row.Attempts, Error: "Analysis failed. Retry this section; completed sections are preserved."})
 		return SyllabusDetail{}, fmt.Errorf("curriculum section analysis: %w", err)

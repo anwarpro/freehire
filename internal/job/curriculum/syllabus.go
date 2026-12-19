@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/strelov1/freehire/internal/dict/skilltag"
 	"github.com/strelov1/freehire/internal/platform/htmltext"
 	"github.com/strelov1/freehire/internal/platform/llm"
 	"github.com/strelov1/freehire/internal/platform/llmschema"
@@ -171,9 +172,13 @@ func MergeSections(parts []Analysis) Analysis {
 	for _, p := range parts {
 		for _, t := range p.Topics {
 			key := strings.ToLower(t.Name)
+			if canonical := skilltag.Canonicalize([]string{t.Name}); len(canonical) == 1 {
+				key = canonical[0]
+			}
 			i, ok := byName[key]
 			if !ok {
 				byName[key] = len(out.Topics)
+				t.Aliases = union(nil, t.Aliases, 8)
 				out.Topics = append(out.Topics, t)
 				continue
 			}
