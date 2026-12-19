@@ -278,3 +278,20 @@ func TestProfileLiteralAliasWithComma(t *testing.T) {
 		t.Fatal("literal alias bypassed source validation")
 	}
 }
+
+func TestPlainPostingAndTechnologyExperienceRequirements(t *testing.T) {
+	e := profileEngine(t)
+	good := e.Match("Developer", "✅ Required Skills\nJavaScript\nReact\nMinimum 2 years experience")
+	if len(good.TrackIDs()) == 0 {
+		t.Fatalf("lost plain-text requirements: %+v", good.Matches[0].Assessment)
+	}
+	for _, body := range []string{
+		"Requirements\nJavaScript and React\n2 years minimum experience installing Drupal systems\n3+ years Linux experience",
+		"<ul><li>2 years minimum experience with JavaScript and React</li><li>2 years minimum experience installing, theming, customizing Drupal systems</li><li>3+ years Linux experience</li></ul>",
+	} {
+		r := e.Match("Developer", body)
+		if len(r.TrackIDs()) != 0 {
+			t.Fatalf("technology experience disappeared: %+v", r.Matches[0].Assessment)
+		}
+	}
+}

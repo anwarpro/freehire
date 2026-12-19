@@ -69,7 +69,7 @@ func assessProfile(ct compiledTrack, segments []textSegment, evidence []Evidence
 			}
 		}
 		if len(tags) == 0 {
-			if !constraints.MatchString(seg.text) && len(out.Unresolved) < 12 {
+			if !eligibilityOnly(seg.text) && len(out.Unresolved) < 12 {
 				out.Unresolved = union(out.Unresolved, []string{cut(seg.text, 500)}, 12)
 			}
 			continue
@@ -215,4 +215,26 @@ func matchesAlias(ct compiledTrack, skill, text string) bool {
 		}
 	}
 	return false
+}
+
+// Years of experience are an eligibility constraint, but a line naming an
+// unknown technology alongside those years must still block technical coverage.
+var eligibilityTerms = regexp.MustCompile(`(?i)\b(degree|bachelor|master|citizen|authorization|visa|salary|relocat|residen)\b`)
+var eligibilityWords = regexp.MustCompile(`[a-z]+`)
+
+func eligibilityOnly(text string) bool {
+	if !constraints.MatchString(text) {
+		return false
+	}
+	if eligibilityTerms.MatchString(text) {
+		return true
+	}
+	for _, word := range eligibilityWords.FindAllString(strings.ToLower(text), -1) {
+		switch word {
+		case "minimum", "at", "least", "up", "to", "years", "year", "of", "experience", "professional", "industry", "relevant", "commercial", "overall", "prior", "software", "engineering", "development", "work", "in", "required", "senior":
+		default:
+			return false
+		}
+	}
+	return true
 }
