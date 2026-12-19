@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { searchJobs, facetCounts, catalogScale, publicCurriculum } = vi.hoisted(() => ({
-  searchJobs: vi.fn(), facetCounts: vi.fn(), catalogScale: vi.fn(), publicCurriculum: vi.fn(),
+const { searchJobs, facetCounts, catalogScale } = vi.hoisted(() => ({
+  searchJobs: vi.fn(), facetCounts: vi.fn(), catalogScale: vi.fn(),
 }));
 vi.mock('#lib/server/api.js', () => ({
-  serverApi: () => ({ searchJobs, facetCounts, catalogScale, publicCurriculum }),
+  serverApi: () => ({ searchJobs, facetCounts, catalogScale }),
 }));
 import { load } from './+page.server';
 import { HOME_TECH_CATEGORIES } from '#lib/homeJobScope.js';
@@ -19,7 +19,6 @@ function visit(path = '/') {
 describe('homepage recent Bangladesh jobs', () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    publicCurriculum.mockResolvedValue(null);
     facetCounts.mockResolvedValue({ total: 3 });
     catalogScale.mockResolvedValue({ companies: 2 });
     searchJobs.mockResolvedValue({ items: [{ public_slug: 'latest-role', company_slug: 'ati', countries: ['bd'], collections: ['bangladeshi-employers'], enrichment: { seniority: 'intern', category: 'backend' } }], total: 40 });
@@ -45,7 +44,7 @@ describe('homepage recent Bangladesh jobs', () => {
   it('preserves search, counts and scale when recent jobs fail', async () => {
     searchJobs.mockRejectedValue(new Error('Search unavailable'));
     expect(await visit()).toEqual({
-      curriculum: null, counts: { total: 3 }, scale: { companies: 2 }, recentJobs: null, jobsPage: 1, recentJobsTotal: 0,
+      counts: { total: 3 }, scale: { companies: 2 }, recentJobs: null, jobsPage: 1, recentJobsTotal: 0,
     });
   });
 
@@ -86,12 +85,4 @@ describe('homepage recent Bangladesh jobs', () => {
     });
     expect(searchJobs).not.toHaveBeenCalled();
   });
-});
-
-it('loads configured curriculum cards and tolerates their endpoint being unavailable', async () => {
-  const curriculum = { tracks: [{ id: 'l1', label: 'L1', count: 7 }], updating: true };
-  publicCurriculum.mockResolvedValue(curriculum);
-  expect(await visit()).toMatchObject({ curriculum });
-  publicCurriculum.mockRejectedValue(new Error('offline'));
-  expect(await visit()).toMatchObject({ curriculum: null });
 });

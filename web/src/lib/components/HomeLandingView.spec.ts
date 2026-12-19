@@ -43,22 +43,3 @@ describe('homepage experience summary', () => {
     expect(within(summary).queryByText('0')).toBeNull();
   });
 });
-
-describe('homepage curriculum filters', () => {
-  it('uses configured labels and counts and links zero-count tracks too', () => {
-    render(HomeLandingView, { counts: null, scale: null, curriculum: {
-      tracks: [{ id: 'l1', label: 'L1', count: 1234 }, { id: 'python', label: 'Python', count: 0 }], updating: true,
-    } });
-    const nav = screen.getByRole('navigation', { name: 'Browse by curriculum' });
-    expect(within(nav).getByRole('link', { name: /L1/ }).getAttribute('href')).toBe('/curriculum/l1');
-    expect(within(nav).getByText('1,234')).toBeTruthy();
-    expect(within(nav).getByRole('link', { name: /Python/ }).getAttribute('href')).toBe('/curriculum/python');
-    expect(within(nav).getByText('0')).toBeTruthy();
-    expect(screen.getByText(/Counts show jobs processed so far/)).toBeTruthy();
-  });
-  it('shows unavailable instead of manufactured zeros', () => {
-    render(HomeLandingView, { counts: null, scale: null });
-    expect(screen.getByText('Curriculum counts temporarily unavailable.')).toBeTruthy();
-    expect(screen.queryByRole('navigation', { name: 'Browse by curriculum' })).toBeNull();
-  });
-});

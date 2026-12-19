@@ -17,12 +17,11 @@
   import type { StagedFilters } from '#lib/stagedFilters.svelte.js';
   import { starterSuggestions } from '#lib/suggestions.js';
   import { Button } from '#lib/ui/index.js';
-  import type { CatalogScale, FacetCounts, Job, PublicCurriculum } from '#lib/types.js';
+  import type { CatalogScale, FacetCounts, Job } from '#lib/types.js';
 
   // Reuse the shared search and filter navigation; this page owns presentation only.
   let {
     counts,
-    curriculum = null,
     scale,
     recentJobs = null,
     recentJobsTotal = 0,
@@ -33,7 +32,6 @@
      *  dropdown's starting points, so the two cannot disagree about what the catalogue
      *  holds. */
     counts: FacetCounts | null;
-    curriculum?: PublicCurriculum | null;
     /** How big the catalogue is, or null when the call failed. */
     scale: CatalogScale | null;
     /** Junior-first jobs from reviewed Bangladeshi employers; null if search is unavailable. */
@@ -233,34 +231,6 @@
       </a>
     {/each}
   </nav>
-</section>
-
-<section aria-labelledby="curriculum-heading" class="py-8 sm:py-10">
-  <div class="mb-6">
-    <h2 id="curriculum-heading" class="text-2xl font-semibold tracking-tight sm:text-3xl">Jobs by curriculum</h2>
-    <p class="mt-2 text-sm text-muted-foreground">Explore open jobs matched to your course. Check each posting for experience and other requirements.</p>
-  </div>
-  {#if curriculum}
-    {#if curriculum.updating}
-      <p class="mb-4 text-sm text-muted-foreground">Matching is in progress. Counts show jobs processed so far.</p>
-    {/if}
-    <nav aria-label="Browse by curriculum" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      {#each curriculum.tracks as track (track.id)}
-        <a href={resolve('/curriculum/[track]', { track: track.id })} class="group rounded-2xl border border-border bg-card p-5 transition-colors hover:border-brand hover:bg-brand-muted">
-          <span class="flex items-center justify-between gap-3">
-            <span class="text-base font-semibold">{track.label}</span>
-            <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand-strong" />
-          </span>
-          <span class="mt-3 block text-3xl font-semibold tabular-nums tracking-tight">{track.count.toLocaleString('en-US')}</span>
-          <span class="mt-1 block text-sm text-muted-foreground">matched jobs</span>
-        </a>
-      {:else}
-        <p class="text-sm text-muted-foreground">No curriculum filters are available yet.</p>
-      {/each}
-    </nav>
-  {:else}
-    <p class="text-sm text-muted-foreground">Curriculum counts temporarily unavailable.</p>
-  {/if}
 </section>
 
 {#if crafts.length > 0}
