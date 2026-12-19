@@ -33,5 +33,5 @@
      dropped: the hero measures itself against the viewport and adds its own vertical
      room, and a wrapper's padding on top of that pushes the fold. -->
 <div class="mx-auto w-full max-w-6xl px-4">
-  <HomeLandingView curriculum={data.curriculum} counts={data.counts} scale={data.scale} recentJobs={data.recentJobs} recentJobsTotal={data.recentJobsTotal} jobsPage={data.jobsPage} />
+  <HomeLandingView counts={data.counts} scale={data.scale} recentJobs={data.recentJobs} recentJobsTotal={data.recentJobsTotal} jobsPage={data.jobsPage} />
 </div>

@@ -270,10 +270,11 @@ calibration does not require a schema migration or per-job model calls.
 
 ## Public curriculum browsing
 
-The homepage shows enabled curriculum labels and current matched-job counts below
-experience levels. Each card opens `/curriculum/<track-id>`, a server-rendered,
+Curriculum browsing remains available at `/curriculum/<track-id>`, a server-rendered,
 paginated list using the shared job rows. Switching curriculum resets pagination.
 Labels follow the manager's existing mapping, including future enabled tracks.
+The homepage curriculum section is currently removed at the product owner's request;
+its loader no longer fetches curriculum counts.
 
 Public reads are `GET /api/v1/curriculum/tracks` and
 `GET /api/v1/curriculum/tracks/:track/jobs?limit=20&offset=0`. Both use the public
@@ -291,7 +292,7 @@ their existing skill-overlap semantics.
 Summary counts are cached for up to 60 seconds under mapping/matcher version keys.
 The result list rechecks public visibility on every request. A failed summary
 shows unavailable, rather than invented zero counts. While the bounded catalogue
-scan is incomplete, both pages explain that counts cover processed jobs so far.
+scan is incomplete, the results page explains that counts cover processed jobs so far.
 
 Deployment order: apply additive migrations 0231 and 0232 before releasing the
 app and worker. The concurrent index migration runs outside a transaction.
