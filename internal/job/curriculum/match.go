@@ -94,7 +94,7 @@ func New(c Config) (*Engine, error) {
 			for _, a := range s.Aliases {
 				a = strings.TrimSpace(a)
 				key := strings.ToLower(a)
-				if !clean(a, 64) || strings.ContainsAny(a, ",|") || aliases[key] {
+				if !clean(a, 64) || strings.Contains(a, "|") || (t.Profile == nil && strings.Contains(a, ",")) || aliases[key] {
 					return nil, fmt.Errorf("Skill aliases must be nonempty, at most 64 characters and unique within a track")
 				}
 				aliases[key] = true

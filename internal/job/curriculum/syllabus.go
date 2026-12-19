@@ -147,7 +147,7 @@ func ValidateAnalysis(a Analysis, source string) error {
 			return fmt.Errorf("invalid taught depth")
 		}
 		for _, s := range t.Aliases {
-			if !clean(s, 64) || strings.ContainsAny(s, ",|") {
+			if !clean(s, 64) || strings.Contains(s, "|") {
 				return fmt.Errorf("invalid skill alias")
 			}
 		}
@@ -234,7 +234,7 @@ func normalizeAnalysis(in Analysis) Analysis {
 		for j := range topic.Aliases {
 			topic.Aliases[j] = strings.TrimSpace(topic.Aliases[j])
 		}
-		if len(topic.Aliases) == 0 && clean(topic.Name, 64) && !strings.ContainsAny(topic.Name, ",|") {
+		if len(topic.Aliases) == 0 && clean(topic.Name, 64) && !strings.Contains(topic.Name, "|") {
 			topic.Aliases = []string{topic.Name}
 		}
 	}
