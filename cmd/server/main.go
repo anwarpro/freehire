@@ -268,6 +268,11 @@ func main() {
 		log.Fatalf("llm (resume extract): %v", err)
 	}
 	defer resumeExtractFlush()
+	curriculumLLM, curriculumFlush, err := llm.NewClient(cfg.Settings(cmp.Or(cfg.CurriculumModel, cfg.Model)), "curriculum-analysis")
+	if err != nil {
+		log.Fatalf("llm (curriculum): %v", err)
+	}
+	defer curriculumFlush()
 
 	// Dictation runs on the same gateway and the same key as the two clients above —
 	// an OpenAI-compatible endpoint serves /chat/completions and /audio/transcriptions
@@ -393,6 +398,7 @@ func main() {
 		AssistantLLM:                assistantLLM,
 		SearchIntentLLM:             intentLLM,
 		ResumeExtractLLM:            resumeExtractLLM,
+		CurriculumLLM:               curriculumLLM,
 		TypesafeAPIKey:              cfg.TypesafeAPIKey,
 		AssistantMaxSteps:           cfg.AssistantMaxSteps,
 		AssistantMaxPrompt:          cfg.AssistantMaxPrompt,

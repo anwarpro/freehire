@@ -229,3 +229,8 @@ rollout, review at least 20 real jobs and perform a configured-model/live worker
 acceptance check. A PR or local tests do not establish deployed matching quality.
 Rollback can retain all source/history tables while restoring the prior app;
 disable the new authoring path and retain the last safe mapping revision.
+
+The optional `CURRICULUM_MODEL` selects only the syllabus extraction model using
+the existing gateway and credential configuration. Unset, it uses `LLM_MODEL`.
+Changing models requires a new draft; existing completed results retain their
+original provenance. Paid access and user attribution still apply.
