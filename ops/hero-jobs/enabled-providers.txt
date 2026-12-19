@@ -24,6 +24,7 @@ wellfound
 jobstash
 cryptocurrencyjobs
 builtin
+glassdoor
 jazzhr
 jobvite
 breezy

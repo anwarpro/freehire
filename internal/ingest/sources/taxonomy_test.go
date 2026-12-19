@@ -14,6 +14,7 @@ var keyedProviders = func() []string {
 	for _, m := range whatjobsMarkets {
 		out = append(out, m.provider)
 	}
+	out = append(out, "glassdoor")
 	return out
 }()
 
