@@ -19,6 +19,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -227,6 +228,17 @@ func run() int {
 	// the cheap path actually reached rather than leaving it to be assumed (see writeTally).
 	tally := newWriteTally()
 	store := newDBStore(pool, enrich.Version, crawled, tally, seen)
+	// Paid source adapters use the same durable daily/monthly reservations as LinkedIn.
+	// A discovery cap never earns a stale-posting sweep.
+	if paid, ok := registry[provider].(interface{ RunChargeUSD() float64 }); ok && len(sourceCfg.Sources) > 0 {
+		if err := reserveApifyCollection(ctx, pool, "source-"+provider, paid.RunChargeUSD()); err != nil {
+			log.Printf("%s: %v", provider, err)
+			if errors.Is(err, errApifyCollectionPaused) {
+				return 0
+			}
+			return 1
+		}
+	}
 	if provider == "facebook-intake" {
 		crawlCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 		defer cancel()

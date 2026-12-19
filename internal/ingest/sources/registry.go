@@ -902,6 +902,9 @@ func All(c HTTPClient) map[string]Source {
 		// Darwinbox's careers API sits behind Cloudflare, which 403s the plain Go fingerprint.
 		registry["darwinbox"] = NewDarwinbox(fp)
 	}
+	if c == nil || os.Getenv("APIFY_TOKEN") != "" {
+		registry["googlejobs"] = NewGoogleJobs()
+	}
 	return registry
 }
 
