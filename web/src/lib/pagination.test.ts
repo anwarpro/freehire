@@ -245,3 +245,24 @@ describe('resumePage', () => {
     expect(resumePage('', '?q=go&page=2', 1)).toBe(2);
   });
 });
+
+
+describe('homepage page parameter', () => {
+  it('keeps other parameters and removes only its own parameter on page one', () => {
+    const params = new URLSearchParams('ref=source&jobs_page=3');
+    expect(pageHref('/', params, 2, 'jobs_page')).toBe('/?ref=source&jobs_page=2');
+    expect(pageHref('/', params, 1, 'jobs_page')).toBe('/?ref=source');
+    expect(params.get('jobs_page')).toBe('3');
+  });
+});
+
+
+describe('custom page size', () => {
+  it('counts and addresses twelve-row homepage pages without changing listing defaults', () => {
+    expect(pageCount(27, 12)).toBe(3);
+    expect(pageExists(3, 27, 12)).toBe(true);
+    expect(pageOffset(3, 12)).toBe(24);
+    expect(pageCount(27)).toBe(2);
+    expect(pageOffset(3)).toBe(40);
+  });
+});

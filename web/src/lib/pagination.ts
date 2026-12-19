@@ -105,15 +105,15 @@ export function pageWithinWindow(page: number): boolean {
 }
 
 /** Row offset the given page starts at. */
-export function pageOffset(page: number): number {
-  return (page - 1) * PAGE_SIZE;
+export function pageOffset(page: number, pageSize = PAGE_SIZE): number {
+  return (page - 1) * pageSize;
 }
 
 /** How many pages `total` matches make, capped at what the API will serve. Always
  *  at least 1: an empty result set is still one (empty) page. */
-export function pageCount(total: number | undefined): number {
+export function pageCount(total: number | undefined, pageSize = PAGE_SIZE): number {
   if (!total || total <= 0) return 1;
-  return Math.min(Math.ceil(total / PAGE_SIZE), MAX_PAGE);
+  return Math.min(Math.ceil(total / pageSize), MAX_PAGE);
 }
 
 /** Whether `page` addresses rows that exist, which is what a listing `load` has to
@@ -127,8 +127,8 @@ export function pageCount(total: number | undefined): number {
  *
  *  Page 1 always exists: a listing with nothing in it today is still a real landing
  *  page, and 404-ing it would drop a URL that refills tomorrow. */
-export function pageExists(page: number, total: number | undefined): boolean {
-  return page <= pageCount(total);
+export function pageExists(page: number, total: number | undefined, pageSize = PAGE_SIZE): boolean {
+  return page <= pageCount(total, pageSize);
 }
 
 /** Page numbers to render as links, with `null` marking an elided run.
@@ -157,17 +157,17 @@ export function pageWindow(current: number, total: number): (number | null)[] {
   return out;
 }
 
-/** `?page=N` applied to `params` — the query string as it stands in the ADDRESS BAR
+/** `?page=N` (or the caller's dedicated page parameter) applied to `params` — the query string as it stands in the ADDRESS BAR
  *  (see Pagination.svelte's prop note) — keeping every other param intact. Page 1
  *  drops the param entirely so the canonical first page has one address, not two.
  *
  *  Serialized with `toSearchString`, the same call the filter store's URL write
  *  uses, so paging can't swap the visitor onto a percent-escaped twin of the
  *  address they are already on. */
-export function pageHref(pathname: string, params: URLSearchParams, page: number): string {
+export function pageHref(pathname: string, params: URLSearchParams, page: number, pageParam = 'page'): string {
   const next = new URLSearchParams(params);
-  if (page <= 1) next.delete('page');
-  else next.set('page', String(page));
+  if (page <= 1) next.delete(pageParam);
+  else next.set(pageParam, String(page));
   const query = toSearchString(next);
   return query ? `${pathname}?${query}` : pathname;
 }
