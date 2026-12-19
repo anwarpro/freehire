@@ -162,6 +162,7 @@ func All(c HTTPClient) map[string]Source {
 		// job-listing API returns every open posting, fully detailed.
 		NewKeka(c),
 		NewBDJobs(limitedBDJobsGetter(c)),
+		NewATBJobs(c),
 		NewLinkedIn(c),
 		NewGupy(c),
 		// AppOne (Paychex): board = job-portal slug; one listing request per portal, bodies
