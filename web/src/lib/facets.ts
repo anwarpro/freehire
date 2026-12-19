@@ -369,6 +369,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   workatastartup: 'Work at a Startup', remoteok: 'RemoteOK', arc: 'Arc',
   jobstash: 'JobStash', globalpayments: 'Global Payments',
   usajobs: 'USAJobs', whatjobs: 'WhatJobs', ukgready: 'UKG Ready',
+  glassdoor: 'Glassdoor',
   devglobaljobs: 'Dev Global Jobs',
   indeed: 'Indeed',
   jettycloud: 'JettyCloud', '10ml': '10ML',

@@ -691,6 +691,9 @@ func All(c HTTPClient) map[string]Source {
 	// (c == nil, see Taxonomy) registers all four regardless, empty credential included.
 	// Conflating the two classified whatjobs — a CPC reseller of first-party ATS postings — as
 	// an ATS on every keyless host, so none of its copies was ever suppressed.
+	if c == nil || os.Getenv("APIFY_TOKEN") != "" {
+		registry["glassdoor"] = NewGlassdoor()
+	}
 	if key := os.Getenv("USAJOBS_API_KEY"); c == nil || key != "" {
 		registry["usajobs"] = NewUSAJobs(c, key)
 	}
