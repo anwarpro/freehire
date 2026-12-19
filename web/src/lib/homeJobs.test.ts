@@ -99,7 +99,7 @@ describe('homepage Bangladeshi employer jobs', () => {
   it('uses the same employer and country scope for View all jobs', () => {
     const params = new URLSearchParams(HOME_JOBS_QUERY);
     expect(params.get('countries')).toBe('bd');
-    expect(params.get('company_slug')?.split(',')).toEqual(['aci', 'ati', 'bdjobs-com', 'brac', 'brain-station-23', 'fronture-technologies', 'riseup-labs']);
+    expect(params.get('company_slug')?.split(',')).toEqual(expect.arrayContaining(['aci', 'ati', 'bdjobs-com', 'brac', 'brain-station-23', 'fronture-technologies', 'riseup-labs', 'ollyo', 'appifylab', 'authlab']));
     expect(params.get('sort')).toBe('posted_at');
     const scope = collectionBySlug('bangladeshi-employers')?.params;
     expect(scope?.company_slug).toBe(params.get('company_slug'));

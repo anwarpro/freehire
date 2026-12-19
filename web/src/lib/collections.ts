@@ -1,4 +1,5 @@
 import { HOME_TECH_CATEGORIES, HOME_COMMERCIAL_CATEGORIES } from './homeJobScope';
+import DOMESTIC_EMPLOYERS from './data/domesticEmployers.json';
 import type { FamilyIconName } from './familymarks';
 import { POPULAR_COLLECTION_FALLBACK } from './popularCollections';
 import type { Job } from './types';
@@ -51,7 +52,7 @@ export const FILTER_COLLECTIONS: FilterCollection[] = [
     // the existing single-valued collection scope and search OR semantics.
     params: {
       countries: 'bd',
-      company_slug: 'aci,ati,bdjobs-com,brac,brain-station-23,fronture-technologies,riseup-labs',
+      company_slug: DOMESTIC_EMPLOYERS.filter(employer => employer.decision === 'approved').flatMap(employer => employer.slugs).join(','),
       category: [...HOME_TECH_CATEGORIES, ...HOME_COMMERCIAL_CATEGORIES].join(','),
     },
     flag: 'bd',
