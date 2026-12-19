@@ -34,16 +34,19 @@ Keep the evidence table current when membership changes.
 
 The existing search API selects each level in order: intern, junior, middle,
 senior, lead, staff, principal, c_level, then unspecified. Within a level the
-existing `posted_at` descending sort applies. Select at most twelve in total,
+tech/IT roles precede sales/marketing, and the existing `posted_at` descending
+sort applies inside each group. General HR, finance, supply-chain and unknown
+categories are excluded. Homepage focus categories use the existing vocabulary
+and are defined in `web/src/lib/homeJobScope.ts`. Select at most twelve in total,
 querying the next level only when there is room. This selects junior jobs across
 the scoped catalogue before limiting; sorting only the newest twelve would lose
 older junior openings. No job-title guessing changes a vacancy's level.
 
-The server checks returned employer slug, country, open state and level again. If a
+The server checks returned employer slug, country, open state, category and level again. If a
 search filter is temporarily ignored, ineligible rows are dropped. A failed
 search leaves the existing unavailable state; no broad fallback is permitted.
 No work-mode restriction is applied: domestic onsite, hybrid and remote jobs are
-eligible. View all jobs preserves both employer identities and Bangladesh scope;
+eligible. View all jobs preserves employer identities, Bangladesh eligibility and tech/sales/marketing category scope;
 the full feed uses its existing newest-first ordering and controls.
 
 ## Delivery and verification

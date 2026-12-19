@@ -2,18 +2,21 @@ import { describe, expect, it, vi } from 'vitest';
 import { HOME_JOBS_QUERY, loadHomeJobs } from './homeJobs';
 import type { Job } from './types';
 import { collectionBySlug } from './collections';
+import { HOME_TECH_CATEGORIES, HOME_COMMERCIAL_CATEGORIES } from './homeJobScope';
 
 function job(slug: string, seniority = 'junior', extra: Partial<Job> = {}): Job {
   return {
     public_slug: slug, company_slug: 'ati', title: slug, countries: ['bd'],
-    enrichment: { seniority },
+    enrichment: { seniority, category: 'backend' },
     posted_at: '2026-12-18T00:00:00Z', ...extra,
   } as Job;
 }
 
 function searchFor(groups: Record<string, Job[]>) {
   return vi.fn(async (params: URLSearchParams, limit: number) => ({
-    items: (groups[params.get('seniority') ?? ''] ?? []).slice(0, limit),
+    items: (groups[params.get('seniority') ?? ''] ?? [])
+      .filter(j => params.get('category')?.split(',').includes(j.enrichment?.category ?? ''))
+      .slice(0, limit),
     hasMore: false,
   }));
 }
@@ -51,8 +54,8 @@ describe('homepage Bangladeshi employer jobs', () => {
     expect(result).toHaveLength(12);
     expect(result[0]?.public_slug).toBe('intern');
     expect(result.slice(1).every(j => j.enrichment?.seniority === 'junior')).toBe(true);
-    expect(search).toHaveBeenCalledTimes(2);
-    expect(search.mock.calls[1]?.[1]).toBe(11);
+    expect(search).toHaveBeenCalledTimes(3);
+    expect(search.mock.calls[2]?.[1]).toBe(11);
   });
 
   it('keeps the full level order and puts unclassified jobs last without guessing', async () => {
@@ -64,6 +67,24 @@ describe('homepage Bangladeshi employer jobs', () => {
 
   it('fails closed if search ignores seniority or employer filters', async () => {
     const search = vi.fn(async () => ({ items: [job('foreign', 'senior', { company_slug: 'nbdr' })], hasMore: false }));
+    expect(await loadHomeJobs(search)).toEqual([]);
+  });
+
+  it('prefers tech within a level while keeping sales/marketing and junior priority', async () => {
+    const role = (slug: string, seniority: string, category: string) => job(slug, seniority, { enrichment: { seniority, category } });
+    const search = searchFor({
+      junior: [role('sales', 'junior', 'sales'), role('marketing', 'junior', 'marketing'), role('developer', 'junior', 'frontend')],
+      senior: [role('senior-developer', 'senior', 'backend')],
+    });
+    expect((await loadHomeJobs(search)).map(j => j.public_slug)).toEqual(['developer', 'sales', 'marketing', 'senior-developer']);
+  });
+
+  it('rejects unrelated and unclassified roles even when a category filter is ignored', async () => {
+    const categories = ['hr', 'finance', 'logistics', 'operations', 'other', ''];
+    const search = vi.fn(async () => ({
+      items: categories.map(category => job(category || 'unknown', 'junior', { enrichment: { seniority: 'junior', category } })),
+      hasMore: false,
+    }));
     expect(await loadHomeJobs(search)).toEqual([]);
   });
 
@@ -83,5 +104,7 @@ describe('homepage Bangladeshi employer jobs', () => {
     const scope = collectionBySlug('bangladeshi-employers')?.params;
     expect(scope?.company_slug).toBe(params.get('company_slug'));
     expect(scope?.countries).toBe('bd');
+    expect(params.get('category')?.split(',')).toEqual([...HOME_TECH_CATEGORIES, ...HOME_COMMERCIAL_CATEGORIES]);
+    expect(scope?.category).toBe(params.get('category'));
   });
 });

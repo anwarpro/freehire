@@ -286,7 +286,7 @@
     <div>
       <p class="mb-2 text-xs font-medium uppercase tracking-widest text-brand-strong">FRESH OPPORTUNITIES</p>
       <h2 id="recent-jobs-heading" class="text-2xl font-semibold tracking-tight sm:text-3xl">Jobs at Bangladeshi companies</h2>
-      <p class="mt-2 text-sm text-muted-foreground">Intern and junior roles first, followed by other experience levels. Newest jobs first within each level.</p>
+      <p class="mt-2 text-sm text-muted-foreground">Tech and IT roles first within each experience level, plus sales and marketing. Intern and junior opportunities lead.</p>
     </div>
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- query appended to the resolved jobs route -->
     <a href={`${resolve('/jobs')}?${HOME_JOBS_QUERY}`} class="inline-flex items-center gap-2 text-sm font-medium text-brand-strong hover:underline">
