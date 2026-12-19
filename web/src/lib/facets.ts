@@ -361,13 +361,17 @@ function options(values: readonly string[], labels: Record<string, string> = {})
 // needs one. Used by sourceLabel for the dynamic (distribution-driven) source
 // select, so a source with a real job count renders with its proper name.
 export const SOURCE_LABELS: Record<string, string> = {
+  googlejobs: 'Google Jobs',
   bdjobs: 'BDJobs', linkedin: 'LinkedIn', careerpage: 'Company career pages', vivasoft: 'Vivasoft', cefalo: 'Cefalo',
+  atbjobs: 'atB Jobs',
   telegram: 'Telegram', greenhouse: 'Greenhouse', smartrecruiters: 'SmartRecruiters',
   bamboohr: 'BambooHR', successfactors: 'SAP SuccessFactors',
   workatastartup: 'Work at a Startup', remoteok: 'RemoteOK', arc: 'Arc',
   jobstash: 'JobStash', globalpayments: 'Global Payments',
   usajobs: 'USAJobs', whatjobs: 'WhatJobs', ukgready: 'UKG Ready',
+  glassdoor: 'Glassdoor',
   devglobaljobs: 'Dev Global Jobs',
+  indeed: 'Indeed',
   jettycloud: 'JettyCloud', '10ml': '10ML',
   edjoin: 'EDJOIN', weworkremotely: 'We Work Remotely', hackernews: 'Hacker News',
   cryptocurrencyjobs: 'Cryptocurrency Jobs', landingjobs: 'Landing.Jobs',

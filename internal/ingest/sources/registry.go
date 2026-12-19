@@ -162,6 +162,7 @@ func All(c HTTPClient) map[string]Source {
 		// job-listing API returns every open posting, fully detailed.
 		NewKeka(c),
 		NewBDJobs(limitedBDJobsGetter(c)),
+		NewATBJobs(c),
 		NewLinkedIn(c),
 		NewGupy(c),
 		// AppOne (Paychex): board = job-portal slug; one listing request per portal, bodies
@@ -690,8 +691,14 @@ func All(c HTTPClient) map[string]Source {
 	// (c == nil, see Taxonomy) registers all four regardless, empty credential included.
 	// Conflating the two classified whatjobs — a CPC reseller of first-party ATS postings — as
 	// an ATS on every keyless host, so none of its copies was ever suppressed.
+	if c == nil || os.Getenv("APIFY_TOKEN") != "" {
+		registry["glassdoor"] = NewGlassdoor()
+	}
 	if key := os.Getenv("USAJOBS_API_KEY"); c == nil || key != "" {
 		registry["usajobs"] = NewUSAJobs(c, key)
+	}
+	if c == nil || os.Getenv("APIFY_TOKEN") != "" {
+		registry["indeed"] = NewIndeed()
 	}
 	if key := os.Getenv("REED_API_KEY"); c == nil || key != "" {
 		registry["reed"] = NewReed(c, key)
@@ -901,6 +908,9 @@ func All(c HTTPClient) map[string]Source {
 		registry["gradcracker"] = NewGradcracker(pacedGradcracker(fp), 0)
 		// Darwinbox's careers API sits behind Cloudflare, which 403s the plain Go fingerprint.
 		registry["darwinbox"] = NewDarwinbox(fp)
+	}
+	if c == nil || os.Getenv("APIFY_TOKEN") != "" {
+		registry["googlejobs"] = NewGoogleJobs()
 	}
 	return registry
 }

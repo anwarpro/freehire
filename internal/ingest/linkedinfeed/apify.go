@@ -1,23 +1,20 @@
 package linkedinfeed
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"regexp"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/strelov1/freehire/internal/ingest/sources"
 )
 
 const companyActor = "automatic~linkedin-company-posts-scraper"
 const groupActor = "steadyfetch~linkedin-group-posts-scraper"
 const apifyURL = "https://api.apify.com/v2"
-const maxResponseBytes = 4 << 20
 
 // Apify uses start/poll/dataset requests, never a retry of the paid start request.
 // The remote timeout and charge cap still apply if the local worker disconnects.
@@ -31,62 +28,12 @@ func NewApify(c Config) *Apify {
 	return &Apify{config: c, baseURL: apifyURL, client: &http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}}
 }
 
-type actorRun struct {
-	ID      string `json:"id"`
-	Status  string `json:"status"`
-	Dataset string `json:"defaultDatasetId"`
-	Store   string `json:"defaultKeyValueStoreId"`
-}
-type runResponse struct {
-	Data actorRun `json:"data"`
-}
+type actorRun = sources.ApifyRun
 
 var resourceID = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,100}$`)
 
 func (a *Apify) request(ctx context.Context, method, path string, input any, out any) error {
-	var body io.Reader
-	if input != nil {
-		b, e := json.Marshal(input)
-		if e != nil {
-			return e
-		}
-		body = bytes.NewReader(b)
-	}
-	req, e := http.NewRequestWithContext(ctx, method, a.baseURL+path, body)
-	if e != nil {
-		return fmt.Errorf("Apify request could not be prepared")
-	}
-	req.Header.Set("Authorization", "Bearer "+a.config.token)
-	req.Header.Set("Accept", "application/json")
-	if input != nil {
-		req.Header.Set("Content-Type", "application/json")
-	}
-	res, e := a.client.Do(req)
-	if e != nil {
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		return fmt.Errorf("Apify request failed; check connectivity (the start request is not retried)")
-	}
-	defer res.Body.Close()
-	// Do not echo remote bodies: provider errors may contain credentials or inputs.
-	if res.StatusCode < 200 || res.StatusCode >= 300 {
-		return fmt.Errorf("Apify HTTP %d; check the API token, actor permissions, account credit and run limits", res.StatusCode)
-	}
-	b, e := io.ReadAll(io.LimitReader(res.Body, maxResponseBytes+1))
-	if e != nil {
-		return fmt.Errorf("Apify response could not be read")
-	}
-	if len(b) > maxResponseBytes {
-		return fmt.Errorf("Apify response exceeds the 4 MiB limit")
-	}
-	if out == nil {
-		return nil
-	}
-	if e = json.Unmarshal(b, out); e != nil {
-		return fmt.Errorf("Apify returned an invalid JSON response")
-	}
-	return nil
+	return sources.NewApifyTransport(a.client, a.baseURL, a.config.token).Request(ctx, method, path, input, out)
 }
 
 func (a *Apify) FetchPosts(ctx context.Context, raw string) (posts []Post, err error) {
@@ -271,57 +218,6 @@ func postIdentity(raw string) (string, string, error) {
 	return "", "", fmt.Errorf("Apify returned an unrecognized LinkedIn post URL")
 }
 
-func (a *Apify) run(ctx context.Context, actor string, input any, charge float64, timeout, memory, maxItems int) (result actorRun, err error) {
-	params := url.Values{"timeout": {strconv.Itoa(timeout)}, "memory": {strconv.Itoa(memory)}, "maxTotalChargeUsd": {fmt.Sprintf("%.2f", charge)}, "restartOnError": {"false"}, "waitForFinish": {"1"}, "maxItems": {strconv.Itoa(maxItems)}}
-	var response runResponse
-	if e := a.request(ctx, http.MethodPost, "/acts/"+actor+"/runs?"+params.Encode(), input, &response); e != nil {
-		return actorRun{}, e
-	}
-	run := response.Data
-	if !resourceID.MatchString(run.ID) {
-		return actorRun{}, fmt.Errorf("Apify returned an invalid run ID")
-	}
-	terminal := false
-	defer func() {
-		if err != nil {
-			err = fmt.Errorf("Apify run %s: %w", run.ID, err)
-		}
-		if !terminal {
-			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-			defer cancel()
-			_ = a.request(cleanup, http.MethodPost, "/actor-runs/"+run.ID+"/abort", nil, nil)
-		}
-	}()
-	for {
-		switch run.Status {
-		case "SUCCEEDED":
-			terminal = true
-		case "FAILED", "TIMED-OUT", "ABORTED":
-			terminal = true
-			return actorRun{}, fmt.Errorf("Apify run %s ended with status %s", run.ID, run.Status)
-		case "READY", "RUNNING", "TIMING-OUT", "ABORTING":
-			timer := time.NewTimer(time.Second)
-			select {
-			case <-ctx.Done():
-				timer.Stop()
-				return actorRun{}, ctx.Err()
-			case <-timer.C:
-			}
-			if e := a.request(ctx, http.MethodGet, "/actor-runs/"+run.ID+"?waitForFinish=5", nil, &response); e != nil {
-				return actorRun{}, e
-			}
-			if response.Data.ID != run.ID {
-				return actorRun{}, fmt.Errorf("Apify returned a different run identity")
-			}
-			run = response.Data
-			continue
-		default:
-			return actorRun{}, fmt.Errorf("Apify returned an unknown run status")
-		}
-		break
-	}
-	if !resourceID.MatchString(run.Dataset) {
-		return actorRun{}, fmt.Errorf("Apify run has no valid dataset")
-	}
-	return run, nil
+func (a *Apify) run(ctx context.Context, actor string, input any, charge float64, timeout, memory, maxItems int) (actorRun, error) {
+	return sources.NewApifyTransport(a.client, a.baseURL, a.config.token).Run(ctx, actor, input, charge, timeout, memory, maxItems)
 }

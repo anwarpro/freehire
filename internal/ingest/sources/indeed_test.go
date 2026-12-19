@@ -1,0 +1,79 @@
+package sources
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+const indeedFixture = `[{"id": "cd84b0a277f6128d", "url": "https://www.indeed.com/viewjob?jk=cd84b0a277f6128d", "positionName": "Backend Developer", "company": "Example Ltd", "location": "Remote, India", "descriptionHTML": "<p>Build Go APIs.</p><script>bad()</script>"}]`
+
+func TestIndeedMappingAndRefusal(t *testing.T) {
+	var rows []indeedRow
+	if err := json.Unmarshal([]byte(indeedFixture), &rows); err != nil {
+		t.Fatal(err)
+	}
+	jobs, err := parseIndeedRows(append(rows, rows...))
+	if err != nil || len(jobs) != 1 {
+		t.Fatalf("jobs=%+v err=%v", jobs, err)
+	}
+	j := jobs[0]
+	if j.Title != "Backend Developer" || j.Company != "Example Ltd" || strings.Contains(j.Description, "<script") || !strings.Contains(j.Description, "Build Go APIs.") || j.Remote || j.PostedAt != nil {
+		t.Fatalf("field parity: %+v", j)
+	}
+	if _, err := parseIndeedRows(nil); err == nil {
+		t.Fatal("empty output must not masquerade as a verified empty source")
+	}
+	if _, err := parseIndeedRows(make([]indeedRow, 21)); err == nil {
+		t.Fatal("overflow accepted")
+	}
+	rows[0].Company = ""
+	if _, err := parseIndeedRows(rows); err == nil {
+		t.Fatal("incomplete output accepted")
+	}
+}
+func TestIndeedPaidWire(t *testing.T) {
+	t.Setenv("APIFY_TOKEN", "test-token")
+	starts := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer test-token" || r.URL.Query().Has("token") {
+			t.Error("credentials not confined to authorization header")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost && strings.Contains(r.URL.Path, "/acts/"):
+			starts++
+			if r.URL.Query().Get("maxTotalChargeUsd") != "0.10" || r.URL.Query().Get("maxItems") != "20" || r.URL.Query().Get("restartOnError") != "false" {
+				t.Error("missing remote budget bounds")
+			}
+			var input map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+				t.Fatal(err)
+			}
+			if input["maxItems"] != float64(20) && input["maxItemsPerSearch"] != float64(20) {
+				t.Error("missing actor item bound")
+			}
+			w.Write([]byte(`{"data":{"id":"run1","status":"SUCCEEDED","defaultDatasetId":"data1"}}`))
+		case r.Method == http.MethodGet && strings.Contains(r.URL.Path, "/datasets/"):
+			if r.URL.Query().Get("limit") != "21" {
+				t.Error("missing overflow sentinel")
+			}
+			w.Write([]byte(indeedFixture))
+		default:
+			t.Fatalf("unexpected request %s", r.URL.Path)
+		}
+	}))
+	defer server.Close()
+	source := NewIndeed().(indeed)
+	source.api = NewApifyTransport(server.Client(), server.URL, "test-token")
+	jobs, err := source.Fetch(context.Background(), CompanyEntry{})
+	if err != nil || len(jobs) != 1 || starts != 1 {
+		t.Fatalf("jobs=%v starts=%d err=%v", jobs, starts, err)
+	}
+	if _, ok := any(source).(selfClosing); !ok {
+		t.Fatal("bounded search must not earn stale closure")
+	}
+}

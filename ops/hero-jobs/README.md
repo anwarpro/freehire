@@ -257,7 +257,7 @@ Australia, Germany, Netherlands, Ireland and New Zealand. This is a bounded disc
 
 Search has a $0.10 actor charge cap, 180-second remote timeout, no paid start
 retry, and no company/contact enrichment add-ons. It shares durable reservations
-with automatic LinkedIn page/group collection: at most $0.50
+with automatic LinkedIn page/group collection: at most $1.00
 per Bangladesh calendar day and $15 per UTC calendar month. The full maximum
 charge is reserved before the paid start and never refunded automatically, even
 if a request fails or the worker crashes. Every collection key has a 24-hour

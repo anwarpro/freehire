@@ -15,7 +15,7 @@ import (
 var errApifyCollectionPaused = errors.New("Apify collection paused")
 
 // Reserve the full run cap, never refund it on errors or ambiguous starts.
-// All automatic LinkedIn/Facebook paid collections share $0.50/day and $15/month.
+// All automatic paid collections share $1.00/day and $15/month.
 // The remaining $4 of the requested $19 covers platform fees; an account-level
 // $19 usage limit must also be set in Apify to bound unrelated usage and overhead.
 func reserveApifyCollection(ctx context.Context, pool *pgxpool.Pool, key string, charge float64) error {
