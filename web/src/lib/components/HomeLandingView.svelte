@@ -1,10 +1,12 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import Pagination from './Pagination.svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { ArrowRight, BriefcaseBusiness, Globe2, Search, ShieldCheck } from '@lucide/svelte';
   import FilterModal from './filters/FilterModal.svelte';
   import HeaderSearch from './HeaderSearch.svelte';
-  import { HOME_JOBS_QUERY } from '#lib/homeJobs.js';
+  import { HOME_JOBS_QUERY, HOME_JOB_PAGE_SIZE } from '#lib/homeJobs.js';
   import JobRow from './JobRow.svelte';
   import { ROLE_PLACEHOLDER } from '#lib/placeholderRoles.js';
   import { api } from '#lib/api.js';
@@ -22,6 +24,8 @@
     counts,
     scale,
     recentJobs = null,
+    recentJobsTotal = 0,
+    jobsPage = 1,
   }: {
     /** The unfiltered category, country and seniority distributions, or null when the call
      *  failed. Feeds both rows of chips below and — handed to the box — the empty
@@ -32,6 +36,8 @@
     scale: CatalogScale | null;
     /** Junior-first jobs from reviewed Bangladeshi employers; null if search is unavailable. */
     recentJobs?: Job[] | null;
+    recentJobsTotal?: number;
+    jobsPage?: number;
   } = $props();
 
   /** How many shortcuts each row draws. The dropdown offers ten crafts; six and three
@@ -285,7 +291,7 @@
   <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
     <div>
       <p class="mb-2 text-xs font-medium uppercase tracking-widest text-brand-strong">FRESH OPPORTUNITIES</p>
-      <h2 id="recent-jobs-heading" class="text-2xl font-semibold tracking-tight sm:text-3xl">Jobs at Bangladeshi companies</h2>
+      <h2 id="recent-jobs-heading" class="scroll-mt-20 text-2xl font-semibold tracking-tight sm:text-3xl">Jobs at Bangladeshi companies</h2>
       <p class="mt-2 text-sm text-muted-foreground">Tech and IT roles first within each experience level, plus sales and marketing. Intern and junior opportunities lead.</p>
     </div>
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- query appended to the resolved jobs route -->
@@ -303,6 +309,16 @@
         <li class="min-w-0"><JobRow {job} /></li>
       {/each}
     </ul>
+  {/if}
+  {#if recentJobs !== null && recentJobs.length > 0 && recentJobsTotal > 0}
+    <p class="mt-5 text-center text-sm text-muted-foreground">
+      Showing {(jobsPage - 1) * HOME_JOB_PAGE_SIZE + 1}–{(jobsPage - 1) * HOME_JOB_PAGE_SIZE + recentJobs.length} of {recentJobsTotal} jobs
+    </p>
+  {/if}
+  {#if recentJobs !== null}
+    <Pagination current={jobsPage} total={Math.max(1, Math.ceil(recentJobsTotal / HOME_JOB_PAGE_SIZE))}
+      pathname={page.url.pathname} params={new URLSearchParams(page.url.search)} pageParam="jobs_page"
+      anchor="recent-jobs-heading" label="Bangladeshi job pages" />
   {/if}
 </section>
 

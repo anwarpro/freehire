@@ -44,7 +44,7 @@ describe('homepage recent Bangladesh jobs', () => {
   it('preserves search, counts and scale when recent jobs fail', async () => {
     searchJobs.mockRejectedValue(new Error('Search unavailable'));
     expect(await visit()).toEqual({
-      counts: { total: 3 }, scale: { companies: 2 }, recentJobs: null,
+      counts: { total: 3 }, scale: { companies: 2 }, recentJobs: null, jobsPage: 1, recentJobsTotal: 0,
     });
   });
 
@@ -59,6 +59,24 @@ describe('homepage recent Bangladesh jobs', () => {
     expect(await visit()).toMatchObject({
       counts: null, scale: null, recentJobs: [{ public_slug: 'latest-role' }],
     });
+  });
+
+  it('keeps homepage job pages on home and passes the global offset', async () => {
+    expect(await visit('/?jobs_page=2')).toMatchObject({ jobsPage: 2, recentJobsTotal: 40 });
+    const expected = new URLSearchParams(HOME_JOBS_QUERY);
+    expected.set('category', HOME_TECH_CATEGORIES.join(','));
+    expected.set('seniority', 'intern');
+    expect(searchJobs).toHaveBeenCalledWith(expected, 12, 12);
+  });
+
+  it('returns 404 for pages outside the window before making API calls', async () => {
+    await expect(visit('/?jobs_page=101')).rejects.toMatchObject({ status: 404 });
+    expect(searchJobs).not.toHaveBeenCalled();
+  });
+
+  it('returns 404 for pages past the actual result count', async () => {
+    searchJobs.mockResolvedValue({ items: [], total: 0 });
+    await expect(visit('/?jobs_page=2')).rejects.toMatchObject({ status: 404 });
   });
 
   it('preserves legacy filtered links without making homepage requests', async () => {

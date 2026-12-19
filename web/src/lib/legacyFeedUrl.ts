@@ -9,8 +9,8 @@
  *  Three of them the app itself reads on this route: every guarded page bounces a
  *  signed-out visitor here with `?auth=required&redirect=…`, and a failed OAuth
  *  callback arrives as `?auth_error` (TopBar's afterNavigate). `ref` belongs to the
- *  referral links. Nothing else in web/src reads a query parameter on the homepage. */
-const LANDING_PARAMS = new Set(['auth', 'auth_error', 'redirect', 'ref']);
+ *  referral links. `jobs_page` addresses the homepage job section. Other filters still belong to /jobs. */
+const LANDING_PARAMS = new Set(['auth', 'auth_error', 'redirect', 'ref', 'jobs_page']);
 
 /** Campaign tails, which nothing reads at all — they are for whatever is measuring the
  *  visit. Matched by prefix because the family is open-ended. */

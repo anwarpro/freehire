@@ -33,14 +33,23 @@
     total,
     pathname,
     params,
+    pageParam = 'page',
+    anchor = '',
+    label = 'Pagination',
   }: {
     current: number;
     total: number;
     pathname: string;
     params: URLSearchParams;
+    pageParam?: string;
+    anchor?: string;
+    label?: string;
   } = $props();
 
   const pages = $derived(pageWindow(current, total));
+  function href(target: number): string {
+    return `${pageHref(pathname, params, target, pageParam)}${anchor ? `#${anchor}` : ''}`;
+  }
 </script>
 
 <!-- eslint-disable svelte/no-navigation-without-resolve -- every href here is built
@@ -50,10 +59,10 @@
      Reported per-element rather than per-line, so it can't be silenced inline. -->
 
 {#if total > 1}
-  <nav class="mt-6 flex flex-wrap items-center justify-center gap-1" aria-label="Pagination">
+  <nav class="mt-6 flex flex-wrap items-center justify-center gap-1" aria-label={label}>
     {#if current > 1}
       <a
-        href={pageHref(pathname, params, current - 1)}
+        href={href(current - 1)}
         rel="prev"
         class="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
       >
@@ -73,7 +82,7 @@
         </span>
       {:else}
         <a
-          href={pageHref(pathname, params, page)}
+          href={href(page)}
           class="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
         >
           {page}
@@ -83,7 +92,7 @@
 
     {#if current < total}
       <a
-        href={pageHref(pathname, params, current + 1)}
+        href={href(current + 1)}
         rel="next"
         class="rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
       >
