@@ -600,6 +600,27 @@ type CurriculumScanState struct {
 	LastError      string             `json:"last_error"`
 }
 
+type CurriculumSyllabus struct {
+	ID               int64              `json:"id"`
+	TrackID          string             `json:"track_id"`
+	Label            string             `json:"label"`
+	Cohort           string             `json:"cohort"`
+	Source           string             `json:"source"`
+	SourceHash       string             `json:"source_hash"`
+	AnalysisVersion  string             `json:"analysis_version"`
+	Model            string             `json:"model"`
+	Status           string             `json:"status"`
+	Chunks           []byte             `json:"chunks"`
+	Results          []byte             `json:"results"`
+	Attempts         int64              `json:"attempts"`
+	LeaseUntil       pgtype.Timestamptz `json:"lease_until"`
+	Error            string             `json:"error"`
+	CreatedBy        pgtype.Int8        `json:"created_by"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	PublishedVersion pgtype.Int8        `json:"published_version"`
+	PublishedAt      pgtype.Timestamptz `json:"published_at"`
+}
+
 type Cv struct {
 	UserID             int64              `json:"user_id"`
 	Title              string             `json:"title"`

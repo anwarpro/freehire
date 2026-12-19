@@ -488,6 +488,7 @@ type Querier interface {
 	// outcome the real submission would hit, so there is nothing a retry here would fix either.
 	ClaimAutoApplyPreviewBatch(ctx context.Context, arg ClaimAutoApplyPreviewBatchParams) ([]ClaimAutoApplyPreviewBatchRow, error)
 	ClaimCompanyCareerDiscovery(ctx context.Context) (CompanyCareerDiscovery, error)
+	ClaimCurriculumSyllabus(ctx context.Context, id int64) (CurriculumSyllabus, error)
 	// The daily cap: claims one of a user's 20 writes for the UTC day, and returns no row
 	// once they are spent, which the caller turns into a 429.
 	ClaimDictionaryGapWrite(ctx context.Context, arg ClaimDictionaryGapWriteParams) (int32, error)
@@ -1157,6 +1158,7 @@ type Querier interface {
 	// (ties broken by value), serving the searchable option list for the subindustry facet.
 	// Counts are unconditional — they do not reflect other active list filters.
 	CompanySubindustries(ctx context.Context) ([]CompanySubindustriesRow, error)
+	CompleteCurriculumSection(ctx context.Context, arg CompleteCurriculumSectionParams) (CurriculumSyllabus, error)
 	// Drop the entries for removals that landed. Deleting a document that was never indexed is
 	// a no-op in Meilisearch, so "landed" includes the common case where the job had no document
 	// to begin with — there is nothing to distinguish and nothing to retry.
@@ -1316,6 +1318,7 @@ type Querier interface {
 	// CountRecentCompanyFeedback. A revival takes the ON CONFLICT branch and leaves
 	// created_at untouched, so this only grows on genuinely new rows.
 	CountRecentCompanyProcessReports(ctx context.Context, arg CountRecentCompanyProcessReportsParams) (int64, error)
+	CountRecentCurriculumSyllabuses(ctx context.Context, createdBy pgtype.Int8) (int64, error)
 	CountRecentRepliesByUser(ctx context.Context, arg CountRecentRepliesByUserParams) (int64, error)
 	// Rate-limit count: threads a user opened since a cutoff. Served by
 	// threads_author_created_idx.
@@ -1372,6 +1375,7 @@ type Querier interface {
 	CreateCV(ctx context.Context, arg CreateCVParams) (CreateCVRow, error)
 	CreateCompanySourceImport(ctx context.Context, arg CreateCompanySourceImportParams) (CompanySourceImport, error)
 	CreateCompanySourceReviewEvent(ctx context.Context, arg CreateCompanySourceReviewEventParams) error
+	CreateCurriculumSyllabus(ctx context.Context, arg CreateCurriculumSyllabusParams) (CurriculumSyllabus, error)
 	CreateExperienceEmployment(ctx context.Context, arg CreateExperienceEmploymentParams) (CreateExperienceEmploymentRow, error)
 	CreateFacebookGroupSource(ctx context.Context, arg CreateFacebookGroupSourceParams) (FacebookGroupSource, error)
 	// File one person's claim that they applied to a posting and were never answered.
@@ -2213,6 +2217,7 @@ type Querier interface {
 	// host; the caller repeats it until a batch comes back short. A match currently leased by
 	// another pass is left to that pass, and SKIP LOCKED steps over one being claimed now.
 	ExpireStaleSubscriptionMatches(ctx context.Context, arg ExpireStaleSubscriptionMatchesParams) (int64, error)
+	FailCurriculumSection(ctx context.Context, arg FailCurriculumSectionParams) error
 	// Record a failed attempt: bump attempts, store the error, and dead-letter (set
 	// failed_at) once the applicable bound is reached. The lease (claimed_at) is
 	// intentionally left in place — its expiry gates the retry to a later run and
@@ -2281,6 +2286,7 @@ type Querier interface {
 	// whole pair (year and month together) exactly when its year is currently NULL — filling just
 	// a month onto a year the user already entered would silently change a date they set.
 	FillExperienceEmploymentBlanks(ctx context.Context, arg FillExperienceEmploymentBlanksParams) (FillExperienceEmploymentBlanksRow, error)
+	FindCurriculumSyllabus(ctx context.Context, arg FindCurriculumSyllabusParams) (CurriculumSyllabus, error)
 	// Import's match: the caller's employment with this company and role, compared case-
 	// insensitively because a CV, a chat and a form will each capitalise them differently.
 	// There is no unique constraint behind this on purpose (a second stint at the same employer
@@ -2510,6 +2516,7 @@ type Querier interface {
 	GetCurriculumConfig(ctx context.Context) (CurriculumConfig, error)
 	GetCurriculumMatch(ctx context.Context, jobID int64) (CurriculumMatch, error)
 	GetCurriculumScan(ctx context.Context) (CurriculumScanState, error)
+	GetCurriculumSyllabus(ctx context.Context, id int64) (CurriculumSyllabus, error)
 	// One candidate's application to one vacancy, if any — whether it reached the employer is
 	// sent_at, whether a delivery is in flight is a sending_at younger than the claim's two
 	// minutes. Read by the apply form ("already applied") and by Apply to tell the three
@@ -4004,6 +4011,7 @@ type Querier interface {
 	ListCurriculumJobs(ctx context.Context, arg ListCurriculumJobsParams) ([]ListCurriculumJobsRow, error)
 	ListCurriculumReviewEvents(ctx context.Context, arg ListCurriculumReviewEventsParams) ([]ListCurriculumReviewEventsRow, error)
 	ListCurriculumSeed(ctx context.Context, arg ListCurriculumSeedParams) ([]int64, error)
+	ListCurriculumSyllabuses(ctx context.Context) ([]ListCurriculumSyllabusesRow, error)
 	// The next page of bindings to reconcile, each with the plan that decides its role.
 	//
 	// The plan comes back WITH the link, in one read, because resolving it separately would be
@@ -5732,6 +5740,7 @@ type Querier interface {
 	// The `count = 1` condition is what makes this safe: a phrase two people have searched
 	// survives however old it is, so a seasonal query does not vanish between seasons.
 	PruneSearchQueries(ctx context.Context, before pgtype.Timestamptz) (int64, error)
+	PublishCurriculumSyllabus(ctx context.Context, arg PublishCurriculumSyllabusParams) error
 	// Depth and age only: this queue carries neither attempts nor failed_at, because
 	// DeletePushTickets removes a ticket on every terminal receipt outcome and an
 	// unprocessed batch (Expo unreachable) simply stays queued for the next run. There is no

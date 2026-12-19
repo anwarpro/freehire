@@ -63,6 +63,12 @@
       {#if current.evidence.matches.length === 0}<p class="mt-3 text-sm text-muted-foreground">No configured skill rules matched. You can still apply a reviewer label.</p>{/if}
       {#each current.evidence.matches as match (match.track_id)}
         <div class="mt-3"><h4 class="text-sm font-semibold">{curriculumLabel(match.track_id, current.tracks)}</h4>
+          {#if match.assessment}
+            <p class="mt-2 text-sm">{match.assessment.decision === 'automatic' ? 'Automatic curriculum level' : match.assessment.decision === 'partial' ? 'Partial overlap — review needed' : 'Insufficient evidence — review needed'} · {match.assessment.covered}/{match.assessment.required} required technical skills covered · {match.assessment.cohort || 'Published curriculum'} (version {match.assessment.syllabus_id})</p>
+            <ul class="mt-2 space-y-3">{#each match.assessment.items as item (item.skill)}<li class="rounded-md bg-muted p-2 text-sm"><p class="font-medium">{item.skill}: {item.covered ? 'Covered' : item.depth_gap ? 'Taught depth does not establish the required depth' : 'Not covered by this curriculum'}</p><blockquote class="mt-1 whitespace-pre-wrap break-words">Job: {item.job_text}</blockquote>{#if item.topic}<p class="mt-1">{item.topic.name} · {item.topic.depth} · {item.topic.subtopics.join(', ')}</p>{#each item.topic.evidence as quote (quote)}<blockquote class="mt-1 whitespace-pre-wrap break-words">Curriculum: {quote}</blockquote>{/each}{/if}</li>{/each}</ul>
+            {#each match.assessment.unresolved as text (text)}<p class="mt-2 text-sm">Needs interpretation: {text}</p>{/each}
+            {#each match.assessment.constraints as text (text)}<p class="mt-2 text-sm">Separate eligibility constraint: {text}</p>{/each}
+          {:else}<p class="mt-2 text-xs text-muted-foreground">Legacy skill-rule overlap; a full syllabus has not been published for this track.</p>{/if}
           <ul class="mt-2 space-y-2">{#each match.evidence as evidence (evidence.skill)}<li class="text-sm"><p><strong>{evidence.skill}</strong> · {evidence.kind === 'title' ? 'Job title' : evidence.kind === 'mentioned' ? 'Mentioned; requirement strength unspecified' : evidence.kind === 'preferred' ? 'Preferred' : 'Required'} · alias “{evidence.alias}”</p><blockquote class="mt-1 break-words border-l-2 border-border pl-3 text-muted-foreground">{evidence.text}</blockquote></li>{/each}</ul>
         </div>
       {/each}

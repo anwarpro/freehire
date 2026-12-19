@@ -2,7 +2,7 @@
 
 This feature covers editable curriculum mapping (Q02), manual badges (Q06) and
 explainable automatic suggestions (M01) as one workflow. It is private to the
-internal team at **Team workspace → Curriculum jobs**. It uses job requirement
+internal team at **Team workspace → Curriculum jobs**. Its original manual rules use job requirement
 text, not a model, and does not send student messages or claim student eligibility.
 
 ## Approved editable defaults
@@ -151,3 +151,81 @@ production rollout and initial matching are a separate deployment step.
 Student profiles, job–student links, notification tracking, student suitability
 suggestions and the job discussion bot remain separate later workflows. This
 feature makes no model calls and sends no messages.
+
+
+## Full syllabus AI analysis and automatic levels
+
+Admins can open **Analyze a full curriculum** in Curriculum jobs, select or name
+an admin-owned level, enter a batch/version, and paste plain text or the course
+JSON export (`data → milestone → module → unit`). A settled paste automatically
+saves a draft. The browser requests one analysis start; the server continues the
+bounded analysis in the background, even if the panel closes. Progress is durable
+per section. After a restart, **Resume saved analysis** reclaims an expired lease
+without repeating completed sections. Retry is explicit after a failed section.
+
+The input limit is 3 MiB. Course exports preserve all instructional names and
+post/instruction bodies while excluding internal IDs and media/account metadata
+from model input. The original source remains available only to admins. Long
+normalized text is split into at most 20 sections of 18,000 Unicode characters.
+Each call has the shared model timeout and a 10,000-token generation ceiling.
+There are at most four new drafts per admin per rolling day, 40 claimed attempts
+per draft, and a 35-minute background-run deadline. Identical source/name/level/
+batch/model/prompt submissions reuse the draft, including at the daily ceiling.
+
+AI produces canonical skill names, aliases, specific subtopics, supported taught
+depth and literal source excerpts. Every excerpt is checked against the supplied
+section. Admins can correct/remove/add skills and inspect their source before
+publishing. Depth describes instructional coverage, not student proficiency.
+Marketing summaries alone are not sufficient evidence of a taught technology.
+Private curriculum exports and their detailed assessments stay outside the repository.
+
+**Publish curriculum and refresh job levels** writes the profile and mapping
+history and queues the existing catalogue rebuild atomically. Failed/unpublished
+drafts never replace active mappings. A stable level has one currently published
+profile; batch versions remain separately stored and are never unioned implicitly.
+Re-publishing an older version is an explicit admin action. Source/model results
+remain separate from admin corrections recorded in mapping snapshots.
+
+The `coverage-v1` launch policy is conservative: at least two explicit required
+technical skills, all covered at practiced/applied depth, no unresolved requirement
+clauses, and no truncated posting. Shared skill canonicalization recognizes
+synonyms; curriculum-specific aliases remain supported. Simple alternatives are
+accepted when one is covered; complex mixed alternatives require review. Preferred
+or incidental skills cannot establish an automatic level. Advanced/expert job
+depth is not established merely by a course project. Missing skills, depth gaps,
+unresolved requirements and separate eligibility constraints are displayed with
+job and syllabus excerpts. Semantically ambiguous prose stays **needs review**;
+matching does not spend on a new model call per job/view.
+
+Published profiles use this policy; existing manual tracks retain their alias
+policy until replaced, visibly distinguished in the job evidence panel. Both
+reuse the existing queue, filters, stable track IDs and human override/staleness
+rules. Full profile topics are separate from the legacy 30-skill rule summary.
+Public job/search data and student records are unchanged.
+
+Migration `0230_curriculum_syllabuses.sql` must run before the new API. Admin
+session-cookie access is checked on every operation and again around each model
+step. Analysis start also requires the existing paid-AI entitlement and attributes
+calls to the initiating user with `feature:curriculum-analysis`. No entitlement is
+granted by this feature. Draft creation/review and publishing cached results make
+no model call; they do not need paid entitlement. Model changes require a fresh
+draft rather than mixing results from different models.
+
+New private routes, under `/api/v1/team/curriculum`:
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/syllabuses` | Latest 100 drafts/versions and progress |
+| POST | `/syllabuses` | Validate/persist or reuse a draft |
+| GET | `/syllabuses/:id` | Progress, analysis; `?include_source=true` explicitly includes original source |
+| POST | `/syllabuses/:id/analyze` | Paid admin starts/resumes background analysis; returns 202, or 200 when already ready |
+| POST | `/syllabuses/:id/publish` | Publish reviewed analysis using `expected_version`; 409 preserves conflicting drafts |
+
+Tests cover an anonymized 880-unit export structure without lost final modules, citation
+hallucinations, depth validation, output bounds, 22 synthetic matching cases,
+provider failure/retry, paid and admin gates, publication conflicts, projection,
+human overrides, daily limits/cache reuse and frontend editing races. Before
+rollout, review at least 20 real jobs and perform a configured-model/live worker
+acceptance check. A PR or local tests do not establish deployed matching quality.
+Rollback can retain all source/history tables while restoring the prior app;
+disable the new authoring path and retain the last safe mapping revision.

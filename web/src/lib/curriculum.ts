@@ -1,10 +1,10 @@
 export interface CurriculumSkill { name: string; aliases: string[] }
-export interface CurriculumTrack { id: string; label: string; enabled: boolean; minimum: number; skills: CurriculumSkill[] }
+export interface CurriculumTrack { id: string; label: string; enabled: boolean; minimum: number; skills: CurriculumSkill[]; profile?: CurriculumProfile }
 export interface CurriculumSettings { version: number; config: { tracks: CurriculumTrack[] }; progress: { mapping_version: number; cursor_id: number; upper_id: number; complete: boolean; processed: number; last_run_at: string | null; last_error: string } }
 export interface CurriculumEvidence { skill: string; alias: string; kind: 'required' | 'preferred' | 'title' | 'mentioned'; text: string }
 export interface CurriculumDetail {
   job_id: number; mapping_version: number; input_hash: string;
-  evidence: { matches: { track_id: string; evidence: CurriculumEvidence[] }[]; truncated: boolean };
+  evidence: { matches: { track_id: string; evidence: CurriculumEvidence[]; assessment?: CurriculumAssessment }[]; truncated: boolean };
   tracks: CurriculumTrack[]; suggested_tracks: string[]; reviewed_tracks: string[] | null; effective_tracks: string[];
   review_version: number; review_notes: string; reviewed: boolean; review_stale: boolean;
 }
@@ -30,3 +30,11 @@ export function parseSkillRules(text: string): CurriculumSkill[] {
 }
 
 export function curriculumTime(value: string): string { return new Date(value).toLocaleString('en-GB', { timeZone: 'Asia/Dhaka', dateStyle: 'medium', timeStyle: 'short' }); }
+
+export interface CurriculumTopic { name: string; aliases: string[]; subtopics: string[]; depth: 'introduction' | 'practiced' | 'applied' | 'unspecified'; evidence: string[] }
+export interface CurriculumAnalysis { topics: CurriculumTopic[] }
+export interface CurriculumProfile { syllabus_id: number; cohort: string; policy: string; topics: CurriculumTopic[] }
+export interface CurriculumAssessment { decision: 'automatic' | 'partial' | 'needs_review'; policy: string; syllabus_id: number; cohort: string; required: number; covered: number; items: { skill: string; job_text: string; covered: boolean; depth_gap: boolean; topic?: CurriculumTopic }[]; unresolved: string[]; constraints: string[] }
+export interface CurriculumSyllabusSummary { id: number; track_id: string; label: string; cohort: string; status: 'queued' | 'processing' | 'ready' | 'failed'; error: string; created_at: string; published_version: number | null; published_at: string | null; total_sections: number; completed_sections: number }
+export interface CurriculumSyllabus extends CurriculumSyllabusSummary { source: string; analysis: CurriculumAnalysis; model: string; attempts: number; lease_until: string | null }
+export interface CurriculumSyllabusInput { track_id: string; label: string; cohort: string; source: string }

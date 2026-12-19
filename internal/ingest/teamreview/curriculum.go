@@ -70,6 +70,9 @@ func (s *Service) CurriculumSettings(ctx context.Context, actor int64) (Curricul
 	return CurriculumSettings{Version: cfg.Version, Config: config, Progress: progress}, err
 }
 func (s *Service) SaveCurriculumSettings(ctx context.Context, actor int64, in CurriculumConfigInput) (CurriculumSettings, error) {
+	return s.saveCurriculumSettings(ctx, actor, in, 0)
+}
+func (s *Service) saveCurriculumSettings(ctx context.Context, actor int64, in CurriculumConfigInput, syllabusID int64) (CurriculumSettings, error) {
 	for ti := range in.Config.Tracks {
 		t := &in.Config.Tracks[ti]
 		t.Label = strings.TrimSpace(t.Label)
@@ -91,6 +94,25 @@ func (s *Service) SaveCurriculumSettings(ctx context.Context, actor int64, in Cu
 	}
 	if _, err := curriculum.New(in.Config); err != nil {
 		return CurriculumSettings{}, fmt.Errorf("%w: %v", ErrInvalid, err)
+	}
+	for _, track := range in.Config.Tracks {
+		if track.Profile == nil {
+			continue
+		}
+		draft, readErr := q.GetCurriculumSyllabus(ctx, track.Profile.SyllabusID)
+		if readErr != nil {
+			return CurriculumSettings{}, readErr
+		}
+		if draft.Status != "ready" || draft.TrackID != track.ID || draft.Cohort != track.Profile.Cohort {
+			return CurriculumSettings{}, fmt.Errorf("%w: published profile does not match its syllabus", ErrInvalid)
+		}
+		text, _, readErr := curriculum.NormalizeSyllabus(draft.Source)
+		if readErr != nil {
+			return CurriculumSettings{}, readErr
+		}
+		if readErr = curriculum.ValidateAnalysis(curriculum.Analysis{Topics: track.Profile.Topics}, text); readErr != nil {
+			return CurriculumSettings{}, fmt.Errorf("%w: %v", ErrInvalid, readErr)
+		}
 	}
 	old, err := q.GetCurriculumConfig(ctx)
 	if err != nil {
@@ -132,6 +154,15 @@ func (s *Service) SaveCurriculumSettings(ctx context.Context, actor int64, in Cu
 			return CurriculumSettings{}, err
 		}
 		if err = q.ResetCurriculumScan(ctx, updated.Version); err != nil {
+			return CurriculumSettings{}, err
+		}
+	}
+	if syllabusID > 0 {
+		current, readErr := q.GetCurriculumConfig(ctx)
+		if readErr != nil {
+			return CurriculumSettings{}, readErr
+		}
+		if err = q.PublishCurriculumSyllabus(ctx, db.PublishCurriculumSyllabusParams{ID: syllabusID, PublishedVersion: pgconv.Int8(&current.Version)}); err != nil {
 			return CurriculumSettings{}, err
 		}
 	}

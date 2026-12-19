@@ -21,11 +21,12 @@ type Skill struct {
 	Aliases []string `json:"aliases"`
 }
 type Track struct {
-	ID      string  `json:"id"`
-	Label   string  `json:"label"`
-	Enabled bool    `json:"enabled"`
-	Minimum int     `json:"minimum"`
-	Skills  []Skill `json:"skills"`
+	ID      string   `json:"id"`
+	Label   string   `json:"label"`
+	Enabled bool     `json:"enabled"`
+	Minimum int      `json:"minimum"`
+	Profile *Profile `json:"profile,omitempty"`
+	Skills  []Skill  `json:"skills"`
 }
 type Config struct {
 	Tracks []Track `json:"tracks"`
@@ -37,8 +38,9 @@ type Evidence struct {
 	Text  string `json:"text"`
 }
 type Match struct {
-	TrackID  string     `json:"track_id"`
-	Evidence []Evidence `json:"evidence"`
+	TrackID    string      `json:"track_id"`
+	Evidence   []Evidence  `json:"evidence"`
+	Assessment *Assessment `json:"assessment,omitempty"`
 }
 type Result struct {
 	Matches   []Match `json:"matches"`
@@ -51,6 +53,7 @@ type compiledSkill struct {
 type compiledTrack struct {
 	track  Track
 	skills []compiledSkill
+	taught map[string]*Topic
 }
 type Engine struct{ tracks []compiledTrack }
 
@@ -71,6 +74,15 @@ func New(c Config) (*Engine, error) {
 		}
 		seen[t.ID] = true
 		ct := compiledTrack{track: t}
+		if t.Profile != nil {
+			if t.Profile.SyllabusID <= 0 || t.Profile.Policy != "coverage-v1" || len(t.Profile.Topics) == 0 || len(t.Profile.Topics) > 200 {
+				return nil, fmt.Errorf("invalid published curriculum profile")
+			}
+			t.Skills = nil
+			for _, topic := range t.Profile.Topics {
+				t.Skills = append(t.Skills, Skill{Name: topic.Name, Aliases: topic.Aliases})
+			}
+		}
 		names := map[string]bool{}
 		aliases := map[string]bool{}
 		for _, s := range t.Skills {
@@ -89,6 +101,9 @@ func New(c Config) (*Engine, error) {
 				cs.patterns = append(cs.patterns, regexp.MustCompile(`(?i)(^|[^\pL\pN_])(`+regexp.QuoteMeta(a)+`)($|[^\pL\pN_])`))
 			}
 			ct.skills = append(ct.skills, cs)
+		}
+		if ct.track.Profile != nil {
+			ct.taught = compileTaughtTopics(ct.track.Profile)
 		}
 		e.tracks = append(e.tracks, ct)
 	}
@@ -133,8 +148,8 @@ func priority(s string) int {
 // observed evidence per skill. Unlabelled text stays "mentioned", not "required".
 func (e *Engine) Match(title, description string) Result {
 	out := Result{Matches: []Match{}, Truncated: utf8.RuneCountInString(description) > 50000}
-	type segment struct{ text, kind string }
-	segments := []segment{{text: cut(title, 500), kind: "title"}}
+	description = cut(description, 50000)
+	segments := []textSegment{{text: cut(title, 500), kind: "title"}}
 	section := "mentioned"
 	for _, line := range sentences.Split(htmltext.ToText(description), -1) {
 		line = strings.TrimSpace(strings.TrimLeft(line, "-*• "))
@@ -158,7 +173,7 @@ func (e *Engine) Match(title, description string) Result {
 		if utf8.RuneCountInString(line) < 100 && (strings.HasSuffix(line, ":") || strings.EqualFold(line, "Requirements") || strings.EqualFold(line, "Qualifications") || strings.EqualFold(line, "Preferred qualifications")) {
 			section = kind
 		}
-		segments = append(segments, segment{text: line, kind: kind})
+		segments = append(segments, textSegment{text: line, kind: kind})
 	}
 	for _, ct := range e.tracks {
 		if !ct.track.Enabled {
@@ -186,7 +201,10 @@ func (e *Engine) Match(title, description string) Result {
 				m.Evidence = append(m.Evidence, *best)
 			}
 		}
-		if len(m.Evidence) >= ct.track.Minimum {
+		if ct.track.Profile != nil {
+			m.Assessment = assessProfile(ct, segments, m.Evidence, out.Truncated)
+			out.Matches = append(out.Matches, m)
+		} else if len(m.Evidence) >= ct.track.Minimum {
 			out.Matches = append(out.Matches, m)
 		}
 	}
@@ -195,6 +213,9 @@ func (e *Engine) Match(title, description string) Result {
 func (r Result) TrackIDs() []string {
 	out := []string{}
 	for _, m := range r.Matches {
+		if m.Assessment != nil && m.Assessment.Decision != "automatic" {
+			continue
+		}
 		out = append(out, m.TrackID)
 	}
 	slices.Sort(out)
