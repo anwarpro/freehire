@@ -11,6 +11,7 @@ import (
 // whatjobsMarkets so a new market added there is covered here automatically.
 var keyedProviders = func() []string {
 	out := []string{"reed", "usajobs", "googlejobs"}
+	out = append(out, "indeed")
 	for _, m := range whatjobsMarkets {
 		out = append(out, m.provider)
 	}
