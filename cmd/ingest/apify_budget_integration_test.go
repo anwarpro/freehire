@@ -51,7 +51,7 @@ func TestApifyReservationsSerializeDailyCapAndSurviveRetries(t *testing.T) {
 		}(i)
 	}
 	wg.Wait()
-	if admitted.Load() != 5 {
+	if admitted.Load() != 10 {
 		t.Fatal("daily cap did not hold", admitted.Load())
 	}
 	// Make room today, but retain a recent reservation for the same source.

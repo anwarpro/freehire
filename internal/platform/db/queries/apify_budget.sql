@@ -11,7 +11,7 @@ WHERE NOT EXISTS (
 )
 AND (SELECT COALESCE(sum(reserved_cents), 0) FROM apify_collection_attempts
      WHERE created_at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Dhaka') AT TIME ZONE 'Asia/Dhaka'))
-     + sqlc.arg(reserved_cents) <= 50
+     + sqlc.arg(reserved_cents) <= 100
 AND (SELECT COALESCE(sum(reserved_cents), 0) FROM apify_collection_attempts
      WHERE created_at >= date_trunc('month', now() AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
      + sqlc.arg(reserved_cents) <= 1500
