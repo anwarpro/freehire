@@ -10,7 +10,7 @@ import (
 // keyedProviders lists reed, usajobs and every whatjobs market provider — built from
 // whatjobsMarkets so a new market added there is covered here automatically.
 var keyedProviders = func() []string {
-	out := []string{"reed", "usajobs"}
+	out := []string{"reed", "usajobs", "googlejobs"}
 	for _, m := range whatjobsMarkets {
 		out = append(out, m.provider)
 	}
@@ -23,6 +23,7 @@ func clearCrawlCredentials(t *testing.T) {
 	t.Helper()
 	t.Setenv("USAJOBS_API_KEY", "")
 	t.Setenv("REED_API_KEY", "")
+	t.Setenv("APIFY_TOKEN", "")
 	t.Setenv("WHATJOBS_PUBLISHER_IDS", "")
 }
 
