@@ -86,3 +86,22 @@ func TestHeadingsWithoutColonsCarryTheirQualifier(t *testing.T) {
 		t.Fatalf("lost section context: %+v", r)
 	}
 }
+
+func TestDottedIdentifierDoesNotSupplyShortAlias(t *testing.T) {
+	e, err := New(Config{Tracks: []Track{{ID: "js", Label: "JavaScript", Enabled: true, Minimum: 1, Skills: []Skill{{Name: "JavaScript", Aliases: []string{"JS"}}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, text := range []string{"Next.js required", "JS.framework required"} {
+		if len(e.Match("Developer", text).Matches) != 0 {
+			t.Fatalf("embedded alias matched %q", text)
+		}
+	}
+	if len(e.Match("Developer", "JS. Required for this role.").Matches) != 1 {
+		t.Fatal("sentence punctuation suppressed literal alias")
+	}
+	ct := e.tracks[0]
+	if matchesAlias(ct, "JavaScript", "Next.js required") {
+		t.Fatal("coverage accepted dotted suffix")
+	}
+}
