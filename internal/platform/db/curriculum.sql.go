@@ -64,7 +64,7 @@ func (q *Queries) GetCurriculumConfig(ctx context.Context) (CurriculumConfig, er
 }
 
 const getCurriculumMatch = `-- name: GetCurriculumMatch :one
-SELECT job_id, mapping_version, input_hash, evidence, suggested_tracks, reviewed_tracks, effective_tracks, reviewed_by, reviewed_at, reviewed_hash, reviewed_mapping_version, review_notes, review_version, computed_at FROM curriculum_matches WHERE job_id=$1
+SELECT job_id, mapping_version, input_hash, evidence, suggested_tracks, reviewed_tracks, effective_tracks, reviewed_by, reviewed_at, reviewed_hash, reviewed_mapping_version, review_notes, review_version, computed_at, matcher_version FROM curriculum_matches WHERE job_id=$1
 `
 
 func (q *Queries) GetCurriculumMatch(ctx context.Context, jobID int64) (CurriculumMatch, error) {
@@ -85,6 +85,7 @@ func (q *Queries) GetCurriculumMatch(ctx context.Context, jobID int64) (Curricul
 		&i.ReviewNotes,
 		&i.ReviewVersion,
 		&i.ComputedAt,
+		&i.MatcherVersion,
 	)
 	return i, err
 }
@@ -476,7 +477,7 @@ func (q *Queries) ResetCurriculumScan(ctx context.Context, mappingVersion int64)
 const reviewCurriculumMatch = `-- name: ReviewCurriculumMatch :one
 UPDATE curriculum_matches SET reviewed_tracks=$2,reviewed_by=$3,reviewed_at=now(),
 reviewed_hash=input_hash,reviewed_mapping_version=mapping_version,review_notes=$4,review_version=review_version+1
-WHERE job_id=$1 RETURNING job_id, mapping_version, input_hash, evidence, suggested_tracks, reviewed_tracks, effective_tracks, reviewed_by, reviewed_at, reviewed_hash, reviewed_mapping_version, review_notes, review_version, computed_at
+WHERE job_id=$1 RETURNING job_id, mapping_version, input_hash, evidence, suggested_tracks, reviewed_tracks, effective_tracks, reviewed_by, reviewed_at, reviewed_hash, reviewed_mapping_version, review_notes, review_version, computed_at, matcher_version
 `
 
 type ReviewCurriculumMatchParams struct {
@@ -509,6 +510,7 @@ func (q *Queries) ReviewCurriculumMatch(ctx context.Context, arg ReviewCurriculu
 		&i.ReviewNotes,
 		&i.ReviewVersion,
 		&i.ComputedAt,
+		&i.MatcherVersion,
 	)
 	return i, err
 }
@@ -538,11 +540,11 @@ func (q *Queries) UpdateCurriculumConfig(ctx context.Context, arg UpdateCurricul
 }
 
 const upsertCurriculumMatch = `-- name: UpsertCurriculumMatch :one
-INSERT INTO curriculum_matches(job_id,mapping_version,input_hash,evidence,suggested_tracks)
-VALUES ($1,$2,$3,$4,$5)
+INSERT INTO curriculum_matches(job_id,mapping_version,input_hash,evidence,suggested_tracks,matcher_version)
+VALUES ($1,$2,$3,$4,$5,$6)
 ON CONFLICT(job_id) DO UPDATE SET mapping_version=EXCLUDED.mapping_version,
 input_hash=EXCLUDED.input_hash,evidence=EXCLUDED.evidence,suggested_tracks=EXCLUDED.suggested_tracks,
-computed_at=now() RETURNING job_id, mapping_version, input_hash, evidence, suggested_tracks, reviewed_tracks, effective_tracks, reviewed_by, reviewed_at, reviewed_hash, reviewed_mapping_version, review_notes, review_version, computed_at
+matcher_version=EXCLUDED.matcher_version,computed_at=now() RETURNING job_id, mapping_version, input_hash, evidence, suggested_tracks, reviewed_tracks, effective_tracks, reviewed_by, reviewed_at, reviewed_hash, reviewed_mapping_version, review_notes, review_version, computed_at, matcher_version
 `
 
 type UpsertCurriculumMatchParams struct {
@@ -551,6 +553,7 @@ type UpsertCurriculumMatchParams struct {
 	InputHash       string          `json:"input_hash"`
 	Evidence        json.RawMessage `json:"evidence"`
 	SuggestedTracks []string        `json:"suggested_tracks"`
+	MatcherVersion  string          `json:"matcher_version"`
 }
 
 func (q *Queries) UpsertCurriculumMatch(ctx context.Context, arg UpsertCurriculumMatchParams) (CurriculumMatch, error) {
@@ -560,6 +563,7 @@ func (q *Queries) UpsertCurriculumMatch(ctx context.Context, arg UpsertCurriculu
 		arg.InputHash,
 		arg.Evidence,
 		arg.SuggestedTracks,
+		arg.MatcherVersion,
 	)
 	var i CurriculumMatch
 	err := row.Scan(
@@ -577,6 +581,7 @@ func (q *Queries) UpsertCurriculumMatch(ctx context.Context, arg UpsertCurriculu
 		&i.ReviewNotes,
 		&i.ReviewVersion,
 		&i.ComputedAt,
+		&i.MatcherVersion,
 	)
 	return i, err
 }

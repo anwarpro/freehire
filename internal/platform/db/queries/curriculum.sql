@@ -56,11 +56,11 @@ DELETE FROM curriculum_matches WHERE job_id=$1;
 SELECT * FROM curriculum_matches WHERE job_id=$1;
 
 -- name: UpsertCurriculumMatch :one
-INSERT INTO curriculum_matches(job_id,mapping_version,input_hash,evidence,suggested_tracks)
-VALUES ($1,$2,$3,$4,$5)
+INSERT INTO curriculum_matches(job_id,mapping_version,input_hash,evidence,suggested_tracks,matcher_version)
+VALUES ($1,$2,$3,$4,$5,$6)
 ON CONFLICT(job_id) DO UPDATE SET mapping_version=EXCLUDED.mapping_version,
 input_hash=EXCLUDED.input_hash,evidence=EXCLUDED.evidence,suggested_tracks=EXCLUDED.suggested_tracks,
-computed_at=now() RETURNING *;
+matcher_version=EXCLUDED.matcher_version,computed_at=now() RETURNING *;
 
 -- name: ReviewCurriculumMatch :one
 UPDATE curriculum_matches SET reviewed_tracks=$2,reviewed_by=$3,reviewed_at=now(),

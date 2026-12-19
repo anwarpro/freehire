@@ -65,7 +65,7 @@ func Refresh(ctx context.Context, tx pgx.Tx, jobID int64) (db.CurriculumMatch, e
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return old, err
 	}
-	if err != nil || old.MappingVersion != cfg.Version || old.InputHash != hash {
+	if err != nil || old.MappingVersion != cfg.Version || old.InputHash != hash || old.MatcherVersion != MatcherVersion {
 		engine, err := cachedEngine(cfg.Payload)
 		if err != nil {
 			return old, err
@@ -75,7 +75,7 @@ func Refresh(ctx context.Context, tx pgx.Tx, jobID int64) (db.CurriculumMatch, e
 		if err != nil {
 			return old, err
 		}
-		old, err = q.UpsertCurriculumMatch(ctx, db.UpsertCurriculumMatchParams{JobID: jobID, MappingVersion: cfg.Version, InputHash: hash, Evidence: raw, SuggestedTracks: result.TrackIDs()})
+		old, err = q.UpsertCurriculumMatch(ctx, db.UpsertCurriculumMatchParams{JobID: jobID, MappingVersion: cfg.Version, InputHash: hash, Evidence: raw, SuggestedTracks: result.TrackIDs(), MatcherVersion: MatcherVersion})
 		if err != nil {
 			return old, err
 		}
@@ -87,6 +87,9 @@ func Refresh(ctx context.Context, tx pgx.Tx, jobID int64) (db.CurriculumMatch, e
 // Drain processes dirty writes and a bounded seed scan fairly. The database
 // trigger owns edit delivery; the scan supplies existing jobs and mapping changes.
 func Drain(ctx context.Context, pool *pgxpool.Pool, maxJobs int) (int, error) {
+	if maxJobs <= 0 {
+		return 0, nil
+	}
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
 		return 0, err
@@ -122,6 +125,23 @@ func Drain(ctx context.Context, pool *pgxpool.Pool, maxJobs int) (int, error) {
 		}
 		return err
 	}
+
+	// Refresh existing recent projections first so a public launch does not wait
+	// for an oldest-first catalogue scan to reach already-matched recent jobs.
+	cfg, err := q.GetCurriculumConfig(ctx)
+	if err != nil {
+		return processed, err
+	}
+	unversioned, err := q.ListUnversionedCurriculumJobs(ctx, db.ListUnversionedCurriculumJobsParams{MappingVersion: cfg.Version, PageLimit: int32(min(100, maxJobs))})
+	if err != nil {
+		return processed, err
+	}
+	for _, id := range unversioned {
+		if err = process(id); err != nil {
+			return processed, err
+		}
+	}
+
 	for processed < maxJobs {
 		dirty, err := q.ListCurriculumDirty(ctx, 100)
 		if err != nil {

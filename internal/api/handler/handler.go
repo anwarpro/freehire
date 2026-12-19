@@ -1067,6 +1067,7 @@ func Register(app *fiber.App, cfg Config) {
 	// grant, reusing assistantH's own tool set so this surface and the in-app
 	// assistant can never disagree about what a tool does.
 	mountMCPAccount(api, mw, assistantH, cfg.FrontendOrigin)
+	(&publicCurriculumHandlers{queries: queries, cache: cfg.Cache}).register(api, mw)
 	jobsH.register(api, mw)
 	companiesH.register(api, mw)
 	geoH.register(api, mw)

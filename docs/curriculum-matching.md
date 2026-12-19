@@ -267,3 +267,38 @@ Matcher fingerprint `curriculum-v3` invalidates earlier projections when the
 normal worker/detail refresh touches them. On deployment, restart the existing
 bounded catalogue scan; keep human reviews and mark older evidence stale. This
 calibration does not require a schema migration or per-job model calls.
+
+## Public curriculum browsing
+
+The homepage shows enabled curriculum labels and current matched-job counts below
+experience levels. Each card opens `/curriculum/<track-id>`, a server-rendered,
+paginated list using the shared job rows. Switching curriculum resets pagination.
+Labels follow the manager's existing mapping, including future enabled tracks.
+
+Public reads are `GET /api/v1/curriculum/tracks` and
+`GET /api/v1/curriculum/tracks/:track/jobs?limit=20&offset=0`. Both use the public
+IP read budget. Disabled/unknown tracks return 404. The listing uses the standard
+job list envelope and pagination window. There is no public syllabus, matching
+evidence, reviewer identity or private notes endpoint.
+
+Counts and lists share `curriculum_public_jobs`: only open, public, canonical
+postings with the current mapping and matcher version, no pending input edits,
+and no stale human override. A current human override takes precedence, including
+an explicitly empty selection. Tracks can overlap; a course match does not prove
+experience, language, location or other eligibility. Existing legacy tracks keep
+their existing skill-overlap semantics.
+
+Summary counts are cached for up to 60 seconds under mapping/matcher version keys.
+The result list rechecks public visibility on every request. A failed summary
+shows unavailable, rather than invented zero counts. While the bounded catalogue
+scan is incomplete, both pages explain that counts cover processed jobs so far.
+
+Deployment order: apply additive migrations 0231 and 0232 before releasing the
+app and worker. The concurrent index migration runs outside a transaction.
+Existing projections start with an empty matcher-version stamp and remain hidden
+until the normal worker revalidates them. Each worker run prioritizes at most 100
+recent unversioned current-mapping projections within its existing total budget,
+then continues normal dirty-job processing and the bounded scan. There is no
+catalogue-wide matching or data update inside the migration. A rollback can retain
+these additive schema objects; older app versions will not publish their
+unversioned writes through the new public endpoints.

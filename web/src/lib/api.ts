@@ -1,3 +1,4 @@
+import type { PublicCurriculum } from './types.js';
 import type { FacebookSource, FacebookSourceList } from './facebookSources.js';
 import type { CompanyDiscoveryPage, CompanyImportInput, CompanyImportPreview, CompanyCandidatePage, CompanyCandidateDetail, CompanyReviewInput, CompanyCandidate, CompanySourceImport, CompanySourceReference } from './companyCandidates.js';
 import type { LinkedInSource, LinkedInSourceList } from './linkedinSources.js';
@@ -861,6 +862,15 @@ export function createApi(
    *
    *  Never fails: with no published snapshot the backend answers with an approximate
    *  open-job count and `exact: false`. Aggregate-only, unauthenticated. */
+  async function publicCurriculum(): Promise<PublicCurriculum> {
+    return requestData('/api/v1/curriculum/tracks');
+  }
+
+  async function publicCurriculumJobs(track: string, limit = 20, offset = 0): Promise<Slice<Job> & { total: number }> {
+    const res = await request<Page<Job>>(`/api/v1/curriculum/tracks/${encodeURIComponent(track)}/jobs${query(limit, offset)}`);
+    return { ...toSlice(res, offset), total: res.meta.total };
+  }
+
   async function catalogScale(): Promise<CatalogScale> {
     return requestData<CatalogScale>(`/api/v1/stats/catalog`);
   }
@@ -3317,6 +3327,8 @@ export function createApi(
     engagementStats,
     statsFacets,
     catalogScale,
+    publicCurriculum,
+    publicCurriculumJobs,
     embedProgress,
     embedProgressStreamUrl,
     ingestStatus,

@@ -571,10 +571,18 @@ type CurriculumMatch struct {
 	ReviewNotes            string             `json:"review_notes"`
 	ReviewVersion          int64              `json:"review_version"`
 	ComputedAt             pgtype.Timestamptz `json:"computed_at"`
+	MatcherVersion         string             `json:"matcher_version"`
 }
 
 type CurriculumOutbox struct {
 	JobID int64 `json:"job_id"`
+}
+
+type CurriculumPublicJob struct {
+	JobID           int64    `json:"job_id"`
+	EffectiveTracks []string `json:"effective_tracks"`
+	MatcherVersion  string   `json:"matcher_version"`
+	MappingVersion  int64    `json:"mapping_version"`
 }
 
 type CurriculumReviewEvent struct {

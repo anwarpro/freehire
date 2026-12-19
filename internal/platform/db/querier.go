@@ -1308,6 +1308,7 @@ type Querier interface {
 	// rows cascade away with a deleted posting, so it never counts these; this is added
 	// to its "all"/"applied"/"board" totals by the caller.
 	CountOrphanedApplications(ctx context.Context, userID int64) (int64, error)
+	CountPublicCurriculumJobs(ctx context.Context, arg CountPublicCurriculumJobsParams) (int64, error)
 	// How many new reviews (new company, or a new category on an already-reviewed
 	// company) this user has left since `since` — the rate-limit check backing
 	// companyfeedback.Service.checkRate (mirrors community.CountRecentThreads). An
@@ -2790,6 +2791,8 @@ type Querier interface {
 	// instant to show, and which origin equals it. Two queries would be two round trips for one
 	// row, and — worse — could disagree if a sync landed between them.
 	GetProUntilSources(ctx context.Context, id int64) (GetProUntilSourcesRow, error)
+	GetPublicCurriculumTrack(ctx context.Context, track string) (GetPublicCurriculumTrackRow, error)
+	GetPublicCurriculumVersion(ctx context.Context) (int64, error)
 	// The PUBLIC profile read. Predicated rather than filtered in the service: a pending,
 	// rejected or paused profile must answer as though it does not exist, and putting that
 	// rule anywhere but the query leaves a second reader free to forget it.
@@ -4726,6 +4729,8 @@ type Querier interface {
 	// Keyset over the primary key (channel, msg_id) rather than an offset, so a long walk
 	// does not re-scan what it has already read.
 	ListPrefilterRejectedTelegramPosts(ctx context.Context, arg ListPrefilterRejectedTelegramPostsParams) ([]ListPrefilterRejectedTelegramPostsRow, error)
+	ListPublicCurriculumCounts(ctx context.Context, matcherVersion string) ([]ListPublicCurriculumCountsRow, error)
+	ListPublicCurriculumJobs(ctx context.Context, arg ListPublicCurriculumJobsParams) ([]Job, error)
 	// The public directory. Every filter is optional and applied as "NULL means unfiltered",
 	// which keeps one query instead of a builder; the endpoint reports any parameter it did
 	// NOT read in meta.ignored_params, so a filter that vanishes from this list must vanish
@@ -5044,6 +5049,7 @@ type Querier interface {
 	//
 	// prev_notified_at and last_read are returned for the compare-and-set in ClaimUnread.
 	ListUnreadDue(ctx context.Context, arg ListUnreadDueParams) ([]ListUnreadDueRow, error)
+	ListUnversionedCurriculumJobs(ctx context.Context, arg ListUnversionedCurriculumJobsParams) ([]int64, error)
 	// Every feature's consumption for one user on one day, for the usage surface. A feature
 	// the user has not touched today simply does not come back, and the caller reports it as
 	// untouched rather than as absent.
