@@ -65,21 +65,33 @@ func parseSearchRows(rows []searchRow) ([]sources.Job, error) {
 	}
 	jobs := make([]sources.Job, 0, len(rows))
 	seen := map[string]bool{}
+	readable, unreadable := 0, 0
 	for _, row := range rows {
 		id := sources.LinkedInJobID(row.URL)
-		if id == "" || row.ID != id || strings.TrimSpace(row.Title) == "" || strings.TrimSpace(row.Company) == "" || strings.TrimSpace(row.Location) == "" || strings.TrimSpace(row.Description) == "" {
-			return nil, fmt.Errorf("Apify search returned an incomplete or invalid LinkedIn job")
+		if id == "" || row.ID != id {
+			return nil, fmt.Errorf("Apify search returned an invalid LinkedIn identity")
 		}
 		if row.State == "CLOSED" || seen[id] {
 			continue
 		}
 		seen[id] = true
+		if strings.TrimSpace(row.Title) == "" || strings.TrimSpace(row.Company) == "" || strings.TrimSpace(row.Location) == "" || strings.TrimSpace(row.Description) == "" {
+			// Keep incomplete identities visible to listing-quality checks, but never
+			// write a job with a fabricated employer or an empty body.
+			jobs = append(jobs, sources.Job{ExternalID: id, URL: "https://www.linkedin.com/jobs/view/" + id + "/", Unreadable: true})
+			unreadable++
+			continue
+		}
+		readable++
 		job := sources.Job{ExternalID: id, URL: "https://www.linkedin.com/jobs/view/" + id + "/", Title: row.Title, Company: row.Company, Location: row.Location, Description: "<p>" + strings.ReplaceAll(html.EscapeString(row.Description), "\n", "<br>") + "</p>"}
 		job.PostedAt = sources.ParseRFC3339(row.Published)
 		if job.PostedAt == nil {
 			job.PostedAt = sources.ParseDate(row.Published)
 		}
 		jobs = append(jobs, job)
+	}
+	if readable == 0 && unreadable > 0 {
+		return nil, fmt.Errorf("Apify search returned no readable LinkedIn jobs")
 	}
 	sort.SliceStable(jobs, func(i, j int) bool {
 		return locationPriority(jobs[i].Location) < locationPriority(jobs[j].Location)
