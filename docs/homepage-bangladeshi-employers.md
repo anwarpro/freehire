@@ -149,29 +149,29 @@ remaining exclusions. The original 38 approvals and 11 rejections are unchanged.
 
 ## Selection and ordering
 
-The existing search API selects each level in order: intern, junior, middle,
-senior, lead, staff, principal, c_level, then unspecified. Within a level the
-tech/IT roles precede sales/marketing, and the existing `posted_at` descending
-sort applies inside each group. General HR, finance, supply-chain and unknown
-categories are excluded. Homepage focus categories use the existing vocabulary
-and are defined in `web/src/lib/homeJobScope.ts`. Select at most twelve in total,
-querying the next level only when there is room. This selects junior jobs across
-the scoped catalogue before limiting; sorting only the newest twelve would lose
-older junior openings. No job-title guessing changes a vacancy's level.
+The shared search API's `sort=developer` ranks relevant developer roles first,
+then intern, junior, middle, senior, lead, staff, principal, c_level and
+unspecified within each priority group. Posting date descending and internal ID
+ascending break ties. The engine sorts before applying the twelve-job page
+limit. Role affinity requires no exact syllabus match or curriculum badge.
+See [developer role ordering](developer-role-ordering.md) for the policy and
+index rollout requirements. General HR, finance, supply-chain and unknown
+categories remain excluded by `web/src/lib/homeJobScope.ts`.
 
-The server checks returned employer slug, country, open state, category and level again. If a
+The server checks returned employer slug, country, open state and category again. If a
 search filter is temporarily ignored, ineligible rows are dropped. A failed
 search leaves the existing unavailable state; no broad fallback is permitted.
 No work-mode restriction is applied: domestic onsite, hybrid and remote jobs are
 eligible. View all jobs preserves employer identities, Bangladesh eligibility and tech/sales/marketing category scope;
-the full feed uses its existing newest-first ordering and controls.
+the full feed retains the same developer ordering and offers manual alternatives.
 
 ## Delivery and verification
 
 The collection uses the existing `company_slug` OR filter directly. New vacancies
 from reviewed employers are eligible immediately through ordinary ingestion and
-indexing: no per-job tag propagation, collection-import worker, database write,
-new search setting, backend deployment or index rebuild is required.
+indexing. Changing employer membership requires no per-job tag propagation or
+collection-import worker. The developer sort itself requires the settings and
+document rebuild described in its rollout documentation.
 
 The same collection defines the homepage scope, its View all link and the public
 `/collections/bangladeshi-employers` page. It uses a comma-separated scalar because

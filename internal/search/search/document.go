@@ -43,6 +43,10 @@ const maxIndexedDescriptionRunes = 1000
 type JobDocument struct {
 	ID int64 `json:"id"`
 	jobview.Job
+	// Index-only ranks express role affinity, independent of curriculum badges.
+	// Always serialize them so updates clear a job's former priority.
+	DeveloperPriority int `json:"developer_priority"`
+	SeniorityRank     int `json:"seniority_rank"`
 	// PostedTS is the job's effective posting date in unix seconds — the numeric
 	// encoding of the same date jobview.Job.PostedAt renders as an RFC3339 string.
 	// It exists only to back the Meilisearch range filter for "posted within N days"
@@ -162,11 +166,13 @@ func FromJob(j db.Job, desc [][]float32) (JobDocument, error) {
 	// its own jobview.FromRow, unaffected by this local copy.
 	view.Description = truncateRunes(view.Description, maxIndexedDescriptionRunes)
 	doc := JobDocument{
-		ID:          j.ID,
-		Job:         view,
-		AIArchetype: aiarchetype.Derive(j.Skills, j.Category),
-		RoleType:    roletype.Derive(j.Title),
-		AIInterview: view.AIInterviewReports > 0,
+		ID:                j.ID,
+		Job:               view,
+		AIArchetype:       aiarchetype.Derive(j.Skills, j.Category),
+		RoleType:          roletype.Derive(j.Title),
+		AIInterview:       view.AIInterviewReports > 0,
+		DeveloperPriority: developerPriority(view.Title, view.Enrichment.Category, view.Skills),
+		SeniorityRank:     seniorityRank(view.Enrichment.Seniority),
 	}
 	if eff := jobview.EffectivePostedAt(j.PostedAt, j.CreatedAt, time.Now()); eff.Valid {
 		doc.PostedTS = eff.Time.Unix()

@@ -113,8 +113,8 @@
     return p;
   };
 
-  // The feed browses via keyword search, newest-first. Both take the same facet
-  // params and return the same Job shape.
+  // The feed uses keyword/facet search with the selected ordering. The API client
+  // sends the site's role-priority default when no explicit sort is chosen.
   const makePaginator = () =>
     new Paginator<Job>((limit, offset) => api.searchJobs(scopedParams(), limit, offset), {
       keyOf: (job) => job.public_slug,
