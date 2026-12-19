@@ -3,6 +3,24 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError, createApi } from './api';
 import { must } from './utils';
 
+describe('job search ordering', () => {
+  it.each(['', 'q=react', 'seniority=junior', 'countries=bd'])('adds the role default without mutating filters: %s', async query => {
+    const fetcher = vi.fn().mockResolvedValue(new Response('{"data":[],"meta":{"total":0}}'));
+    const params = new URLSearchParams(query);
+    await createApi(fetcher).searchJobs(params, 20, 20);
+    const url = new URL(must(fetcher.mock.calls[0])[0], 'https://example.test');
+    expect(url.searchParams.get('sort')).toBe('developer');
+    expect(url.searchParams.get('offset')).toBe('20');
+    expect(params.toString()).toBe(query);
+  });
+
+  it.each(['posted_at', 'relevance', 'view_count', 'match', 'developer'])('preserves explicit %s', async sort => {
+    const fetcher = vi.fn().mockResolvedValue(new Response('{"data":[],"meta":{"total":0}}'));
+    await createApi(fetcher).searchJobs(new URLSearchParams({ sort }), 20, 0);
+    expect(new URL(must(fetcher.mock.calls[0])[0], 'https://example.test').searchParams.get('sort')).toBe(sort);
+  });
+});
+
 /** A fetch that never answers, and only settles if the caller aborts it. Stands in for
  *  the failure this timeout exists for: an API call that neither returns nor errors. */
 function hangingFetch(): typeof fetch {

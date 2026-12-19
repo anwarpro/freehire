@@ -107,11 +107,8 @@ export interface JobFilters {
    *  client-side at all: every ordering is offered, and the feed explains the degraded
    *  one rather than withholding it.
    *
-   *  The `null` matters because the DEFAULT depends on `q` (see defaultSortFor) while
-   *  `q` changes under the ordering's feet. Storing the resolved default instead would
-   *  make "the browse feed defaulted to newest" indistinguishable from "the caller
-   *  asked for newest", so typing into the search box would carry `sort=posted_at`
-   *  into a text search and date-order it — the exact outcome design.md rejects. Read
+   *  `developer` prioritizes relevant development roles and entry-level jobs.
+   *  `null` means use this default; explicit choices survive query edits. Read
    *  this through effectiveSort, never directly. */
   sort: JobSort | null;
   /** Restricts `q` to a named subset of the search's usual fields (title, company,
@@ -138,24 +135,18 @@ export function displayQuery(q: string): string {
   return q.length >= 2 && q.startsWith('"') && q.endsWith('"') ? q.slice(1, -1) : q;
 }
 
-/** The feed's ordering vocabulary. Deliberately short: this is not a general sort
- *  control (the API also accepts created_at and the salary bounds), it is the two
- *  orderings the endpoint defaults between, plus the profile-match feed and the
- *  most-opened feed. */
-export type JobSort = 'relevance' | 'newest' | 'views' | 'match';
+/** The browser's ordering choices. The API also supports creation date and salary. */
+export type JobSort = 'developer' | 'relevance' | 'newest' | 'views' | 'match';
 
-/** The ordering the endpoint applies when a request carries no `sort` at all:
- *  relevance under query text, posting date without it (see `searchSort` in
- *  internal/api/handler/search.go). The client mirrors it rather than restating it,
- *  so "the default" and "what the server does with no param" cannot drift — which is
- *  also why serializing the default means writing nothing. */
-export function defaultSortFor(q: string): JobSort {
-  return q ? 'relevance' : 'newest';
+/** The school's browse/search default, sent explicitly to the API. API consumers
+ *  that omit sort retain the existing relevance/newest contract. */
+export function defaultSortFor(_q: string): JobSort {
+  return 'developer';
 }
 
 /** The ordering a filter set actually resolves to.
  *
- *  An unchosen ordering resolves to the contextual default, and an explicit
+ *  An unchosen ordering resolves to the site's role default, and an explicit
  *  `relevance` collapses to the browse default once the query is cleared — it has
  *  nothing left to rank against. `relevance` is the ONLY ordering that collapses:
  *  `views` ranks by a stored figure, so an emptied query leaves it perfectly
@@ -165,14 +156,13 @@ export function defaultSortFor(q: string): JobSort {
  *  is a second answer. */
 export function effectiveSort(f: JobFilters): JobSort {
   const sort = f.sort ?? defaultSortFor(f.q);
-  return sort === 'relevance' && !f.q ? 'newest' : sort;
+  return sort === 'relevance' && !f.q ? 'developer' : sort;
 }
 
-/** The `sort` values the search endpoint accepts, keyed by our vocabulary. `relevance`
- *  is absent on purpose: the endpoint spells it as no `sort` parameter at all, and
- *  inventing a wire value for it would need a handler branch to mean the same thing —
- *  so a sort with no entry here is one that serializes to nothing. */
-const SORT_PARAM: Partial<Record<JobSort, string>> = {
+/** Explicit wire values keep SSR, hydration and manual choices in agreement. */
+const SORT_PARAM: Record<JobSort, string> = {
+  developer: 'developer',
+  relevance: 'relevance',
   newest: 'posted_at',
   views: 'view_count',
   match: 'match',
@@ -184,6 +174,7 @@ const SORT_FROM_PARAM: Record<string, JobSort> = Object.fromEntries(
 );
 
 const SORT_LABEL: Record<JobSort, string> = {
+  developer: 'Developer roles first',
   relevance: 'Relevance',
   newest: 'Newest',
   views: 'Most viewed',
@@ -213,7 +204,7 @@ export function sortOptionsFor(q: string): SortOption[] {
   // from them answered "why can I not sort by fit here?" with nothing at all — and it
   // hid the reason to fill in a profile from exactly the people who have not. What they
   // get instead is an explanation of what the ordering needs; see matchSortNeedsSkills.
-  const values: JobSort[] = [...(q ? (['relevance'] as const) : []), 'newest', 'views', 'match'];
+  const values: JobSort[] = ['developer', ...(q ? (['relevance'] as const) : []), 'newest', 'views', 'match'];
   return values.map((value) => ({ value, label: SORT_LABEL[value] }));
 }
 
@@ -311,13 +302,11 @@ export function filtersToParams(f: JobFilters): URLSearchParams {
   if (f.seniorityIncludeUnspecified && (f.facets.seniority?.include.length ?? 0) > 0) {
     p.set('seniority_include_unspecified', 'true');
   }
-  // The default is written as the ABSENCE of the param, which is how the endpoint
-  // spells both of its own defaults — so a browse feed and a relevance-ranked search
-  // both serialize clean, and `newest` under a query becomes explicit instead of
-  // silently meaning relevance.
+  // Keep the default URL compact. createApi.searchJobs and the SSR loader send
+  // developer explicitly to the API, whose compatibility default is unchanged.
   const sort = effectiveSort(f);
   const sortParam = SORT_PARAM[sort];
-  if (sortParam && sort !== defaultSortFor(f.q)) p.set('sort', sortParam);
+  if (sort !== defaultSortFor(f.q)) p.set('sort', sortParam);
   return p;
 }
 

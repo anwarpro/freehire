@@ -710,6 +710,7 @@ export function createApi(
     signal?: AbortSignal,
   ): Promise<Slice<Job>> {
     const params = new URLSearchParams(facets);
+    if (!params.has('sort')) params.set('sort', 'developer');
     params.set('limit', String(limit));
     params.set('offset', String(offset));
     return toSlice(await request<Page<Job>>(`/api/v1/jobs/search?${params}`, { signal }), offset);

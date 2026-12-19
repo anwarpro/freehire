@@ -22,7 +22,7 @@ describe('homepage experience summary', () => {
       ['Junior level', 'junior', '1,234'], ['Mid level', 'middle', '50'], ['Senior level', 'senior', '9'],
     ] as const) {
       const card = within(summary).getByRole('link', { name: new RegExp(label) });
-      expect(card.getAttribute('href')).toBe(`/jobs?seniority=${value}`);
+      expect(card.getAttribute('href')).toBe(`/jobs?seniority=${value}&sort=developer`);
       expect(within(card).getByText(total)).toBeTruthy();
     }
   });

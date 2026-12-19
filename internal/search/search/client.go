@@ -750,14 +750,16 @@ func facetSettings() *meilisearch.Settings {
 		// The settings-before-binary warning above applies to it as well, and here it is
 		// the SORT that breaks: Meilisearch rejects the whole query for an undeclared
 		// sort attribute, so a binary accepting ?sort=view_count first 500s the page.
-		SortableAttributes: []string{"posted_at", "created_at", "view_count", "enrichment.salary_min", "enrichment.salary_max"},
+		SortableAttributes: []string{"posted_at", "created_at", "view_count", "enrichment.salary_min", "enrichment.salary_max", "developer_priority", "seniority_rank", "id"},
 		// posted_ts:desc is a freshness tie-breaker appended AFTER exactness: relevance
 		// (and any explicit sort) always decides first, and among results otherwise tied
 		// on every relevance rule the fresher posting wins. It uses the numeric
 		// effective-posting field (posted_ts, unix seconds) — the reliable date jobview
 		// derives, not the raw posted_at — and needs no sortable declaration (custom
 		// ranking rules are independent of SortableAttributes).
-		RankingRules: []string{"words", "sort", "typo", "proximity", "attribute", "exactness", "posted_ts:desc"},
+		// Explicit sorts apply to all matching jobs before textual ranking. Without
+		// a sort directive, ordinary relevance and skill-vector ranking still apply.
+		RankingRules: []string{"sort", "words", "typo", "proximity", "attribute", "exactness", "posted_ts:desc"},
 		// The match sort's embedder. `userProvided` means Meilisearch never calls a
 		// model: the vectors are arithmetic over a finite dictionary
 		// (internal/dict/skillvec), written by the indexers into each document's

@@ -35,7 +35,7 @@
   } = $props();
 
   function feedHref(param: string, value: string): string {
-    return `${resolve('/jobs')}?${browseQuery({ facets: [[param, value]] })}`;
+    return `${resolve('/jobs')}?${browseQuery({ facets: [[param, value]] })}&sort=developer`;
   }
 
   const experienceLevels = [
@@ -153,7 +153,7 @@
   <div class="mb-6">
     <p class="mb-2 text-xs font-medium uppercase tracking-widest text-brand-strong">YOUR EXPERIENCE. YOUR OPPORTUNITIES.</p>
     <h2 id="experience-heading" class="text-2xl font-semibold tracking-tight sm:text-3xl">Jobs by experience level</h2>
-    <p class="mt-2 text-sm text-muted-foreground">Explore junior, mid and senior roles across all locations.</p>
+    <p class="mt-2 text-sm text-muted-foreground">Explore junior, mid and senior opportunities, with relevant developer roles first.</p>
   </div>
   <nav aria-label="Browse by experience level" class="grid grid-cols-1 gap-3 sm:grid-cols-3">
     {#each experienceLevels as level (level.value)}
@@ -192,7 +192,7 @@
     <div>
       <p class="mb-2 text-xs font-medium uppercase tracking-widest text-brand-strong">FRESH OPPORTUNITIES</p>
       <h2 id="recent-jobs-heading" class="scroll-mt-20 text-2xl font-semibold tracking-tight sm:text-3xl">Jobs at Bangladeshi companies</h2>
-      <p class="mt-2 text-sm text-muted-foreground">Tech and IT roles first within each experience level, plus sales and marketing. Intern and junior opportunities lead.</p>
+      <p class="mt-2 text-sm text-muted-foreground">Frontend, backend and related developer roles first, ordered from intern and junior to senior. Other tech, sales and marketing roles follow.</p>
     </div>
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- query appended to the resolved jobs route -->
     <a href={`${resolve('/jobs')}?${HOME_JOBS_QUERY}`} class="inline-flex items-center gap-2 text-sm font-medium text-brand-strong hover:underline">

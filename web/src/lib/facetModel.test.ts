@@ -446,13 +446,7 @@ describe('sign transitions (pure)', () => {
   });
 });
 
-// The sort vocabulary is `relevance` / `newest` / `match`, and its DEFAULT depends on
-// whether there is query text — mirroring the endpoint, which orders by relevance under
-// a query and by posting date without one (internal/api/handler/search.go). Serializing
-// the default therefore means writing nothing: the absence of `sort` is exactly how the
-// backend already spells both defaults. Every unrecognised value — including the retired
-// `sort=cv` — reads as that default rather than erroring, because shared links and saved
-// searches still carry old ones.
+// Site default is relevant developer roles; explicit choices retain their wire values.
 describe('sort', () => {
   it('ignores a legacy sort=cv param — falls back to the default feed, not an error', () => {
     expect(filtersFromParams(new URLSearchParams('sort=cv'))).toEqual(filtersFromParams(new URLSearchParams('')));
@@ -462,20 +456,20 @@ describe('sort', () => {
   // resolves through the contextual default like any other link that names no ordering.
   it('reads an unknown sort value as no choice at all', () => {
     expect(filtersFromParams(new URLSearchParams('sort=bogus')).sort).toBeNull();
-    expect(effectiveSort(filtersFromParams(new URLSearchParams('sort=bogus')))).toBe('newest');
-    expect(effectiveSort(filtersFromParams(new URLSearchParams('q=go&sort=bogus')))).toBe('relevance');
+    expect(effectiveSort(filtersFromParams(new URLSearchParams('sort=bogus')))).toBe('developer');
+    expect(effectiveSort(filtersFromParams(new URLSearchParams('q=go&sort=bogus')))).toBe('developer');
   });
 
-  it('defaults to newest while browsing and to relevance under a query', () => {
-    expect(defaultSortFor('')).toBe('newest');
-    expect(defaultSortFor('go')).toBe('relevance');
-    expect(effectiveSort(filtersFromParams(new URLSearchParams('')))).toBe('newest');
-    expect(effectiveSort(filtersFromParams(new URLSearchParams('q=go')))).toBe('relevance');
+  it('defaults to relevant roles while browsing and searching', () => {
+    expect(defaultSortFor('')).toBe('developer');
+    expect(defaultSortFor('go')).toBe('developer');
+    expect(effectiveSort(filtersFromParams(new URLSearchParams('')))).toBe('developer');
+    expect(effectiveSort(filtersFromParams(new URLSearchParams('q=go')))).toBe('developer');
   });
 
-  it('writes nothing for either contextual default', () => {
+  it('keeps the default compact but sends a manual relevance choice', () => {
     expect(filtersToParams(emptyFilters()).get('sort')).toBeNull();
-    expect(filtersToParams(withQuery('go', 'relevance')).get('sort')).toBeNull();
+    expect(filtersToParams(withQuery('go', 'relevance')).get('sort')).toBe('relevance');
     expect(new URLSearchParams(savedSearchQuery(withSkills({ include: ['go'] }))).get('sort')).toBeNull();
   });
 
@@ -507,8 +501,8 @@ describe('sort', () => {
 
   // Relevance has nothing to rank against once the query goes. The collapse is a pure
   // function rather than an effect so the control and the serializer read one rule.
-  it('collapses relevance to newest when the query is empty', () => {
-    expect(effectiveSort(withQuery('', 'relevance'))).toBe('newest');
+  it('collapses relevance to role priority when the query is empty', () => {
+    expect(effectiveSort(withQuery('', 'relevance'))).toBe('developer');
     expect(effectiveSort(withQuery('go', 'relevance'))).toBe('relevance');
     expect(effectiveSort(withQuery('', 'match'))).toBe('match');
   });
@@ -524,10 +518,10 @@ describe('sort', () => {
   it('does not pin an unchosen ordering when a query is typed', () => {
     const browsing = filtersFromParams(new URLSearchParams(''));
     expect(browsing.sort).toBeNull();
-    expect(effectiveSort(browsing)).toBe('newest');
+    expect(effectiveSort(browsing)).toBe('developer');
 
     const searching = { ...browsing, q: 'golang' };
-    expect(effectiveSort(searching)).toBe('relevance');
+    expect(effectiveSort(searching)).toBe('developer');
     expect(filtersToParams(searching).get('sort')).toBeNull();
   });
 
@@ -570,8 +564,9 @@ describe('sort options', () => {
   // nothing at all; the feed explains what the ordering needs instead (see
   // matchSortNeedsSkills).
   it('offers relevance only under a query, and match always', () => {
-    expect(sortOptionsFor('').map((o) => o.value)).toEqual(['newest', 'views', 'match']);
+    expect(sortOptionsFor('').map((o) => o.value)).toEqual(['developer', 'newest', 'views', 'match']);
     expect(sortOptionsFor('go').map((o) => o.value)).toEqual([
+      'developer',
       'relevance',
       'newest',
       'views',
@@ -591,7 +586,7 @@ describe('sort options', () => {
   // name what the server will actually serve — a select with nothing selected would be a
   // blank control over a real ordering.
   it('shows what the server will serve when the chosen ordering cannot be offered', () => {
-    expect(selectedSortFor(withQuery('', 'relevance'))).toBe('newest');
+    expect(selectedSortFor(withQuery('', 'relevance'))).toBe('developer');
     expect(selectedSortFor(withQuery('go', 'relevance'))).toBe('relevance');
     expect(selectedSortFor(withQuery('', 'match'))).toBe('match');
   });

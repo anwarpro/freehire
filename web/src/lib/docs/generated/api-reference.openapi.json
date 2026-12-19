@@ -296,11 +296,11 @@
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "One of `created_at`, `posted_at`, `view_count`, `salary_min`, `salary_max`. Omit for relevance/newest.",
+            "description": "One of `developer`, `relevance`, `match`, `created_at`, `posted_at`, `view_count`, `salary_min`, `salary_max`. Developer ranks relevant developer roles, then experience, posting date and stable ID; no curriculum badge required. Omit for relevance/newest.",
             "schema": {
               "type": "string"
             },
-            "example": "posted_at"
+            "example": "developer"
           },
           {
             "name": "order",
@@ -392,11 +392,11 @@
             "name": "sort",
             "in": "query",
             "required": false,
-            "description": "One of `created_at`, `posted_at`, `view_count`, `salary_min`, `salary_max`. Omit for relevance/newest.",
+            "description": "One of `developer`, `relevance`, `match`, `created_at`, `posted_at`, `view_count`, `salary_min`, `salary_max`. Developer ranks relevant developer roles, then experience, posting date and stable ID; no curriculum badge required. Omit for relevance/newest.",
             "schema": {
               "type": "string"
             },
-            "example": "posted_at"
+            "example": "developer"
           },
           {
             "name": "order",
