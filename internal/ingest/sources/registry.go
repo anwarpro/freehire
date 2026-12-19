@@ -693,6 +693,9 @@ func All(c HTTPClient) map[string]Source {
 	if key := os.Getenv("USAJOBS_API_KEY"); c == nil || key != "" {
 		registry["usajobs"] = NewUSAJobs(c, key)
 	}
+	if c == nil || os.Getenv("APIFY_TOKEN") != "" {
+		registry["indeed"] = NewIndeed()
+	}
 	if key := os.Getenv("REED_API_KEY"); c == nil || key != "" {
 		registry["reed"] = NewReed(c, key)
 	}
