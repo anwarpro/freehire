@@ -91,11 +91,14 @@ func TestPublicCurriculumSparsePageDoesNotWalkMatchHistory(t *testing.T) {
 }
 
 type curriculumPlanNode struct {
-	Relation string               `json:"Relation Name"`
-	Rows     float64              `json:"Actual Rows"`
-	Removed  float64              `json:"Rows Removed by Filter"`
-	Loops    float64              `json:"Actual Loops"`
-	Plans    []curriculumPlanNode `json:"Plans"`
+	NodeType    string               `json:"Node Type"`
+	Index       string               `json:"Index Name"`
+	HeapFetches float64              `json:"Heap Fetches"`
+	Relation    string               `json:"Relation Name"`
+	Rows        float64              `json:"Actual Rows"`
+	Removed     float64              `json:"Rows Removed by Filter"`
+	Loops       float64              `json:"Actual Loops"`
+	Plans       []curriculumPlanNode `json:"Plans"`
 }
 
 // A cache miss must not join the entire current generation of empty or
@@ -114,17 +117,19 @@ func TestPublicCurriculumSummarySkipsNoncontributingHistory(t *testing.T) {
  SELECT 'summary-plan',g::text,'https://example.test/'||g,'Developer','Complete description.','summary-plan-'||g FROM generate_series(1,40000) g`)
 	exec(`DELETE FROM curriculum_outbox`)
 	exec(`INSERT INTO curriculum_matches(job_id,mapping_version,input_hash,evidence,suggested_tracks,matcher_version)
- SELECT j.id,c.version,'hash','{}',CASE WHEN j.external_id::int<=2 THEN ARRAY['visible','hidden'] WHEN j.external_id::int%20=0 THEN ARRAY['hidden'] ELSE ARRAY[]::text[] END,'fixture-current'
+ SELECT j.id,c.version,'hash','{}',CASE WHEN j.external_id::int<=1000 THEN ARRAY['visible','hidden'] WHEN j.external_id::int%20=0 THEN ARRAY['hidden'] ELSE ARRAY[]::text[] END,'fixture-current'
  FROM jobs j CROSS JOIN curriculum_config c WHERE j.source='summary-plan' AND c.singleton`)
 	for _, table := range []string{"jobs", "curriculum_matches", "curriculum_config", "curriculum_outbox"} {
 		exec("ANALYZE " + table)
 	}
+	// Completed heap pages should need no body reads for visibility-only joins.
+	exec("VACUUM ANALYZE jobs")
 	q := New(pool)
 	rows, err := q.ListPublicCurriculumCounts(ctx, "fixture-current")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(rows) != 2 || rows[0].ID != "visible" || rows[0].Jobs != 2 || rows[1].ID != "zero" || rows[1].Jobs != 0 {
+	if len(rows) != 2 || rows[0].ID != "visible" || rows[0].Jobs != 1000 || rows[1].ID != "zero" || rows[1].Jobs != 0 {
 		t.Fatalf("summary counts/order/disabled filtering: %+v", rows)
 	}
 	var raw []byte
@@ -138,8 +143,15 @@ func TestPublicCurriculumSummarySkipsNoncontributingHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 	var scanned float64
+	var coveredJobs float64
 	var visit func(curriculumPlanNode)
 	visit = func(n curriculumPlanNode) {
+		if n.Relation == "jobs" {
+			if n.NodeType != "Index Only Scan" || n.Index != "jobs_public_curriculum_visibility_idx" || n.HeapFetches != 0 {
+				t.Fatalf("visibility lookup read job bodies: %+v", n)
+			}
+			coveredJobs += n.Rows * n.Loops
+		}
 		if n.Relation == "curriculum_matches" {
 			scanned += (n.Rows + n.Removed) * n.Loops
 		}
@@ -148,6 +160,9 @@ func TestPublicCurriculumSummarySkipsNoncontributingHistory(t *testing.T) {
 		}
 	}
 	visit(plan[0].Plan)
+	if coveredJobs != 1000 {
+		t.Fatalf("covered visibility rows=%v", coveredJobs)
+	}
 	if scanned >= 4000 {
 		t.Fatalf("summary scanned noncontributing projections: rows=%v plan=%s", scanned, raw)
 	}
