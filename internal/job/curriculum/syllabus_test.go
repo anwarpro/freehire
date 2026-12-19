@@ -150,6 +150,9 @@ func TestCurriculumCoveragePolicySample(t *testing.T) {
 		{"unknown extra", "JavaScript and React required. Required: understand proprietary workflows", false},
 		{"synonyms", "Javascript and ReactJS required", true},
 		{"unknown conjunct", "JavaScript and React and QuantumDB required", false},
+		{"optional experience wording", "<h3>Requirements</h3><p>JavaScript and React</p><h3>Nice to have</h3><p>Experience with Python and Django</p>", true},
+		{"explicit mandatory after preferred", "<h3>Requirements</h3><p>JavaScript and React</p><h3>Nice to have</h3><p>Python is required</p>", false},
+		{"looking for heading", "<h3>What we're looking for</h3><p>JavaScript and React</p>", true},
 		{"heading list", "<h3>Requirements</h3><ul><li>JavaScript</li><li>React</li></ul>", true},
 	}
 	for _, tc := range cases {

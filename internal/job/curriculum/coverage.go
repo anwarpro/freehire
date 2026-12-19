@@ -208,7 +208,7 @@ func matchesAlias(ct compiledTrack, skill, text string) bool {
 		}
 		for _, pattern := range cs.patterns {
 			for _, at := range pattern.FindAllStringSubmatchIndex(text, -1) {
-				if !negativeBefore.MatchString(text[:at[4]]) && !negativeAfter.MatchString(text[at[5]:]) {
+				if !embeddedDottedAlias(text, at[4], at[5]) && !negativeBefore.MatchString(text[:at[4]]) && !negativeAfter.MatchString(text[at[5]:]) {
 					return true
 				}
 			}

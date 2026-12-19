@@ -118,9 +118,10 @@ func Hash(title, description string) string {
 var sentences = regexp.MustCompile(`[.!?]\s+|[\n;]+`)
 var preferred = regexp.MustCompile(`(?i)\b(preferred|preferable|nice.to.have|good.to.have|bonus|advantage|optional|desirable|a plus)\b`)
 var required = regexp.MustCompile(`(?i)\b(required|requirements|qualifications|must|essential|mandatory|proficien\w*|experience with|knowledge of)\b`)
+var explicitRequired = regexp.MustCompile(`(?i)\b(required|must|essential|mandatory)\b`)
 var heading = regexp.MustCompile(`(?i)^(responsibilities|about (us|the company)|benefits|what we offer|our (team|culture)|description|duties)\b`)
 var preferredSection = regexp.MustCompile(`(?i)^(preferred( qualifications| skills)?|nice.to.have|good.to.have|optional( skills)?|desirable( skills)?)[: ]*$`)
-var requiredSection = regexp.MustCompile(`(?i)^(requirements|qualifications|essential skills|must.have|what you (need|bring))[: ]*$`)
+var requiredSection = regexp.MustCompile(`(?i)^(requirements|qualifications|essential skills|must.have|what you (need|bring)|what we['’]re looking for)[: ]*$`)
 var negativeBefore = regexp.MustCompile(`(?i)\b(no|without|not (using|requiring|require|need|expect))\s+(prior\s+)?((experience|knowledge|proficiency)\s+(in|with|of)\s+)?$`)
 var negativeAfter = regexp.MustCompile(`(?i)^\s*[,(:-]?\s*((skills|experience|knowledge|proficiency)\s+)?((is|are)\s+)?(not (strictly )?(required|needed|necessary|mandatory|essential)|(isn['’]t|aren['’]t) (required|needed|necessary|mandatory|essential))\b`)
 
@@ -167,7 +168,7 @@ func (e *Engine) Match(title, description string) Result {
 		kind := section
 		if preferred.MatchString(line) {
 			kind = "preferred"
-		} else if required.MatchString(line) {
+		} else if required.MatchString(line) && (section != "preferred" || explicitRequired.MatchString(line)) {
 			kind = "required"
 		}
 		if utf8.RuneCountInString(line) < 100 && (strings.HasSuffix(line, ":") || strings.EqualFold(line, "Requirements") || strings.EqualFold(line, "Qualifications") || strings.EqualFold(line, "Preferred qualifications")) {
@@ -186,6 +187,9 @@ func (e *Engine) Match(title, description string) Result {
 				for i, p := range cs.patterns {
 					for _, at := range p.FindAllStringSubmatchIndex(seg.text, -1) {
 						start, end := at[4], at[5]
+						if embeddedDottedAlias(seg.text, start, end) {
+							continue
+						}
 						prefix := seg.text[:start]
 						suffix := seg.text[end:]
 						if negativeBefore.MatchString(prefix) || negativeAfter.MatchString(suffix) {
@@ -236,4 +240,22 @@ func evidenceText(text string, start, end int) string {
 		value += "…"
 	}
 	return value
+}
+
+// A literal alias must not be a suffix or prefix of another dotted identifier:
+// the JS in Next.js is not an independent JavaScript requirement.
+func embeddedDottedAlias(text string, start, end int) bool {
+	if start > 1 && text[start-1] == '.' {
+		r, _ := utf8.DecodeLastRuneInString(text[:start-1])
+		if unicode.IsLetter(r) || unicode.IsNumber(r) {
+			return true
+		}
+	}
+	if end+1 < len(text) && text[end] == '.' {
+		r, _ := utf8.DecodeRuneInString(text[end+1:])
+		if unicode.IsLetter(r) || unicode.IsNumber(r) {
+			return true
+		}
+	}
+	return false
 }
