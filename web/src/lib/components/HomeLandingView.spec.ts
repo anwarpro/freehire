@@ -7,7 +7,7 @@ vi.mock('./filters/FilterModal.svelte', () => ({ default: () => {} }));
 vi.mock('./HeaderSearch.svelte', () => ({ default: () => {} }));
 vi.mock('./JobRow.svelte', () => ({ default: () => {} }));
 
-vi.mock('$app/paths', () => ({ resolve: (p: string, params?: { track: string }) => p.replace('[track]', params?.track ?? '[track]'), base: '', assets: '' }));
+vi.mock('$app/paths', () => ({ resolve: (p: string) => p, base: '', assets: '' }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), afterNavigate: vi.fn(), beforeNavigate: vi.fn() }));
 
 function counts(seniority: Record<string, number>): FacetCounts {
@@ -15,7 +15,7 @@ function counts(seniority: Record<string, number>): FacetCounts {
 }
 
 describe('homepage experience summary', () => {
-  it('shows all three totals before categories and links to the matching filters', () => {
+  it('shows all three totals and links to the matching filters', () => {
     render(HomeLandingView, { counts: counts({ junior: 1234, middle: 50, senior: 9, lead: 400 }), scale: null });
     const summary = screen.getByRole('navigation', { name: 'Browse by experience level' });
     for (const [label, value, total] of [
@@ -25,8 +25,6 @@ describe('homepage experience summary', () => {
       expect(card.getAttribute('href')).toBe(`/jobs?seniority=${value}`);
       expect(within(card).getByText(total)).toBeTruthy();
     }
-    const categories = screen.getByRole('heading', { name: 'Find your direction', level: 2 });
-    expect(summary.compareDocumentPosition(categories) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('shows measured zeroes for levels absent from a successful distribution', () => {

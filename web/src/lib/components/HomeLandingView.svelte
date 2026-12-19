@@ -3,19 +3,16 @@
   import Pagination from './Pagination.svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
-  import { ArrowRight, BriefcaseBusiness, Globe2, Search, ShieldCheck } from '@lucide/svelte';
+  import { ArrowRight, Globe2, Search, ShieldCheck } from '@lucide/svelte';
   import FilterModal from './filters/FilterModal.svelte';
   import HeaderSearch from './HeaderSearch.svelte';
   import { HOME_JOBS_QUERY, HOME_JOB_PAGE_SIZE } from '#lib/homeJobs.js';
   import JobRow from './JobRow.svelte';
   import { ROLE_PLACEHOLDER } from '#lib/placeholderRoles.js';
   import { api } from '#lib/api.js';
-  import { browseQuery, planForSuggestion } from '#lib/browseTarget.js';
-  import type { ApplyPlan } from '#lib/apiSuggestions.js';
-  import { countryLabel } from '#lib/facets.js';
+  import { browseQuery } from '#lib/browseTarget.js';
   import { emptyFilters, filtersToParams } from '#lib/facetModel.js';
   import type { StagedFilters } from '#lib/stagedFilters.svelte.js';
-  import { starterSuggestions } from '#lib/suggestions.js';
   import { Button } from '#lib/ui/index.js';
   import type { CatalogScale, FacetCounts, Job } from '#lib/types.js';
 
@@ -27,10 +24,7 @@
     recentJobsTotal = 0,
     jobsPage = 1,
   }: {
-    /** The unfiltered category, country and seniority distributions, or null when the call
-     *  failed. Feeds both rows of chips below and — handed to the box — the empty
-     *  dropdown's starting points, so the two cannot disagree about what the catalogue
-     *  holds. */
+    /** Unfiltered facet counts for search controls and experience totals; null if unavailable. */
     counts: FacetCounts | null;
     /** How big the catalogue is, or null when the call failed. */
     scale: CatalogScale | null;
@@ -40,62 +34,9 @@
     jobsPage?: number;
   } = $props();
 
-  /** How many shortcuts each row draws. The dropdown offers ten crafts; six and three
-   *  are what fit on ONE line each at 1280px, measured rather than guessed — every chip
-   *  carries a six-digit count, so eight of them wrapped to three lines and pushed the
-   *  catalogue's own figures off the first screen. Those figures are the argument this
-   *  page makes; the shortcuts are a convenience, so the shortcuts give way. */
-  const CHIP_LIMIT = 6;
-  const COUNTRY_CHIP_LIMIT = 3;
-
-  type Chip = { href: string; label: string; count?: number };
-
-  /** Where a chip goes, serialized by the same `browseQuery` a pick in the dropdown
-   *  navigates through — so the link and the control that offers it cannot come to
-   *  filter differently. A chip always names exactly one facet, so the query is never
-   *  empty and needs no fallback to the bare feed.
-   *
-   *  Rendered as a real `<a href>` rather than a click handler: these are the
-   *  homepage's only outgoing links into the catalogue, so they are what a crawler
-   *  follows to reach the feed at all. */
-  function planHref(plan: ApplyPlan): string {
-    return `${resolve('/jobs')}?${browseQuery(plan)}`;
-  }
-
   function feedHref(param: string, value: string): string {
-    return planHref({ facets: [[param, value]] });
+    return `${resolve('/jobs')}?${browseQuery({ facets: [[param, value]] })}`;
   }
-
-  /** What, rather than where: the starting points in the curated group order the filter
-   *  modal uses — Engineering first, the consumer industries last. Built by the same
-   *  function the dropdown's empty state uses, from the same distribution, and turned
-   *  into a link by the same `planForSuggestion` the dropdown applies — so which facet
-   *  a craft means is answered in one place, not two. */
-  const crafts = $derived<Chip[]>(
-    starterSuggestions(counts, CHIP_LIMIT).map((s) => ({
-      href: planHref(planForSuggestion(s)),
-      label: s.label,
-      count: s.count,
-    })),
-  );
-
-  /** Where, rather than what. Remote leads because it is the answer that is not a place;
-   *  behind it the busiest countries the catalogue actually carries — measured, not
-   *  listed, so this row cannot offer a country with nothing in it.
-   *
-   *  Unlike the crafts there is no curated order to honour: a country's only claim on
-   *  the row is how much work is in it. */
-  const places = $derived<Chip[]>([
-    { href: feedHref('work_mode', 'remote'), label: 'Remote' },
-    ...Object.entries(counts?.facets?.countries ?? {})
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, COUNTRY_CHIP_LIMIT)
-      .map(([code, count]) => ({
-        href: feedHref('countries', code),
-        label: countryLabel(code),
-        count,
-      })),
-  ]);
 
   const experienceLevels = [
     { value: 'junior', label: 'Junior level' },
@@ -232,47 +173,6 @@
     {/each}
   </nav>
 </section>
-
-{#if crafts.length > 0}
-  <section aria-labelledby="browse-heading" class="py-8 sm:py-10">
-    <div class="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <p class="mb-2 text-xs font-medium uppercase tracking-widest text-brand-strong">A PLACE TO START</p>
-        <h2 id="browse-heading" class="text-2xl font-semibold tracking-tight sm:text-3xl">Find your direction</h2>
-        <p class="mt-2 text-sm text-muted-foreground">Explore the roles that fit what you love to do.</p>
-      </div>
-      <a href={resolve('/jobs')} class="inline-flex items-center gap-2 text-sm font-medium text-brand-strong hover:underline">
-        View all jobs <ArrowRight class="size-4" />
-      </a>
-    </div>
-    <nav aria-label="Browse by specialization" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {#each crafts as craft (craft.href)}
-        <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- planHref resolves /jobs and serializes the existing filter -->
-        <a href={craft.href} class="group flex items-center gap-4 rounded-2xl border border-border bg-card p-5 transition-colors hover:border-brand hover:bg-brand-muted">
-          <span class="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-muted text-brand-strong">
-            <BriefcaseBusiness class="size-5" />
-          </span>
-          <span class="min-w-0 flex-1">
-            <span class="block text-base font-semibold">{craft.label}</span>
-            {#if craft.count !== undefined}
-              <span class="mt-1 block text-sm text-muted-foreground">{craft.count.toLocaleString('en-US')} jobs</span>
-            {/if}
-          </span>
-          <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand-strong" />
-        </a>
-      {/each}
-    </nav>
-    {#if places.length > 1}
-      <nav aria-label="Browse by location" class="mt-5 flex flex-wrap items-center gap-2">
-        <span class="mr-1 text-xs text-muted-foreground">Looking elsewhere?</span>
-        {#each places as place (place.href)}
-          <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- feedHref resolves /jobs and serializes the existing location filter -->
-          <a href={place.href} class="rounded-full border border-border px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-brand hover:text-brand-strong">{place.label}</a>
-        {/each}
-      </nav>
-    {/if}
-  </section>
-{/if}
 
 {#if figures.length > 0}
   <section aria-label="The catalogue today" class="my-6 rounded-2xl border border-border bg-card px-6 py-7 sm:px-8">
