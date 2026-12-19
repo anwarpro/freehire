@@ -36,6 +36,8 @@ func TestDeveloperRolePriority(t *testing.T) {
 		{"Backend Engineer (Java)", "backend", []string{"java"}, 0},
 		{"Software Engineer", "software_engineering", []string{"java"}, 1},
 		{"React Native Developer", "mobile", []string{"react"}, 1},
+		{"React Native Developer", "frontend", []string{"react"}, 1},
+		{"React-Native Engineer", "fullstack", []string{"react"}, 1},
 		{"React Native Developer", "", []string{"react"}, 1},
 		{"React-Native Engineer", "software_engineering", []string{"react"}, 1},
 		{"Python Data Analyst", "data_analytics", []string{"python"}, 1},

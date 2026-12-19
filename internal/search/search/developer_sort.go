@@ -18,6 +18,13 @@ func DeveloperSort() []string {
 }
 
 func developerPriority(title, category string, skills []string) int {
+	lower := strings.ToLower(title)
+	contains := func(term string) bool { return wordmatch.Contains(lower, term, wordmatch.UnicodeBoundary) }
+	// An explicit mobile title takes precedence over an incorrect or outdated
+	// web category. The shared React token is not evidence of a web role.
+	if contains("react native") || contains("react-native") {
+		return 1
+	}
 	if category == "" {
 		category = classify.Parse(title).Category
 	}
@@ -28,11 +35,6 @@ func developerPriority(title, category string, skills []string) int {
 		// Technology evidence only promotes development roles. A Python data
 		// analyst, React Native developer or QA role retains its own category.
 	default:
-		return 1
-	}
-	lower := strings.ToLower(title)
-	contains := func(term string) bool { return wordmatch.Contains(lower, term, wordmatch.UnicodeBoundary) }
-	if contains("react native") || contains("react-native") {
 		return 1
 	}
 	if category == "" && !contains("developer") && !contains("engineer") {

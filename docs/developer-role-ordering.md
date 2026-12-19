@@ -12,7 +12,8 @@ known technology stack. Otherwise a software-development category (or an
 unclassified developer/engineer title) needs React, Next.js, Node.js, TypeScript
 or Python evidence from the title or normalized skills. MERN developer/engineer
 titles qualify without extracting all four stack components. Existing title and
-skill dictionaries resolve aliases. Explicit React Native titles and other
+skill dictionaries resolve aliases. Explicit React Native titles take precedence
+over an outdated web category. Those titles and other
 categories such as mobile, analytics, ML, QA, DevOps, sales and education are not
 promoted by a shared language token.
 
@@ -54,6 +55,13 @@ query-matching jobs rather than only jobs with the same matched-word count.
 Unsorted relevance and vector requests retain their relevance rules. This
 intentional index-wide change also makes explicit date/view/salary sorts strict
 across partial query matches; operators should validate those alternatives.
+
+Update every active index writer together: `reindex`, `search-drain` and the
+server/link-import executables (including `resolve-url` if installed). An old
+writer can otherwise create documents without ranks or preserve outdated ranks
+when it updates a previously indexed document. Scheduled full rebuilds must also
+use the candidate binary so they do not later replace the ranked index with an
+older document shape.
 
 Before enabling the new backend/frontend, run the existing full rebuild using
 the candidate `cmd/reindex` binary. Its fresh index applies the complete settings
