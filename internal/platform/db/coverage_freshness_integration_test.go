@@ -2,7 +2,7 @@
 
 // Integration tests for the ingest-time aggregator coverage gate's lookup: which of the asked
 // companies still have RECENT coverage from a non-aggregator source. Every condition it tests
-// is a SQL behaviour — the freshness cutoff, the aggregator exclusion, the closed-row
+// is a SQL behaviour — the freshness cutoff, the positive first-party allowlist, the closed-row
 // exclusion, and the folded-slug match — so none of them can be verified without a real
 // Postgres.
 // Run with: go test -tags=integration ./internal/platform/db/
@@ -17,11 +17,11 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-// aggregatorSources is the shape the caller passes: the provider keys ingest classifies as
-// aggregators. Coverage may never come from one of these, however fresh.
-var aggregatorSources = []string{"himalayas", "remoteok"}
+// firstPartySources models the verified ATS/company allowlist. Social and unknown
+// providers cannot establish coverage, even when absent from the aggregator taxonomy.
+var firstPartySources = []string{"greenhouse", "lever", "trakstar", "weblink"}
 
-func TestCompaniesWithFreshNonAggregatorCoverage(t *testing.T) {
+func TestCompaniesWithFreshFirstPartyCoverage(t *testing.T) {
 	pool := startPostgres(t)
 	ctx := context.Background()
 	q := New(pool)
@@ -47,13 +47,13 @@ func TestCompaniesWithFreshNonAggregatorCoverage(t *testing.T) {
 
 	ask := func(t *testing.T, folded ...string) map[string]bool {
 		t.Helper()
-		rows, err := q.CompaniesWithFreshNonAggregatorCoverage(ctx, CompaniesWithFreshNonAggregatorCoverageParams{
-			FoldedCompanies: folded,
-			Aggregators:     aggregatorSources,
-			SeenAfter:       pgtype.Timestamptz{Time: cutoff, Valid: true},
+		rows, err := q.CompaniesWithFreshFirstPartyCoverage(ctx, CompaniesWithFreshFirstPartyCoverageParams{
+			FoldedCompanies:   folded,
+			FirstPartySources: firstPartySources,
+			SeenAfter:         pgtype.Timestamptz{Time: cutoff, Valid: true},
 		})
 		if err != nil {
-			t.Fatalf("CompaniesWithFreshNonAggregatorCoverage: %v", err)
+			t.Fatalf("CompaniesWithFreshFirstPartyCoverage: %v", err)
 		}
 		got := make(map[string]bool, len(rows))
 		for _, r := range rows {
@@ -84,6 +84,8 @@ func TestCompaniesWithFreshNonAggregatorCoverage(t *testing.T) {
 	seed(t, "greenhouse", "closed:1", "closedco", now, true)
 	seed(t, "lever", "fold:1", "cfoinsights", now, false)
 	seedPrivate(t, "private:1", "privateco")
+	seed(t, "facebook", "social:1", "zenovbpo", now, false)
+	seed(t, "unknown", "unknown:1", "unknownco", now, false)
 
 	t.Run("a recently seen non-aggregator posting is coverage", func(t *testing.T) {
 		if !ask(t, "freshco")["freshco"] {
@@ -103,6 +105,20 @@ func TestCompaniesWithFreshNonAggregatorCoverage(t *testing.T) {
 	t.Run("an aggregator posting is never coverage, however fresh", func(t *testing.T) {
 		if ask(t, "aggonly")["aggonly"] {
 			t.Error("an aggregator posting must not cover its own company")
+		}
+	})
+
+	t.Run("social and unknown sources cannot suppress an employer's other jobs", func(t *testing.T) {
+		for _, slug := range []string{"zenovbpo", "unknownco"} {
+			if ask(t, slug)[slug] {
+				t.Errorf("%s was incorrectly credited as first-party coverage", slug)
+			}
+		}
+	})
+	t.Run("an empty first-party allowlist covers nobody", func(t *testing.T) {
+		rows, err := q.CompaniesWithFreshFirstPartyCoverage(ctx, CompaniesWithFreshFirstPartyCoverageParams{FoldedCompanies: []string{"freshco"}, SeenAfter: pgtype.Timestamptz{Time: cutoff, Valid: true}})
+		if err != nil || len(rows) != 0 {
+			t.Fatalf("empty allowlist: rows=%v err=%v", rows, err)
 		}
 	})
 
