@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const googlejobsFixture = `[{"title": "Backend Developer", "companyName": "Example Ltd", "location": "Dhaka, Bangladesh", "description": "Build Go APIs.\nSalary <negotiable>", "applyLink": [{"link": "https://careers.example.com/jobs/123?utm_source=google"}, {"link": "https://careers.example.com/jobs/123?utm_source=other"}]}]`
+const googlejobsFixture = `[{"job_id": "native-job-1", "title": "Backend Developer", "company_name": "Example Ltd", "location": "Dhaka, Bangladesh", "description": "Build Go APIs.\nSalary <negotiable>", "share_link": "https://www.google.com/search?q=jobs&htidocid=doc1"}]`
 
 func TestGoogleJobsMappingAndRefusal(t *testing.T) {
 	var rows []googleJobsRow
@@ -53,7 +53,7 @@ func TestGoogleJobsPaidWire(t *testing.T) {
 			if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 				t.Fatal(err)
 			}
-			if input["maxItems"] != float64(20) && input["maxItemsPerSearch"] != float64(20) {
+			if input["maxItems"] != float64(20) && input["num_results"] != float64(20) {
 				t.Error("missing actor item bound")
 			}
 			w.Write([]byte(`{"data":{"id":"run1","status":"SUCCEEDED","defaultDatasetId":"data1"}}`))
@@ -82,12 +82,15 @@ func TestGoogleJobsStableIdentityAndUnsafeLinks(t *testing.T) {
 	var rows []googleJobsRow
 	json.Unmarshal([]byte(googlejobsFixture), &rows)
 	jobs, err := parseGoogleJobsRows(rows)
-	if err != nil || jobs[0].ExternalID != "https://careers.example.com/jobs/123" {
+	if err != nil || jobs[0].ExternalID != "native-job-1" || jobs[0].URL != "https://www.google.com/search?htidocid=doc1&q=jobs" {
 		t.Fatalf("jobs=%v err=%v", jobs, err)
 	}
-	rows[0].Links[0].Link = "javascript:alert(1)"
-	rows[0].Links[1].Link = "https://user:pass@example.com/job"
+	rows[0].ShareLink = "https://www.google.com/search?q=generic"
 	if _, err := parseGoogleJobsRows(rows); err == nil {
-		t.Fatal("unsafe link accepted")
+		t.Fatal("generic search accepted as a job")
+	}
+	rows[0].ShareLink = "https://google.com.attacker.invalid/search?htidocid=doc1"
+	if _, err := parseGoogleJobsRows(rows); err == nil {
+		t.Fatal("foreign share link accepted")
 	}
 }
