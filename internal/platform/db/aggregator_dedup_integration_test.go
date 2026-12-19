@@ -57,8 +57,9 @@ func suppressAggregators(t *testing.T, q *Queries) {
 		folded[i] = strings.ReplaceAll(c, "-", "")
 	}
 	if _, err := q.SuppressAggregatorDuplicatesForCompanies(ctx, SuppressAggregatorDuplicatesForCompaniesParams{
-		FoldedCompanies: folded,
-		Aggregators:     aggregators,
+		FirstPartySources: firstPartySources,
+		FoldedCompanies:   folded,
+		Aggregators:       aggregators,
 	}); err != nil {
 		t.Fatalf("suppress companies %v: %v", companies, err)
 	}

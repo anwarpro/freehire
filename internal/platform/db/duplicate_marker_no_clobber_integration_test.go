@@ -153,8 +153,9 @@ func TestFullMarkerRefreshIsIdempotent(t *testing.T) {
 		}
 		if len(aggCompanies) > 0 {
 			agg, err = q.SuppressAggregatorDuplicatesForCompanies(ctx, SuppressAggregatorDuplicatesForCompaniesParams{
-				FoldedCompanies: aggCompanies,
-				Aggregators:     aggregators,
+				FirstPartySources: firstPartySources,
+				FoldedCompanies:   aggCompanies,
+				Aggregators:       aggregators,
 			})
 			if err != nil {
 				t.Fatalf("suppress: %v", err)

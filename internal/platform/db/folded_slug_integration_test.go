@@ -188,8 +188,9 @@ func TestSuppressionIgnoresUnbackfilledRows(t *testing.T) {
 	}
 
 	if _, err := q.SuppressAggregatorDuplicatesForCompanies(ctx, SuppressAggregatorDuplicatesForCompaniesParams{
-		FoldedCompanies: []string{strings.ReplaceAll("acme", "-", "")},
-		Aggregators:     []string{"remoteok"},
+		FirstPartySources: firstPartySources,
+		FoldedCompanies:   []string{strings.ReplaceAll("acme", "-", "")},
+		Aggregators:       []string{"remoteok"},
 	}); err != nil {
 		t.Fatalf("suppress: %v", err)
 	}
