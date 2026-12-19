@@ -97,11 +97,17 @@ func (q *Queries) ListPublicCurriculumCounts(ctx context.Context, matcherVersion
 }
 
 const listPublicCurriculumJobs = `-- name: ListPublicCurriculumJobs :many
-SELECT j.id, j.source, j.external_id, j.url, j.title, j.company, j.location, j.remote, j.description, j.posted_at, j.created_at, j.updated_at, j.company_slug, j.enrichment, j.enriched_at, j.enrichment_version, j.public_slug, j.last_seen_at, j.closed_at, j.countries, j.regions, j.work_mode, j.liveness_strikes, j.skills, j.seniority, j.category, j.created_by, j.updated_by, j.posting_language, j.employment_type, j.education_level, j.experience_years_min, j.collections, j.content_hash, j.english_level, j.cities, j.view_count, j.applied_count, j.role_fingerprint, j.semantic_embedded_model, j.semantic_embedded_hash, j.duplicate_of, j.is_tech, j.semantic_embedding, j.salary_min_manual, j.salary_max_manual, j.salary_currency_manual, j.salary_period_manual, j.upvote_count, j.downvote_count, j.ats_absent_at, j.closed_reason, j.is_private, j.similar_job_ids, j.similar_computed_at, j.salary_min_source, j.salary_max_source, j.salary_currency_source, j.salary_period_source, j.company_slug_folded, j.duplicate_of_aggregator, j.duplicate_of_role, j.duplicate_of_fuzzy, j.requires_clearance, j.requirements_derived, j.hydrated_at, j.ai_interview_reports, j.metros, j.semantic_embedded_input_hash, j.application_deadline FROM curriculum_public_jobs p JOIN jobs j ON j.id=p.job_id
-WHERE p.matcher_version=$1::text
-AND p.effective_tracks @> ARRAY[$2::text]
-AND NOT j.is_private AND j.closed_at IS NULL AND j.duplicate_of IS NULL
-ORDER BY p.job_id DESC LIMIT $4 OFFSET $3
+WITH eligible AS MATERIALIZED (
+ SELECT p.job_id FROM curriculum_public_jobs p
+ WHERE p.matcher_version=$1::text
+ AND p.effective_tracks @> ARRAY[$2::text]
+), page AS (
+ SELECT job_id,count(*) OVER () AS total FROM eligible
+ ORDER BY job_id DESC LIMIT $4 OFFSET $3
+)
+SELECT j.id, j.source, j.external_id, j.url, j.title, j.company, j.location, j.remote, j.description, j.posted_at, j.created_at, j.updated_at, j.company_slug, j.enrichment, j.enriched_at, j.enrichment_version, j.public_slug, j.last_seen_at, j.closed_at, j.countries, j.regions, j.work_mode, j.liveness_strikes, j.skills, j.seniority, j.category, j.created_by, j.updated_by, j.posting_language, j.employment_type, j.education_level, j.experience_years_min, j.collections, j.content_hash, j.english_level, j.cities, j.view_count, j.applied_count, j.role_fingerprint, j.semantic_embedded_model, j.semantic_embedded_hash, j.duplicate_of, j.is_tech, j.semantic_embedding, j.salary_min_manual, j.salary_max_manual, j.salary_currency_manual, j.salary_period_manual, j.upvote_count, j.downvote_count, j.ats_absent_at, j.closed_reason, j.is_private, j.similar_job_ids, j.similar_computed_at, j.salary_min_source, j.salary_max_source, j.salary_currency_source, j.salary_period_source, j.company_slug_folded, j.duplicate_of_aggregator, j.duplicate_of_role, j.duplicate_of_fuzzy, j.requires_clearance, j.requirements_derived, j.hydrated_at, j.ai_interview_reports, j.metros, j.semantic_embedded_input_hash, j.application_deadline,page.total FROM page JOIN jobs j ON j.id=page.job_id
+WHERE NOT j.is_private AND j.closed_at IS NULL AND j.duplicate_of IS NULL
+ORDER BY page.job_id DESC
 `
 
 type ListPublicCurriculumJobsParams struct {
@@ -111,7 +117,15 @@ type ListPublicCurriculumJobsParams struct {
 	PageLimit      int32  `json:"page_limit"`
 }
 
-func (q *Queries) ListPublicCurriculumJobs(ctx context.Context, arg ListPublicCurriculumJobsParams) ([]Job, error) {
+type ListPublicCurriculumJobsRow struct {
+	Job   Job   `json:"job"`
+	Total int64 `json:"total"`
+}
+
+// Resolve eligible IDs without an ordering/limit first. Otherwise a sparse track
+// can make the planner walk the entire matches primary key backwards to fill a
+// page. Count that same snapshot before paging, then fetch only the page's bodies.
+func (q *Queries) ListPublicCurriculumJobs(ctx context.Context, arg ListPublicCurriculumJobsParams) ([]ListPublicCurriculumJobsRow, error) {
 	rows, err := q.db.Query(ctx, listPublicCurriculumJobs,
 		arg.MatcherVersion,
 		arg.Track,
@@ -122,80 +136,81 @@ func (q *Queries) ListPublicCurriculumJobs(ctx context.Context, arg ListPublicCu
 		return nil, err
 	}
 	defer rows.Close()
-	items := []Job{}
+	items := []ListPublicCurriculumJobsRow{}
 	for rows.Next() {
-		var i Job
+		var i ListPublicCurriculumJobsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.Source,
-			&i.ExternalID,
-			&i.URL,
-			&i.Title,
-			&i.Company,
-			&i.Location,
-			&i.Remote,
-			&i.Description,
-			&i.PostedAt,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.CompanySlug,
-			&i.Enrichment,
-			&i.EnrichedAt,
-			&i.EnrichmentVersion,
-			&i.PublicSlug,
-			&i.LastSeenAt,
-			&i.ClosedAt,
-			&i.Countries,
-			&i.Regions,
-			&i.WorkMode,
-			&i.LivenessStrikes,
-			&i.Skills,
-			&i.Seniority,
-			&i.Category,
-			&i.CreatedBy,
-			&i.UpdatedBy,
-			&i.PostingLanguage,
-			&i.EmploymentType,
-			&i.EducationLevel,
-			&i.ExperienceYearsMin,
-			&i.Collections,
-			&i.ContentHash,
-			&i.EnglishLevel,
-			&i.Cities,
-			&i.ViewCount,
-			&i.AppliedCount,
-			&i.RoleFingerprint,
-			&i.SemanticEmbeddedModel,
-			&i.SemanticEmbeddedHash,
-			&i.DuplicateOf,
-			&i.IsTech,
-			&i.SemanticEmbedding,
-			&i.SalaryMinManual,
-			&i.SalaryMaxManual,
-			&i.SalaryCurrencyManual,
-			&i.SalaryPeriodManual,
-			&i.UpvoteCount,
-			&i.DownvoteCount,
-			&i.AtsAbsentAt,
-			&i.ClosedReason,
-			&i.IsPrivate,
-			&i.SimilarJobIds,
-			&i.SimilarComputedAt,
-			&i.SalaryMinSource,
-			&i.SalaryMaxSource,
-			&i.SalaryCurrencySource,
-			&i.SalaryPeriodSource,
-			&i.CompanySlugFolded,
-			&i.DuplicateOfAggregator,
-			&i.DuplicateOfRole,
-			&i.DuplicateOfFuzzy,
-			&i.RequiresClearance,
-			&i.RequirementsDerived,
-			&i.HydratedAt,
-			&i.AiInterviewReports,
-			&i.Metros,
-			&i.SemanticEmbeddedInputHash,
-			&i.ApplicationDeadline,
+			&i.Job.ID,
+			&i.Job.Source,
+			&i.Job.ExternalID,
+			&i.Job.URL,
+			&i.Job.Title,
+			&i.Job.Company,
+			&i.Job.Location,
+			&i.Job.Remote,
+			&i.Job.Description,
+			&i.Job.PostedAt,
+			&i.Job.CreatedAt,
+			&i.Job.UpdatedAt,
+			&i.Job.CompanySlug,
+			&i.Job.Enrichment,
+			&i.Job.EnrichedAt,
+			&i.Job.EnrichmentVersion,
+			&i.Job.PublicSlug,
+			&i.Job.LastSeenAt,
+			&i.Job.ClosedAt,
+			&i.Job.Countries,
+			&i.Job.Regions,
+			&i.Job.WorkMode,
+			&i.Job.LivenessStrikes,
+			&i.Job.Skills,
+			&i.Job.Seniority,
+			&i.Job.Category,
+			&i.Job.CreatedBy,
+			&i.Job.UpdatedBy,
+			&i.Job.PostingLanguage,
+			&i.Job.EmploymentType,
+			&i.Job.EducationLevel,
+			&i.Job.ExperienceYearsMin,
+			&i.Job.Collections,
+			&i.Job.ContentHash,
+			&i.Job.EnglishLevel,
+			&i.Job.Cities,
+			&i.Job.ViewCount,
+			&i.Job.AppliedCount,
+			&i.Job.RoleFingerprint,
+			&i.Job.SemanticEmbeddedModel,
+			&i.Job.SemanticEmbeddedHash,
+			&i.Job.DuplicateOf,
+			&i.Job.IsTech,
+			&i.Job.SemanticEmbedding,
+			&i.Job.SalaryMinManual,
+			&i.Job.SalaryMaxManual,
+			&i.Job.SalaryCurrencyManual,
+			&i.Job.SalaryPeriodManual,
+			&i.Job.UpvoteCount,
+			&i.Job.DownvoteCount,
+			&i.Job.AtsAbsentAt,
+			&i.Job.ClosedReason,
+			&i.Job.IsPrivate,
+			&i.Job.SimilarJobIds,
+			&i.Job.SimilarComputedAt,
+			&i.Job.SalaryMinSource,
+			&i.Job.SalaryMaxSource,
+			&i.Job.SalaryCurrencySource,
+			&i.Job.SalaryPeriodSource,
+			&i.Job.CompanySlugFolded,
+			&i.Job.DuplicateOfAggregator,
+			&i.Job.DuplicateOfRole,
+			&i.Job.DuplicateOfFuzzy,
+			&i.Job.RequiresClearance,
+			&i.Job.RequirementsDerived,
+			&i.Job.HydratedAt,
+			&i.Job.AiInterviewReports,
+			&i.Job.Metros,
+			&i.Job.SemanticEmbeddedInputHash,
+			&i.Job.ApplicationDeadline,
+			&i.Total,
 		); err != nil {
 			return nil, err
 		}

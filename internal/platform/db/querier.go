@@ -4732,7 +4732,10 @@ type Querier interface {
 	// does not re-scan what it has already read.
 	ListPrefilterRejectedTelegramPosts(ctx context.Context, arg ListPrefilterRejectedTelegramPostsParams) ([]ListPrefilterRejectedTelegramPostsRow, error)
 	ListPublicCurriculumCounts(ctx context.Context, matcherVersion string) ([]ListPublicCurriculumCountsRow, error)
-	ListPublicCurriculumJobs(ctx context.Context, arg ListPublicCurriculumJobsParams) ([]Job, error)
+	// Resolve eligible IDs without an ordering/limit first. Otherwise a sparse track
+	// can make the planner walk the entire matches primary key backwards to fill a
+	// page. Count that same snapshot before paging, then fetch only the page's bodies.
+	ListPublicCurriculumJobs(ctx context.Context, arg ListPublicCurriculumJobsParams) ([]ListPublicCurriculumJobsRow, error)
 	// The public directory. Every filter is optional and applied as "NULL means unfiltered",
 	// which keeps one query instead of a builder; the endpoint reports any parameter it did
 	// NOT read in meta.ignored_params, so a filter that vanishes from this list must vanish
