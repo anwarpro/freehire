@@ -294,6 +294,20 @@ The result list rechecks public visibility on every request. A failed summary
 shows unavailable, rather than invented zero counts. While the bounded catalogue
 scan is incomplete, the results page explains that counts cover processed jobs so far.
 
+Result pagination first materializes only eligible job IDs from that same public
+projection, without an ordering or limit inside the eligibility scan. It counts
+those IDs with a window before taking the requested page, then fetches only that
+page's full job rows. This prevents a sparse track from selecting a backwards
+primary-key walk through historical projections just to try to fill a page.
+Nonempty pages carry their exact total from the same SQL statement/snapshot;
+empty tracks and offsets beyond the end use the existing count query because
+there is no window-count row to read. Ordering remains descending job ID.
+
+This query change adds no result cache, timeout increase, migration or search
+index rebuild. Published mapping/matcher checks, dirty-input exclusions, current
+human overrides and public/open/canonical visibility remain in the shared view.
+Deploy only the rebuilt backend; frontend and worker images remain compatible.
+
 Deployment order: apply additive migrations 0231 and 0232 before releasing the
 app and worker. The concurrent index migration runs outside a transaction.
 Existing projections start with an empty matcher-version stamp and remain hidden

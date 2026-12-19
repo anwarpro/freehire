@@ -22,11 +22,20 @@ WHERE p.matcher_version=sqlc.arg(matcher_version)::text
 AND p.effective_tracks @> ARRAY[sqlc.arg(track)::text];
 
 -- name: ListPublicCurriculumJobs :many
-SELECT j.* FROM curriculum_public_jobs p JOIN jobs j ON j.id=p.job_id
-WHERE p.matcher_version=sqlc.arg(matcher_version)::text
-AND p.effective_tracks @> ARRAY[sqlc.arg(track)::text]
-AND NOT j.is_private AND j.closed_at IS NULL AND j.duplicate_of IS NULL
-ORDER BY p.job_id DESC LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset);
+-- Resolve eligible IDs without an ordering/limit first. Otherwise a sparse track
+-- can make the planner walk the entire matches primary key backwards to fill a
+-- page. Count that same snapshot before paging, then fetch only the page's bodies.
+WITH eligible AS MATERIALIZED (
+ SELECT p.job_id FROM curriculum_public_jobs p
+ WHERE p.matcher_version=sqlc.arg(matcher_version)::text
+ AND p.effective_tracks @> ARRAY[sqlc.arg(track)::text]
+), page AS (
+ SELECT job_id,count(*) OVER () AS total FROM eligible
+ ORDER BY job_id DESC LIMIT sqlc.arg(page_limit) OFFSET sqlc.arg(page_offset)
+)
+SELECT sqlc.embed(j),page.total FROM page JOIN jobs j ON j.id=page.job_id
+WHERE NOT j.is_private AND j.closed_at IS NULL AND j.duplicate_of IS NULL
+ORDER BY page.job_id DESC;
 
 -- name: ListUnversionedCurriculumJobs :many
 SELECT m.job_id FROM curriculum_matches m JOIN jobs j ON j.id=m.job_id

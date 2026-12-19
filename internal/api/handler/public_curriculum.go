@@ -40,15 +40,26 @@ func (h *publicCurriculumHandlers) jobs(c *fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	total, err := h.queries.CountPublicCurriculumJobs(c.Context(), db.CountPublicCurriculumJobsParams{MatcherVersion: curriculum.MatcherVersion, Track: track.ID})
-	if err != nil {
-		return err
-	}
 	rows, err := h.queries.ListPublicCurriculumJobs(c.Context(), db.ListPublicCurriculumJobsParams{MatcherVersion: curriculum.MatcherVersion, Track: track.ID, PageLimit: int32(limit), PageOffset: int32(offset)})
 	if err != nil {
 		return err
 	}
-	views, err := jobview.FromRows(rows)
+	var total int64
+	if len(rows) > 0 {
+		total = rows[0].Total
+	} else {
+		// An empty page carries no window-count row. Keep the exact total for
+		// empty tracks and offsets past the end without fetching any job bodies.
+		total, err = h.queries.CountPublicCurriculumJobs(c.Context(), db.CountPublicCurriculumJobsParams{MatcherVersion: curriculum.MatcherVersion, Track: track.ID})
+		if err != nil {
+			return err
+		}
+	}
+	jobs := make([]db.Job, len(rows))
+	for i, row := range rows {
+		jobs[i] = row.Job
+	}
+	views, err := jobview.FromRows(jobs)
 	if err != nil {
 		return err
 	}

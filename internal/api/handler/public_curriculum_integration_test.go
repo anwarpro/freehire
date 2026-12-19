@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"io"
 	"net/http/httptest"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -112,5 +114,66 @@ func TestPublicCurriculumVisibilityAndCounts(t *testing.T) {
 	raw := get("/api/v1/curriculum/tracks/l1/jobs", 200)
 	if strings.Contains(string(raw), "curriculum-public") || !strings.Contains(string(raw), `"total":0`) {
 		t.Fatalf("visibility flip leaked: %s", raw)
+	}
+}
+
+func TestPublicCurriculumPageTotalsAndEmptyOffsets(t *testing.T) {
+	pool := startPostgres(t)
+	ctx := context.Background()
+	if _, err := pool.Exec(ctx, `UPDATE curriculum_config SET payload='{"tracks":[{"id":"l1","label":"L1","enabled":true},{"id":"empty","label":"Empty","enabled":true}]}'::jsonb`); err != nil {
+		t.Fatal(err)
+	}
+	want := make([]string, 0, 7)
+	for i := 0; i < 7; i++ {
+		slug := "page-total-" + strconv.Itoa(i)
+		var id int64
+		if err := pool.QueryRow(ctx, `INSERT INTO jobs(source,external_id,url,title,description,public_slug) VALUES('curriculum-page',$1,'https://example.test/'||$1,'Engineer','Complete description.',$1) RETURNING id`, slug).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `DELETE FROM curriculum_outbox WHERE job_id=$1`, id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := pool.Exec(ctx, `INSERT INTO curriculum_matches(job_id,mapping_version,input_hash,evidence,suggested_tracks,matcher_version) SELECT $1,version,'hash','{}',ARRAY['l1'],$2 FROM curriculum_config`, id, curriculum.MatcherVersion); err != nil {
+			t.Fatal(err)
+		}
+		want = append(want, slug)
+	}
+	slices.Reverse(want)
+	app := fiber.New(fiber.Config{ErrorHandler: RenderError})
+	(&publicCurriculumHandlers{queries: db.New(pool)}).register(app.Group("/api/v1"), middleware{})
+	var all []string
+	for _, tc := range []struct {
+		track                  string
+		offset, wantLen, total int
+	}{{"l1", 0, 3, 7}, {"l1", 3, 3, 7}, {"l1", 6, 1, 7}, {"l1", 9, 0, 7}, {"empty", 0, 0, 0}, {"empty", 9, 0, 0}} {
+		path := "/api/v1/curriculum/tracks/" + tc.track + "/jobs?limit=3&offset=" + strconv.Itoa(tc.offset)
+		res, err := app.Test(httptest.NewRequestWithContext(ctx, "GET", path, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var body struct {
+			Data []struct {
+				Slug string `json:"public_slug"`
+			} `json:"data"`
+			Meta struct {
+				Total int `json:"total"`
+			} `json:"meta"`
+		}
+		decodeErr := json.NewDecoder(res.Body).Decode(&body)
+		_ = res.Body.Close()
+		if decodeErr != nil {
+			t.Fatal(decodeErr)
+		}
+		if res.StatusCode != 200 || len(body.Data) != tc.wantLen || body.Meta.Total != tc.total {
+			t.Fatalf("%s: status=%d body=%+v", path, res.StatusCode, body)
+		}
+		if tc.track == "l1" {
+			for _, j := range body.Data {
+				all = append(all, j.Slug)
+			}
+		}
+	}
+	if !slices.Equal(all, want) {
+		t.Fatalf("paged jobs=%v want=%v", all, want)
 	}
 }
