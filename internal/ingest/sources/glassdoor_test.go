@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-const glassdoorFixture = `[{"job_id": "1010174027691", "job_seo_url": "https://www.glassdoor.com/job-listing/backend-JV_123.htm?jl=1010174027691", "job_title": "Backend Developer", "company_name": "Example Ltd", "job_location": {"unknown": "Remote, United States"}, "job_description_html": "<p>Build Go APIs.</p><script>bad()</script>"}]`
+const glassdoorFixture = `[{"status": "ok", "jobId": "1010174027691", "title": "Backend Developer", "company": {"name": "Example Ltd"}, "location": "Remote, United States", "url": null, "applyUrl": "https://www.glassdoor.com/partner/jobListing.htm?jobListingId=1010174027691", "descriptionHtml": "<p>Build Go APIs.</p><script>bad()</script>"}]`
 
 func TestGlassdoorMappingAndRefusal(t *testing.T) {
 	var rows []glassdoorRow
@@ -30,7 +30,7 @@ func TestGlassdoorMappingAndRefusal(t *testing.T) {
 	if _, err := parseGlassdoorRows(make([]glassdoorRow, 21)); err == nil {
 		t.Fatal("overflow accepted")
 	}
-	rows[0].Company = ""
+	rows[0].Company.Name = ""
 	if _, err := parseGlassdoorRows(rows); err == nil {
 		t.Fatal("incomplete output accepted")
 	}
@@ -53,7 +53,10 @@ func TestGlassdoorPaidWire(t *testing.T) {
 			if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 				t.Fatal(err)
 			}
-			if input["maxItems"] != float64(20) && input["maxItemsPerSearch"] != float64(20) {
+			if input["includeDescription"] != true || input["salarySummary"] != false {
+				t.Error("full-body mode or summary bound lost")
+			}
+			if input["maxItems"] != float64(20) && input["maxTotalJobs"] != float64(20) {
 				t.Error("missing actor item bound")
 			}
 			w.Write([]byte(`{"data":{"id":"run1","status":"SUCCEEDED","defaultDatasetId":"data1"}}`))
@@ -78,14 +81,29 @@ func TestGlassdoorPaidWire(t *testing.T) {
 	}
 }
 
-func TestGlassdoorExpiredEvidence(t *testing.T) {
+func TestGlassdoorRejectsSnippetOnlyAndStatusRows(t *testing.T) {
 	var rows []glassdoorRow
 	json.Unmarshal([]byte(glassdoorFixture), &rows)
-	rows[0].Expired = true
 	rows[0].HTML = ""
 	rows[0].Text = ""
-	jobs, err := parseGlassdoorRows(rows)
-	if err != nil || len(jobs) != 1 || !jobs[0].Removed {
-		t.Fatalf("jobs=%v err=%v", jobs, err)
+	if _, err := parseGlassdoorRows(rows); err == nil {
+		t.Fatal("listing without full body accepted")
+	}
+	json.Unmarshal([]byte(glassdoorFixture), &rows)
+	rows[0].Status = "salary_summary"
+	if _, err := parseGlassdoorRows(rows); err == nil {
+		t.Fatal("summary accepted as a job")
+	}
+}
+
+func TestGlassdoorMissingCompanyIsHeldWithoutDiscardingOtherJobs(t *testing.T) {
+	var rows []glassdoorRow
+	json.Unmarshal([]byte(glassdoorFixture), &rows)
+	bad := rows[0]
+	bad.ID = "1010174027692"
+	bad.Company.Name = ""
+	jobs, err := parseGlassdoorRows(append(rows, bad))
+	if err != nil || len(jobs) != 2 || jobs[0].Unreadable || !jobs[1].Unreadable || jobs[1].Company != "" || jobs[1].Description != "" {
+		t.Fatalf("jobs=%+v err=%v", jobs, err)
 	}
 }

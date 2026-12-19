@@ -44,18 +44,18 @@ func TestCoverageAdapterWiring(t *testing.T) {
 	//   freshco    — proves seen_after is a cutoff and not, say, an equality or an upper bound
 	//   staleco    — proves seen_after is actually applied (issue #2315 in miniature: an
 	//                employer whose only ATS row is from a board that left sources/)
-	//   aggonly    — proves the aggregator list reaches the query
+	//   aggonly    — proves the first-party allowlist reaches the query
 	//   cfoinsights— proves the adapter folds before asking and credits the answer back
 	seed(t, "greenhouse", "fresh:1", "freshco", now.Add(-time.Hour))
 	seed(t, "trakstar", "stale:1", "staleco", now.Add(-coverageFreshness-24*time.Hour))
 	seed(t, "himalayas", "agg:1", "aggonly", now)
 	seed(t, "lever", "fold:1", "cfoinsights", now.Add(-time.Hour))
 
-	got, err := c.NonAggregatorCompanies(ctx,
+	got, err := c.FirstPartyCompanies(ctx,
 		[]string{"freshco", "staleco", "aggonly", "cfo-insights", "nobodyco"},
-		[]string{"himalayas", "remoteok"})
+		[]string{"greenhouse", "lever", "trakstar"})
 	if err != nil {
-		t.Fatalf("NonAggregatorCompanies: %v", err)
+		t.Fatalf("FirstPartyCompanies: %v", err)
 	}
 
 	for _, want := range []struct {

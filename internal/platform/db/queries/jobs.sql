@@ -625,9 +625,11 @@ SELECT EXISTS (
       AND NOT (source = sqlc.arg(source) AND external_id = sqlc.arg(external_id))
 ) AS carried;
 
--- name: CompaniesWithFreshNonAggregatorCoverage :many
+-- name: CompaniesWithFreshFirstPartyCoverage :many
 -- The ingest-time aggregator coverage gate: of the companies asked about, which still have an
--- OPEN posting from a non-aggregator source that was seen recently. A yes makes ingest DISCARD
+-- OPEN posting from a verified ATS or company source that was seen recently.
+-- The positive source allowlist excludes social and unknown sources: a Facebook post cannot
+-- prove that the employer's complete careers board is being crawled. A yes makes ingest DISCARD
 -- the aggregator's posting unsaved, so the question has to be about the present tense — "do we
 -- still crawl this employer" — not "did we ever". Without the last_seen_at cutoff a single
 -- forgotten row holds its slug forever: a 2013 trakstar posting from a board that had left
@@ -671,7 +673,7 @@ WHERE EXISTS (
       AND jobs.company_slug <> ''
       AND NOT jobs.is_private
       AND jobs.last_seen_at > sqlc.arg(seen_after)
-      AND NOT (jobs.source = ANY(sqlc.arg(aggregators)::text[]))
+      AND jobs.source = ANY(sqlc.arg(first_party_sources)::text[])
 );
 
 -- name: CanonicalJobForRole :one
@@ -1087,7 +1089,7 @@ WITH ats AS (
     FROM jobs
     WHERE jobs.company_slug_folded = ANY(sqlc.arg(folded_companies)::text[])
       AND jobs.closed_at IS NULL AND jobs.duplicate_of IS NULL AND jobs.company_slug <> ''
-      AND NOT (jobs.source = ANY(sqlc.arg(aggregators)::text[]))
+      AND jobs.source = ANY(sqlc.arg(first_party_sources)::text[])
 ),
 agg AS (
     SELECT a.id,
@@ -2654,7 +2656,7 @@ SELECT count(*)::bigint FROM flipped;
 -- a private posting's source is 'pasted'/'weblink' (internal/job/privatejob), so it is
 -- never a candidate row above, but it does satisfy "a source outside the aggregator set"
 -- and would silently disqualify a company nobody's board is actually crawled for. This is
--- the argument CompaniesWithFreshNonAggregatorCoverage above already writes out in full:
+-- the argument CompaniesWithFreshFirstPartyCoverage above already writes out in full:
 -- a JD one user pasted in is not evidence that we cover an employer.
 SELECT j.company_slug,
        (mode() WITHIN GROUP (ORDER BY j.company))::text AS company

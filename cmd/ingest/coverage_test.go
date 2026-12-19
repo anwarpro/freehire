@@ -29,10 +29,10 @@ func TestCoverageCreditsEverySpellingOfAFoldedAnswer(t *testing.T) {
 	fake := &fakeAsk{answer: []string{"cfoinsights"}}
 	c := &coverage{ask: fake.ask}
 
-	got, err := c.NonAggregatorCompanies(context.Background(),
+	got, err := c.FirstPartyCompanies(context.Background(),
 		[]string{"cfo-insights", "cfoinsights", "acme"}, []string{"himalayas"})
 	if err != nil {
-		t.Fatalf("NonAggregatorCompanies: %v", err)
+		t.Fatalf("FirstPartyCompanies: %v", err)
 	}
 	if !got["cfo-insights"] || !got["cfoinsights"] {
 		t.Errorf("= %v, want both spellings of cfoinsights credited", got)
@@ -48,9 +48,9 @@ func TestCoverageAnswersOnlyAboutSlugsItWasAskedFor(t *testing.T) {
 	fake := &fakeAsk{answer: []string{"cfoinsights", "someoneelse"}}
 	c := &coverage{ask: fake.ask}
 
-	got, err := c.NonAggregatorCompanies(context.Background(), []string{"cfo-insights"}, nil)
+	got, err := c.FirstPartyCompanies(context.Background(), []string{"cfo-insights"}, nil)
 	if err != nil {
-		t.Fatalf("NonAggregatorCompanies: %v", err)
+		t.Fatalf("FirstPartyCompanies: %v", err)
 	}
 	if len(got) != 1 || !got["cfo-insights"] {
 		t.Errorf("= %v, want exactly {cfo-insights}", got)
@@ -62,8 +62,8 @@ func TestCoverageAsksAboutFoldedSlugsWithinTheFreshnessWindow(t *testing.T) {
 	c := &coverage{ask: fake.ask}
 	before := time.Now()
 
-	if _, err := c.NonAggregatorCompanies(context.Background(), []string{"cfo-insights"}, nil); err != nil {
-		t.Fatalf("NonAggregatorCompanies: %v", err)
+	if _, err := c.FirstPartyCompanies(context.Background(), []string{"cfo-insights"}, nil); err != nil {
+		t.Fatalf("FirstPartyCompanies: %v", err)
 	}
 	after := time.Now()
 
@@ -85,9 +85,9 @@ func TestCoverageSkipsASlugThatFoldsToNothing(t *testing.T) {
 	fake := &fakeAsk{}
 	c := &coverage{ask: fake.ask}
 
-	got, err := c.NonAggregatorCompanies(context.Background(), []string{"--"}, nil)
+	got, err := c.FirstPartyCompanies(context.Background(), []string{"--"}, nil)
 	if err != nil {
-		t.Fatalf("NonAggregatorCompanies: %v", err)
+		t.Fatalf("FirstPartyCompanies: %v", err)
 	}
 	if len(got) != 0 {
 		t.Errorf("= %v, want no coverage", got)
@@ -105,8 +105,8 @@ func TestCoverageBatchesLargeRequests(t *testing.T) {
 	fake := &fakeAsk{}
 	c := &coverage{ask: fake.ask}
 
-	if _, err := c.NonAggregatorCompanies(context.Background(), slugs, nil); err != nil {
-		t.Fatalf("NonAggregatorCompanies: %v", err)
+	if _, err := c.FirstPartyCompanies(context.Background(), slugs, nil); err != nil {
+		t.Fatalf("FirstPartyCompanies: %v", err)
 	}
 	if len(fake.askedSlugs) != 2 {
 		t.Fatalf("made %d queries, want 2 for %d slugs", len(fake.askedSlugs), len(slugs))
@@ -123,7 +123,7 @@ func TestCoverageReportsAQueryFailure(t *testing.T) {
 	fake := &fakeAsk{err: errors.New("connection refused")}
 	c := &coverage{ask: fake.ask}
 
-	if _, err := c.NonAggregatorCompanies(context.Background(), []string{"acme"}, nil); err == nil {
+	if _, err := c.FirstPartyCompanies(context.Background(), []string{"acme"}, nil); err == nil {
 		t.Fatal("want the query failure surfaced, got nil")
 	}
 }

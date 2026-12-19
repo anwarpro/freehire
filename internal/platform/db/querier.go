@@ -1052,7 +1052,9 @@ type Querier interface {
 	// job/company list in one round-trip instead of a query per row.
 	CompaniesWithApprovedReferrer(ctx context.Context, slugs []string) ([]string, error)
 	// The ingest-time aggregator coverage gate: of the companies asked about, which still have an
-	// OPEN posting from a non-aggregator source that was seen recently. A yes makes ingest DISCARD
+	// OPEN posting from a verified ATS or company source that was seen recently.
+	// The positive source allowlist excludes social and unknown sources: a Facebook post cannot
+	// prove that the employer's complete careers board is being crawled. A yes makes ingest DISCARD
 	// the aggregator's posting unsaved, so the question has to be about the present tense — "do we
 	// still crawl this employer" — not "did we ever". Without the last_seen_at cutoff a single
 	// forgotten row holds its slug forever: a 2013 trakstar posting from a board that had left
@@ -1086,7 +1088,7 @@ type Querier interface {
 	// alone on the hot re-crawl path precisely because it is unindexed, which keeps the update
 	// heap-only. It is a recheck here, over the few open rows the folded index already selected,
 	// and EXISTS stops at the first fresh one so a large employer costs no more than a small one.
-	CompaniesWithFreshNonAggregatorCoverage(ctx context.Context, arg CompaniesWithFreshNonAggregatorCoverageParams) ([]string, error)
+	CompaniesWithFreshFirstPartyCoverage(ctx context.Context, arg CompaniesWithFreshFirstPartyCoverageParams) ([]string, error)
 	// Company slugs worth running the fuzzy-description pass over: a company that still has more
 	// than one open CANONICAL posting after the exact role-cluster and aggregator passes, so there
 	// is something left that byte-exact matching did not collapse. Rows without a company_slug are
@@ -5595,7 +5597,7 @@ type Querier interface {
 	// a private posting's source is 'pasted'/'weblink' (internal/job/privatejob), so it is
 	// never a candidate row above, but it does satisfy "a source outside the aggregator set"
 	// and would silently disqualify a company nobody's board is actually crawled for. This is
-	// the argument CompaniesWithFreshNonAggregatorCoverage above already writes out in full:
+	// the argument CompaniesWithFreshFirstPartyCoverage above already writes out in full:
 	// a JD one user pasted in is not evidence that we cover an employer.
 	OrphanAggregatorCompanies(ctx context.Context, arg OrphanAggregatorCompaniesParams) ([]OrphanAggregatorCompaniesRow, error)
 	// Does this account still owe itself the invitee's first-month discount?

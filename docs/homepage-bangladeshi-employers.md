@@ -9,8 +9,9 @@ Company `hq_country` was empty across the production catalogue during the
 2026-12-19 audit. Until authoritative company identity data is populated, use the
 existing frontend filter collection, not a guessed nationality or a new
 parallel company registry. The 2026-12-19 expansion audits previously reviewed/onboarded company identities,
-retaining 38 admitted employers (39 explicitly reviewed slug spellings), 11
-foreign/conflicting identities and 18 unresolved identities. Unreviewed imported
+retaining 46 admitted employers (47 explicitly reviewed slug spellings), 13
+foreign/conflicting identities and 8 unresolved identities after a second review
+of all 18 previously unresolved employers. Unreviewed imported
 research candidates are not automatically promoted. This remains an evidence-backed
 subset, not a claim that every employer in Bangladesh has been identified. Fewer than twelve matches
 stay fewer; there is no fallback to foreign employers.
@@ -35,7 +36,9 @@ addresses and Bangladesh-eligible jobs are insufficient on their own.
 
 | Approved employer | Canonical job identity | Primary evidence |
 | --- | --- | --- |
+| 36 Holding Ltd. | `36-holding` | [Company evidence](https://36holding.org/) |
 | 6sense HQ | `6sense-hq` | [Company evidence](https://www.6sensehq.com/privacy-policy) |
+| A2-IT Ltd. | `a2-it` | [Company evidence](https://bd.linkedin.com/company/a2itlimited) |
 | AB Bank | `ab-bank` | [Company evidence](https://abbl.com/background/) |
 | Ab Nahid Agency | `ab-nahid-agency` | [Company evidence](https://abnahid.com/about) |
 | ACI | `aci` | [Company evidence](https://www.aci-bd.com/about-us/company-profile.html) |
@@ -50,9 +53,11 @@ addresses and Bangladesh-eligible jobs are insufficient on their own.
 | Authlab | `authlab` | [Company evidence](https://authlab.io/terms-and-conditions/) |
 | Bangla Puzzle Limited | `bangla-puzzle` | [Company evidence](https://banglapuzzle.com/public/about) |
 | Bdjobs.com | `bdjobs-com` | [Company evidence](https://bdjobs.com/about/) |
+| BluBird Interactive Ltd | `blubird-interactive` | [Company evidence](https://blubirdinteractive.com/) |
 | Boomdevs | `boomdevs` | [Company evidence](https://boomdevs.com/) |
 | BRAC | `brac` | [Company evidence](https://www.brac.net/get-involved/contact-us/) |
 | Brain Station 23 | `brain-station-23` | [Company evidence](https://brainstation-23.com/one-pager/) |
+| Code Config | `codeconfig` | [Company evidence](https://www.linkedin.com/company/codeconfig) |
 | Codexaa Limited | `codexaa` | [Company evidence](https://www.codexaa.com/terms) |
 | Doin | `doin` | [Company evidence](https://career.doin.tech/job/ai-native-performance-marketing/) |
 | Dream 71 Bangladesh | `dream-71-bangladesh`, `dream71-bangladesh` | [Company evidence](https://dream71.com/about/) |
@@ -66,13 +71,17 @@ addresses and Bangladesh-eligible jobs are insufficient on their own.
 | ITclan BD | `itclan-bd` | [Company evidence](https://itclanbd.com/) |
 | itcroc | `itcroc` | [Company evidence](https://itcroc.com/careers/) |
 | Kaz Software | `kaz-software` | [Company evidence](https://www.kaz.com.bd/) |
+| Laralink Limited | `laralink` | [Company evidence](https://uk.linkedin.com/company/laralink) |
+| Octarnal | `octarnal` | [Company evidence](https://www.octarnal.com/) |
 | Ollyo | `ollyo` | [Company evidence](https://ollyo.com/press/) |
 | Riseup Labs | `riseup-labs` | [Company evidence](https://riseuplabs.com/faqs/) |
 | Skylark Soft Ltd. | `skylark-soft` | [Company evidence](https://www.skylarksoft.com/about) |
 | Techearty | `techearty` | [Company evidence](https://techearty.com/about/) |
 | Vivasoft Limited | `vivasoft` | [Company evidence](https://vivasoftltd.com/about-us/) |
+| W3S Cloud Technology | `w3s-cloud-technology` | [Company evidence](https://www.linkedin.com/company/w3scloud) |
 | weDevs | `wedevs` | [Company evidence](https://community.wedevs.com/uniting-product-enthusiasts-at-product-enthusiasts-meetup-june23/) |
 | WPXPO | `wpxpo` | [Company evidence](https://www.wpxpo.com/policy/privacy/) |
+| Xirosoft | `xirosoft` | [Company evidence](https://bd.linkedin.com/company/xirosoft) |
 
 The audit also records every excluded/unresolved identity. Examples requiring
 exclusion are Cefalo (Norwegian parent), SELISE (Zurich HQ), Mediusware (US origin
@@ -84,6 +93,59 @@ record to `approved`. Preserve rejected and unresolved records so later updates
 do not quietly re-admit them. A source with no currently open jobs remains in the
 approved cohort for future ordinary ingestion; this does not claim live coverage
 for that source. Candidate imports awaiting research remain a separate backlog.
+
+## Second review of the 18 unresolved employers
+
+The second pass checks company-published professional profiles, legal disclosures,
+trade-association records and brand/entity links in addition to official home and
+about pages. A company profile is admission evidence only when the exact official
+website, business identity and declared principal HQ match. A profile's HQ field
+is distinct from its additional-office or employee-location fields. It is a
+company statement, not a claim that a government incorporation record was obtained.
+Indexed primary pages are identified as such when a direct fetch fails; a server
+error is never bypassed and does not prove either nationality.
+
+Eight now meet the existing rule. This adds the exact reviewed catalog slugs,
+without adding aliases or changing seniority, technology categories or pagination:
+
+| Employer | Additional company-level evidence |
+| --- | --- |
+| 36 Holding | Dhaka trade-licence disclosure, BACCO company membership and company-published Dhaka HQ agree. |
+| A2-IT | Dhaka HQ profile matches the official company leadership, description and Mirpur employer identity; unrelated overseas A2IT brands remain separate. |
+| BluBird Interactive | Company homepage names Dhaka as its base; legal operator, Bangladesh governing law and published Dhaka HQ agree. Direct server errors were supplemented by indexed primary pages. |
+| CodeConfig | Exact company profile identifies Bangladesh HQ, corroborated by official Bangladesh legal terms. |
+| Laralink | Official laralink.com links the company profile declaring Dhaka HQ. UK registration under the same legal name is not imported as a catalog alias or used as Bangladesh incorporation proof. |
+| Octarnal | Own company homepage names Dhaka as its business base, corroborated by Bangladesh legal terms. |
+| W3S Cloud Technology | Exact company profile declares Dhaka HQ. The official US entity/office disclosure is retained; admission is on the existing principal-HQ criterion, not Bangladesh incorporation. |
+| Xirosoft | Official site links the company profile declaring Dhaka HQ. Listed UK/France offices do not override that principal-HQ statement. |
+
+Laralink's UK registration/name overlap and W3S's US entity are disclosed in the
+audit rather than silently omitted. Foreign registration alone is not a rejection
+under the existing rule when an exact company identity explicitly names its
+principal HQ in Bangladesh; a foreign parent, foreign principal HQ or unresolved
+contradiction still prevents admission. This does not certify ownership, citizenship
+or place of incorporation for every approved brand.
+
+Two previously unresolved companies are now explicitly rejected: Clever Creator
+AI declares NYC headquarters; TechFynite declares Leipzig headquarters and lists
+Dhaka separately. Their local jobs/teams and third-party Bangladesh descriptions
+cannot override the companies' own principal-HQ statements.
+
+The other eight remain unresolved and excluded:
+
+| Employer | Remaining principal-identity gap |
+| --- | --- |
+| Aqren.Dev | Company site/profile omit principal HQ/incorporation; an individual founder's Bangladesh location does not resolve the company. |
+| BJIT | Bangladesh and Japan group entities are distinguished, but the shared catalog slug is not limited to the domestic principal. |
+| Dial2Support | Savar HQ and BASIS membership exist, but disclosed Go Global parent/US LLC scope is not resolved. |
+| InNeed Intelligent Cloud | A separate BD entity is documented, but the generic group identity and Texas-governed legal operator remain mixed. |
+| Inovetix | Dhaka profile HQ conflicts with official dual USA/Bangladesh HQ information. |
+| RedOrange | Shared group/technology identity is not isolated to the Bangladesh principal; unrelated Indian same-name entities are not aliases. |
+| ShopUp | Historic local HQ does not isolate the catalog identity after the cross-border SILQ merger. |
+| WPDeveloper/Startise | The catalog slug represents Startise; domestic hiring and historic subsidiary stories do not establish the current parent's principal HQ. |
+
+Each decision and its source URLs are retained in the audit data, including the
+remaining exclusions. The original 38 approvals and 11 rejections are unchanged.
 
 ## Selection and ordering
 

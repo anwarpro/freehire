@@ -113,3 +113,22 @@ func TestMonthlyUsageReadsAccountTotals(t *testing.T) {
 		t.Fatal(used, limit, err)
 	}
 }
+
+func TestSearchMissingEmployerDoesNotDiscardReadableJobs(t *testing.T) {
+	good := searchRow{ID: "12345", URL: "https://www.linkedin.com/jobs/view/12345/", Title: "Engineer", Company: "Example", Location: "Dhaka, Bangladesh", Description: "Build Go APIs"}
+	bad := good
+	bad.ID = "12346"
+	bad.URL = "https://www.linkedin.com/jobs/view/12346/"
+	bad.Company = ""
+	jobs, err := parseSearchRows([]searchRow{good, bad})
+	if err != nil || len(jobs) != 2 || jobs[0].Unreadable || !jobs[1].Unreadable || jobs[1].ExternalID != "12346" || jobs[1].Company != "" || jobs[1].Description != "" {
+		t.Fatalf("jobs=%+v err=%v", jobs, err)
+	}
+	if _, err := parseSearchRows([]searchRow{bad}); err == nil {
+		t.Fatal("a wholly unreadable batch looked successful")
+	}
+	bad.ID = "999"
+	if _, err := parseSearchRows([]searchRow{good, bad}); err == nil {
+		t.Fatal("native identity mismatch was silently ignored")
+	}
+}
