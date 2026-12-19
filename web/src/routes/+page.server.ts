@@ -1,5 +1,6 @@
 import { redirect } from '@sveltejs/kit';
 import { serverApi } from '#lib/server/api.js';
+import { loadHomeJobs } from '#lib/homeJobs.js';
 import { isLegacyFeedUrl } from '#lib/legacyFeedUrl.js';
 import type { PageServerLoad } from './$types';
 
@@ -24,12 +25,12 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
   const [counts, scale, recentJobs] = await Promise.allSettled([
     api.facetCounts(new URLSearchParams(), { facets: ['category', 'countries', 'seniority'] }),
     api.catalogScale(),
-    api.searchJobs(new URLSearchParams({ countries: 'bd', sort: 'posted_at' }), 12, 0),
+    loadHomeJobs(api.searchJobs),
   ]);
 
   return {
     counts: counts.status === 'fulfilled' ? counts.value : null,
     scale: scale.status === 'fulfilled' ? scale.value : null,
-    recentJobs: recentJobs.status === 'fulfilled' ? recentJobs.value.items : null,
+    recentJobs: recentJobs.status === 'fulfilled' ? recentJobs.value : null,
   };
 };
