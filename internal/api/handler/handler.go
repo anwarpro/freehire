@@ -423,6 +423,8 @@ type Config struct {
 	// account, so on its own cheap model (config.ResumeExtractModel). Nil falls back to
 	// LLM.
 	ResumeExtractLLM *llm.Client
+	// CurriculumLLM isolates syllabus extraction from unrelated AI surfaces.
+	CurriculumLLM *llm.Client
 	// TypesafeAPIKey backs the Jev provider for the autofill agent's Choose call
 	// (autofillagent.JevPlanner). Empty disables it: Choose answers through LLM alone.
 	TypesafeAPIKey string
@@ -1120,7 +1122,7 @@ func Register(app *fiber.App, cfg Config) {
 	contributionsH.register(api, mw)
 	newCompanyCareerHandlers(queries).register(api, mw)
 	newCompanyCandidateHandlers(a.pool, queries).register(api, mw)
-	(&teamReviewHandlers{service: teamService, syllabusLLM: llmBinding{client: cfg.LLM, keys: llmKeys}}).register(api, mw)
+	(&teamReviewHandlers{service: teamService, syllabusLLM: llmBinding{client: cmp.Or(cfg.CurriculumLLM, cfg.LLM), keys: llmKeys}}).register(api, mw)
 	newSocialIntakeHandlers(cfg.Pool, queries, teamService).register(api, mw)
 	jdResolveH.register(api, mw)
 

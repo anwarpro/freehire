@@ -166,6 +166,8 @@ type Settings struct {
 	// cheap model rather than on whatever the paid features chose. Empty falls back to
 	// LLMModel.
 	ResumeExtractModel string
+	// CurriculumModel optionally selects the syllabus extraction model.
+	CurriculumModel string
 	// AssistantMaxPrompt is the max rune length of one user message to the
 	// assistant. Default 8000; override with ASSISTANT_MAX_PROMPT. Values below 1
 	// fall back to the default so a typo cannot erase the ceiling.
@@ -462,6 +464,7 @@ func Load() Settings {
 		AssistantModel:     os.Getenv("ASSISTANT_MODEL"),
 		SearchIntentModel:  os.Getenv("SEARCH_INTENT_MODEL"),
 		ResumeExtractModel: os.Getenv("RESUME_EXTRACT_MODEL"),
+		CurriculumModel:    os.Getenv("CURRICULUM_MODEL"),
 		AssistantMaxSteps:  envInt("ASSISTANT_MAX_STEPS", 0),
 		AssistantMaxPrompt: envInt("ASSISTANT_MAX_PROMPT", defaultAssistantMaxPrompt),
 
