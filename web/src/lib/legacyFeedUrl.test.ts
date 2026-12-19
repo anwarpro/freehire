@@ -16,6 +16,12 @@ describe('isLegacyFeedUrl', () => {
     expect(isLegacyFeedUrl(q('ref=abc123'))).toBe(false);
   });
 
+  it('keeps only the dedicated homepage job paging parameter on home', () => {
+    expect(isLegacyFeedUrl(q('jobs_page=2'))).toBe(false);
+    expect(isLegacyFeedUrl(q('page=2'))).toBe(true);
+    expect(isLegacyFeedUrl(q('jobs_page=2&q=go'))).toBe(true);
+  });
+
   it('serves the landing for campaign tails nothing reads', () => {
     expect(isLegacyFeedUrl(q('utm_source=twitter&utm_medium=social'))).toBe(false);
     expect(isLegacyFeedUrl(q('gclid=xyz'))).toBe(false);

@@ -59,7 +59,13 @@ describe('paged listing routes', () => {
   it('bounds the page before it searches, not after', () => {
     const lateGuard = paged
       .filter(({ source }) => source.includes('pageWithinWindow('))
-      .filter(({ source }) => source.indexOf('pageWithinWindow(') > source.indexOf('pageOffset('))
+      .filter(({ source }) => {
+        // Home delegates bucket offsets to its ranked loader; other feeds compute
+        // one offset directly. Both must be reached only after the window guard.
+        const offset = source.indexOf('pageOffset(');
+        const search = offset >= 0 ? offset : source.indexOf('loadHomeJobs(');
+        return source.indexOf('pageWithinWindow(') > search;
+      })
       .map(({ file }) => file);
     expect(lateGuard, 'routes bounding the page only after the search').toEqual([]);
   });

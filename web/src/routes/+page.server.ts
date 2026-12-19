@@ -1,6 +1,7 @@
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { serverApi } from '#lib/server/api.js';
-import { loadHomeJobs } from '#lib/homeJobs.js';
+import { HOME_JOB_PAGE_SIZE, loadHomeJobs } from '#lib/homeJobs.js';
+import { parsePage, pageWithinWindow, pageExists } from '#lib/pagination.js';
 import { isLegacyFeedUrl } from '#lib/legacyFeedUrl.js';
 import type { PageServerLoad } from './$types';
 
@@ -15,6 +16,8 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
   // on the same filtered feed.
   if (isLegacyFeedUrl(url.searchParams)) redirect(301, `/jobs${url.search}`);
 
+  const jobsPage = parsePage(new URLSearchParams({ page: url.searchParams.get('jobs_page') ?? '' }));
+  if (!pageWithinWindow(jobsPage)) error(404, 'Page not found');
   const api = serverApi(fetch);
   // Near enough the call the search box makes for itself on a listless page —
   // unfiltered, with `category` for the empty dropdown and `seniority` for the summary.
@@ -25,12 +28,16 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
   const [counts, scale, recentJobs] = await Promise.allSettled([
     api.facetCounts(new URLSearchParams(), { facets: ['category', 'countries', 'seniority'] }),
     api.catalogScale(),
-    loadHomeJobs(api.searchJobs),
+    loadHomeJobs(api.searchJobs, jobsPage),
   ]);
 
+  const jobPage = recentJobs.status === 'fulfilled' ? recentJobs.value : null;
+  if (jobPage && !pageExists(jobsPage, jobPage.total, HOME_JOB_PAGE_SIZE)) error(404, 'Page not found');
   return {
+    jobsPage,
+    recentJobsTotal: jobPage?.total ?? 0,
     counts: counts.status === 'fulfilled' ? counts.value : null,
     scale: scale.status === 'fulfilled' ? scale.value : null,
-    recentJobs: recentJobs.status === 'fulfilled' ? recentJobs.value : null,
+    recentJobs: jobPage?.items ?? null,
   };
 };
