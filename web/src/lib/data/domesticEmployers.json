@@ -6,11 +6,13 @@
       "36-holding"
     ],
     "reviewedOn": "2026-12-19",
-    "decision": "needs_evidence",
+    "decision": "approved",
     "evidence": [
-      "https://36holding.org/"
+      "https://36holding.org/",
+      "https://www.bacco.org.bd/members-details/89256",
+      "https://www.linkedin.com/company/36holdingltd"
     ],
-    "basis": "Official site could not be fetched during review; no sufficiently specific domestic principal-company proof was found."
+    "basis": "Official company disclosures include a Dhaka South City trade licence; BACCO independently lists the same company and company-published profile explicitly names Dhaka headquarters. International clients do not establish an overseas principal employer."
   },
   {
     "name": "6sense HQ",
@@ -32,11 +34,13 @@
       "a2-it"
     ],
     "reviewedOn": "2026-12-19",
-    "decision": "needs_evidence",
+    "decision": "approved",
     "evidence": [
-      "https://a2itltd.com/"
+      "https://bd.linkedin.com/company/a2itlimited",
+      "https://a2itltd.com/about/",
+      "https://bdjobslive.com/company-detail/a2it-W0kVa"
     ],
-    "basis": "Official pages show a Dhaka team and international operations, but do not establish domestic incorporation or principal headquarters."
+    "basis": "The company-published A2-IT profile explicitly names Dhaka headquarters. Its Avijit Lasker leadership, company description and Mirpur business identity match the official A2IT site and employer profile with the exact a2itltd.com domain/contact. Unrelated overseas A2IT names are not aliases."
   },
   {
     "name": "AB Bank",
@@ -206,9 +210,11 @@
     "reviewedOn": "2026-12-19",
     "decision": "needs_evidence",
     "evidence": [
-      "https://aqren.dev/"
+      "https://aqren.dev/en",
+      "https://www.linkedin.com/company/aqrendev",
+      "https://www.amnr.bro.bd/"
     ],
-    "basis": "Official pages do not establish a domestic principal company or headquarters."
+    "basis": "Rechecked official company site and company-published profile; neither establishes principal headquarters or incorporation. A Bangladesh-based founder/CTO portfolio describes an individual, not the employer principal; team locations alone remain insufficient."
   },
   {
     "name": "ATI",
@@ -274,7 +280,7 @@
       "https://bjitgroup.com/about-us",
       "https://www.bjit.co.jp/company/bjitgroup/"
     ],
-    "basis": "The group is a Japanese/Bangladeshi joint enterprise with multiple entities. The generic catalog identity has not been isolated to a domestic principal employer."
+    "basis": "The official group history distinguishes BJIT Ltd in Bangladesh from BJIT Inc in Japan and other group entities. The generic bjit catalog slug remains a joint-enterprise/group identity, not an isolated domestic principal employer. Local entity existence does not resolve every job under the shared identity."
   },
   {
     "name": "Blinto",
@@ -296,11 +302,13 @@
       "blubird-interactive"
     ],
     "reviewedOn": "2026-12-19",
-    "decision": "needs_evidence",
+    "decision": "approved",
     "evidence": [
-      "https://blubirdinteractive.com/"
+      "https://blubirdinteractive.com/",
+      "https://blubirdinteractive.com/terms-and-conditions/",
+      "https://www.linkedin.com/company/blubird-interactive"
     ],
-    "basis": "Official pages returned server errors during review; existing job/source locations alone do not prove employer identity."
+    "basis": "Company-published homepage explicitly describes the company as based in Dhaka, Bangladesh; legal terms identify BluBird Interactive Ltd as the Bangladesh operator under Bangladesh law. The company-published profile independently names Dhaka headquarters. Indexed primary pages were available despite direct site requests returning server errors."
   },
   {
     "name": "Boomdevs",
@@ -362,11 +370,12 @@
       "clevercreator-ai"
     ],
     "reviewedOn": "2026-12-19",
-    "decision": "needs_evidence",
+    "decision": "excluded_foreign_or_conflicting",
     "evidence": [
+      "https://www.linkedin.com/company/clever-creator-ai",
       "https://clevercreator.ai/"
     ],
-    "basis": "Public product/legal pages reviewed do not establish a Bangladesh principal company."
+    "basis": "The company-published Clever Creator AI profile links the exact clevercreator.ai domain and explicitly lists NYC, New York headquarters with a US primary location. Bangladesh team/job associations do not override this foreign principal-HQ evidence."
   },
   {
     "name": "Code Config",
@@ -375,11 +384,13 @@
       "codeconfig"
     ],
     "reviewedOn": "2026-12-19",
-    "decision": "needs_evidence",
+    "decision": "approved",
     "evidence": [
-      "https://codeconfig.dev/"
+      "https://www.linkedin.com/company/codeconfig",
+      "https://codeconfig.dev/terms-and-conditions",
+      "https://codeconfig.dev/about-us"
     ],
-    "basis": "Public home/contact pages reviewed do not establish Bangladesh principal-company identity; WordPress job/source association alone is insufficient."
+    "basis": "The company-published profile links codeconfig.dev and explicitly names its Bangladesh headquarters; official legal terms apply Bangladesh law and Dhaka courts. The official company/team identity matches the catalog brand; this admission is based on principal HQ, not job location."
   },
   {
     "name": "CoderSquad",
@@ -430,9 +441,11 @@
     "reviewedOn": "2026-12-19",
     "decision": "needs_evidence",
     "evidence": [
-      "https://dial2support.net/"
+      "https://www.linkedin.com/company/dial2support",
+      "https://dial2support.com/contact-us/",
+      "https://basis.org.bd/public/files/anual_report/c35d3696f254ca196fb472ee211a16f0-21042024043408.pdf"
     ],
-    "basis": "Official pages mix a US LLC identity and Bangladesh office; principal domestic-company identity remains unresolved."
+    "basis": "Company-published profile names Savar headquarters but also identifies Go Global as its parent. Official contact identifies a US LLC alongside Bangladesh operations; BASIS membership alone does not resolve the parent/principal entity. The shared catalog identity remains excluded until domestic principal ownership/entity scope is resolved."
   },
   {
     "name": "Doin",
@@ -576,9 +589,12 @@
     "reviewedOn": "2026-12-19",
     "decision": "needs_evidence",
     "evidence": [
-      "https://inneed.cloud/"
+      "https://inneed.cloud/",
+      "https://inneedcloud.com.bd/about",
+      "https://inneedcloud.com.bd/terms-of-service",
+      "https://bacco.org.bd/members-details/5441"
     ],
-    "basis": "The group presents a US principal contact and a separately named BD entity; the generic catalog identity cannot safely be limited to that domestic entity."
+    "basis": "The Bangladesh-facing site and BACCO establish a separately named InNeed Cloud BD entity; the group also lists US operations and the Bangladesh-facing legal terms select Texas jurisdiction. The generic inneed-intelligent-cloud catalog slug is not isolated to a verified domestic principal employer."
   },
   {
     "name": "Inovetix",
@@ -589,9 +605,10 @@
     "reviewedOn": "2026-12-19",
     "decision": "needs_evidence",
     "evidence": [
-      "https://inovetix.com/"
+      "https://inovetix.com/contact",
+      "https://www.linkedin.com/company/inovetix"
     ],
-    "basis": "Official contact claims USA and Bangladesh headquarters together; principal company/identity split remains unresolved."
+    "basis": "The company-published profile names Dhaka HQ, while the official contact presents both USA and Bangladesh headquarters and the site foregrounds New York operations. Conflicting principal-HQ statements remain unresolved; one local HQ claim does not override the dual-entity evidence."
   },
   {
     "name": "InovixaSoft",
@@ -654,11 +671,13 @@
       "laralink"
     ],
     "reviewedOn": "2026-12-19",
-    "decision": "needs_evidence",
+    "decision": "approved",
     "evidence": [
-      "https://laralink.com/"
+      "https://uk.linkedin.com/company/laralink",
+      "https://laralink.com/contact/",
+      "https://admitflow.co.uk/privacy"
     ],
-    "basis": "Local offices and product history are visible, but explicit domestic incorporation/principal-HQ evidence was not established during this audit."
+    "basis": "The company profile linked directly from laralink.com explicitly identifies Dhaka headquarters and matches its Dhaka/Patuakhali agency, contacts and products. A UK-registered Laralink Limited is disclosed by the distinct AdmitFlow brand; it is not inferred as a catalog alias or Bangladesh incorporation proof. Admission uses the exact laralink.com brand and its published principal HQ, not founder nationality."
   },
   {
     "name": "Mediusware Ltd.",
@@ -693,11 +712,12 @@
       "octarnal"
     ],
     "reviewedOn": "2026-12-19",
-    "decision": "needs_evidence",
+    "decision": "approved",
     "evidence": [
-      "https://octarnal.com/"
+      "https://www.octarnal.com/",
+      "https://www.octarnal.com/terms-of-use"
     ],
-    "basis": "Official home/about pages were reviewed but do not establish domestic incorporation or principal headquarters."
+    "basis": "The official company homepage explicitly identifies its business base as Dhaka, Bangladesh; company legal terms select Bangladesh law and Dhaka courts. These company-level statements resolve the prior missing principal-base evidence without inferring nationality from a job or a founder address."
   },
   {
     "name": "Ollyo",
@@ -722,9 +742,10 @@
     "reviewedOn": "2026-12-19",
     "decision": "needs_evidence",
     "evidence": [
-      "https://redorangecom.com/"
+      "https://redorangecom.com/",
+      "https://redorangecom.com/about-us"
     ],
-    "basis": "Official pages present Netherlands and Bangladesh offices; the reviewed identities do not establish which principal company the catalog slug represents."
+    "basis": "Rechecked official RedOrange group pages and Bangladesh/Netherlands operations. The catalog slug redorange-technologies is not conclusively isolated to a domestic principal entity rather than the mixed group. Similarly named Indian Red Orange Technologies records are not treated as aliases or admission evidence."
   },
   {
     "name": "Riseup Labs",
@@ -761,9 +782,10 @@
     "reviewedOn": "2026-12-19",
     "decision": "needs_evidence",
     "evidence": [
-      "https://shopup.org/"
+      "https://shopup.org/",
+      "https://www.gtlaw.com/en/news/2025/04/press-releases/greenberg-traurig-represents-shopup-in-merger-with-sary-technology-to-form-silq"
     ],
-    "basis": "Official pages disclose a cross-border SILQ group merger and multiple legal/operating locations; the generic group catalog identity is not limited to a verified domestic entity."
+    "basis": "Rechecked the official group site and the merger counsel statement confirming the ShopUp/Sary combination into SILQ. Historic Dhaka headquarters and Bangladesh operations do not isolate the generic catalog identity from the cross-border parent; domestic principal-employer scope remains unresolved."
   },
   {
     "name": "Skylark Soft Ltd.",
@@ -799,11 +821,12 @@
       "techfynite"
     ],
     "reviewedOn": "2026-12-19",
-    "decision": "needs_evidence",
+    "decision": "excluded_foreign_or_conflicting",
     "evidence": [
+      "https://www.linkedin.com/company/techfynite",
       "https://techfynite.com/"
     ],
-    "basis": "Official website and current legal policy do not state a domestic principal business country or headquarters. Team names and job location are not sufficient."
+    "basis": "The company-published profile links the exact techfynite.com domain and explicitly identifies Leipzig, Germany as headquarters and primary location, with Dhaka as an additional office. Third-party Bangladesh-based descriptions and local jobs do not override that foreign principal-HQ statement."
   },
   {
     "name": "Vivasoft Limited",
@@ -825,11 +848,12 @@
       "w3s-cloud-technology"
     ],
     "reviewedOn": "2026-12-19",
-    "decision": "needs_evidence",
+    "decision": "approved",
     "evidence": [
-      "https://w3scloud.com/"
+      "https://www.linkedin.com/company/w3scloud",
+      "https://w3scloud.com/about-us"
     ],
-    "basis": "The company identifies a US entity and Bangladesh engineering operation; the catalog identity is not limited to a verified domestic parent."
+    "basis": "The exact company-published W3S Cloud Technology profile links w3scloud.com and explicitly names Dhaka headquarters. The official site discloses a US entity and US office alongside Bangladesh engineering; this is not Bangladesh incorporation evidence. Admission follows the existing principal-HQ criterion; no foreign parent or contrary foreign HQ was established."
   },
   {
     "name": "weDevs",
@@ -854,9 +878,11 @@
     "reviewedOn": "2026-12-19",
     "decision": "needs_evidence",
     "evidence": [
-      "https://wpdeveloper.com/"
+      "https://startise.com/about/",
+      "https://www.linkedin.com/company/startisetech",
+      "https://wpdeveloper.com/contact/"
     ],
-    "basis": "The WPDeveloper/Startise brand group and international legal operator are not resolved to a verified domestic principal identity in the available evidence."
+    "basis": "The official parent and company-published profile establish the WPDeveloper/Startise relationship but do not state a principal headquarters country. Bangladesh hiring, events and historic WPDeveloper stories do not isolate the current Startise principal from international legal operators. The catalog slug is startise, not a separately approved WPDeveloper subsidiary."
   },
   {
     "name": "WPXPO",
@@ -878,10 +904,11 @@
       "xirosoft"
     ],
     "reviewedOn": "2026-12-19",
-    "decision": "needs_evidence",
+    "decision": "approved",
     "evidence": [
+      "https://bd.linkedin.com/company/xirosoft",
       "https://xirosoft.com/about-us/"
     ],
-    "basis": "The company lists several international offices, but a Bangladesh principal company or headquarters was not established from its own profile."
+    "basis": "The company-published profile linked from xirosoft.com explicitly names Dhaka headquarters and the same Bangladesh primary office. The official company site also lists UK and France offices; those offices do not contradict its published Bangladesh principal HQ. Admission uses exact company identity and HQ evidence."
   }
 ]

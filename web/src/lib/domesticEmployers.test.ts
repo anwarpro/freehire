@@ -13,8 +13,8 @@ describe('reviewed domestic employer scope', () => {
   });
 
   it('admits reviewed local brands while refusing overseas principal employers and name collisions', () => {
-    for (const slug of ['ollyo', 'authlab', 'appifylab', 'goinnovior', 'itclan-bd', '6sense-hq']) expect(scope.has(slug)).toBe(true);
-    for (const slug of ['6sense', 'nbdr', 'cefalo-bangladesh', 'mediusware', 'doodle', 'doodle-inc-thedoodleinc-com', 'merilsoft', 'codersquad', 'selise-digital-platforms']) expect(scope.has(slug)).toBe(false);
+    for (const slug of ['ollyo', 'authlab', 'appifylab', 'goinnovior', 'itclan-bd', '6sense-hq', '36-holding', 'a2-it', 'blubird-interactive', 'codeconfig', 'laralink', 'octarnal', 'w3s-cloud-technology', 'xirosoft']) expect(scope.has(slug)).toBe(true);
+    for (const slug of ['6sense', 'nbdr', 'cefalo-bangladesh', 'mediusware', 'doodle', 'doodle-inc-thedoodleinc-com', 'merilsoft', 'codersquad', 'selise-digital-platforms', 'clevercreator-ai', 'techfynite', 'aqren-dev', 'bjit', 'dial2support', 'inneed-intelligent-cloud', 'inovetix', 'redorange-technologies', 'shopup', 'startise']) expect(scope.has(slug)).toBe(false);
   });
 
   it('never silently promotes unresolved or rejected identities', () => {
