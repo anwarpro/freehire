@@ -96,7 +96,7 @@ func (s *Service) CreateSyllabus(ctx context.Context, actor int64, in SyllabusIn
 	if err = require(a, true); err != nil {
 		return SyllabusDetail{}, err
 	}
-	cached, cacheErr := q.FindCurriculumSyllabus(ctx, db.FindCurriculumSyllabusParams{TrackID: in.TrackID, Cohort: in.Cohort, SourceHash: curriculum.Hash(in.Label, in.Source), AnalysisVersion: curriculum.AnalysisVersion, Model: model})
+	cached, cacheErr := q.FindCurriculumSyllabus(ctx, db.FindCurriculumSyllabusParams{TrackID: in.TrackID, Cohort: in.Cohort, SourceHash: curriculum.SourceHash(in.Label, in.Source), AnalysisVersion: curriculum.AnalysisVersion, Model: model})
 	if cacheErr == nil {
 		return syllabusDetail(cached)
 	}
@@ -111,7 +111,7 @@ func (s *Service) CreateSyllabus(ctx context.Context, actor int64, in SyllabusIn
 		return SyllabusDetail{}, fmt.Errorf("%w: daily curriculum draft limit reached (4); resume an existing draft", ErrInvalid)
 	}
 	raw, _ := json.Marshal(chunks)
-	row, err := q.CreateCurriculumSyllabus(ctx, db.CreateCurriculumSyllabusParams{TrackID: in.TrackID, Label: in.Label, Cohort: in.Cohort, Source: in.Source, SourceHash: curriculum.Hash(in.Label, in.Source), AnalysisVersion: curriculum.AnalysisVersion, Model: model, Chunks: raw, CreatedBy: pgconv.Int8(&actor)})
+	row, err := q.CreateCurriculumSyllabus(ctx, db.CreateCurriculumSyllabusParams{TrackID: in.TrackID, Label: in.Label, Cohort: in.Cohort, Source: in.Source, SourceHash: curriculum.SourceHash(in.Label, in.Source), AnalysisVersion: curriculum.AnalysisVersion, Model: model, Chunks: raw, CreatedBy: pgconv.Int8(&actor)})
 	if err != nil {
 		return SyllabusDetail{}, err
 	}

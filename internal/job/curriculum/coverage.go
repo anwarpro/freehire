@@ -14,6 +14,7 @@ type CoverageItem struct {
 	JobText  string `json:"job_text"`
 	Covered  bool   `json:"covered"`
 	DepthGap bool   `json:"depth_gap"`
+	Reason   string `json:"reason,omitempty"`
 	Topic    *Topic `json:"topic,omitempty"`
 }
 type Assessment struct {
@@ -26,129 +27,33 @@ type Assessment struct {
 	Items       []CoverageItem `json:"items"`
 	Unresolved  []string       `json:"unresolved"`
 	Constraints []string       `json:"constraints"`
+	SoftSkills  []string       `json:"soft_skills,omitempty"`
 }
 
-var conjunctions = regexp.MustCompile(`(?i),|\band\b|\s&\s`)
-var alternatives = regexp.MustCompile(`(?i)\b(or|either)\b|\s/\s`)
 var advanced = regexp.MustCompile(`(?i)\b(advanced|expert|expertise|production.experience|at scale|deep understanding|in.depth)\b`)
 var constraints = regexp.MustCompile(`(?i)\b(years?|degree|bachelor|master|citizen|authorization|visa|relocat|residen|salary|senior)\b`)
 
 func assessProfile(ct compiledTrack, segments []textSegment, evidence []Evidence, truncated bool) *Assessment {
 	p := ct.track.Profile
-	out := &Assessment{Decision: "needs_review", Policy: p.Policy, SyllabusID: p.SyllabusID, Cohort: p.Cohort, Items: []CoverageItem{}, Unresolved: []string{}, Constraints: []string{}}
-	taught := ct.taught
+	out := &Assessment{Decision: "needs_review", Policy: p.Policy, SyllabusID: p.SyllabusID, Cohort: p.Cohort, Items: []CoverageItem{}, Unresolved: []string{}, Constraints: []string{}, SoftSkills: []string{}}
 	seen := map[string]int{}
 	for _, seg := range segments {
-		if constraints.MatchString(seg.text) && len(out.Constraints) < 12 {
+		if constraints.MatchString(seg.text) {
 			out.Constraints = union(out.Constraints, []string{cut(seg.text, 500)}, 12)
+		}
+		if seg.kind == "preferred" && preferred.MatchString(seg.text) && explicitRequired.MatchString(seg.text) {
+			out.Unresolved = union(out.Unresolved, []string{cut(seg.text, 500)}, 12)
+			continue
 		}
 		if seg.kind != "required" || requiredSection.MatchString(seg.text) {
 			continue
 		}
-		tags := skilltag.Parse(seg.text)
-		// Alias evidence supports curriculum-specific terms outside the shared dictionary.
-		local := map[string]*Topic{}
-		for _, ev := range evidence {
-			if ev.Kind == "required" && matchesAlias(ct, ev.Skill, seg.text) {
-				for i := range p.Topics {
-					if p.Topics[i].Name == ev.Skill {
-						local["course:"+ev.Skill] = &p.Topics[i]
-					}
-				}
-			}
-		}
-		for key, topic := range local {
-			known := false
-			for _, tag := range tags {
-				if taught[tag] == topic {
-					known = true
-				}
-			}
-			if !known {
-				tags = append(tags, key)
-			}
-		}
-		if len(tags) == 0 {
-			if !eligibilityOnly(seg.text) && len(out.Unresolved) < 12 {
-				out.Unresolved = union(out.Unresolved, []string{cut(seg.text, 500)}, 12)
-			}
-			continue
-		}
-		// An unfamiliar conjunct must not disappear merely because the same
-		// requirement also mentions one familiar technology.
-		if !alternatives.MatchString(seg.text) {
-			for _, clause := range conjunctions.Split(seg.text, -1) {
-				clause = strings.TrimSpace(clause)
-				if clause == "" || constraints.MatchString(clause) {
-					continue
-				}
-				recognized := len(skilltag.Parse(clause)) > 0
-				if !recognized {
-					for _, ev := range evidence {
-						if ev.Kind == "required" && matchesAlias(ct, ev.Skill, clause) {
-							recognized = true
-							break
-						}
-					}
-				}
-				if !recognized {
-					out.Unresolved = union(out.Unresolved, []string{cut(clause, 500)}, 12)
-				}
-			}
-		}
-		var items []CoverageItem
-		for _, tag := range tags {
-			// Suppress known negative phrases using the same literal evidence rules as
-			// overlap matching; optional-only terms never become mandatory coverage.
-			negated := false
-			for _, alias := range append([]string{tag}, skilltag.Aliases(tag)...) {
-				lower := strings.ToLower(seg.text)
-				at := strings.Index(lower, strings.ToLower(alias))
-				if at < 0 {
-					continue
-				}
-				if negativeBefore.MatchString(lower[:at]) || negativeAfter.MatchString(lower[at+len(alias):]) {
-					negated = true
-					break
-				}
-			}
-			if negated {
-				continue
-			}
-			topic := taught[tag]
-			if topic == nil {
-				topic = local[tag]
-			}
-			item := CoverageItem{Skill: tag, JobText: cut(seg.text, 600), Topic: boundedTopic(topic)}
-			item.Covered = topic != nil && depth(topic.Depth) >= 2
-			item.DepthGap = topic != nil && (!item.Covered || advanced.MatchString(seg.text))
-			if item.DepthGap {
-				item.Covered = false
-			}
-			items = append(items, item)
-		}
-		if alternatives.MatchString(seg.text) && (len(items) > 2 || strings.Contains(strings.ToLower(seg.text), " and ")) {
-			out.Unresolved = union(out.Unresolved, []string{cut(seg.text, 500)}, 12)
-		} else if alternatives.MatchString(seg.text) && len(items) > 1 {
-			// One explicitly accepted alternative is sufficient for that requirement.
-			chosen := items[0]
-			for _, item := range items {
-				if item.Covered {
-					chosen = item
-					break
-				}
-			}
-			names := []string{}
-			for _, item := range items {
-				names = append(names, item.Skill)
-			}
-			chosen.Skill = strings.Join(names, " OR ")
-			items = []CoverageItem{chosen}
-		}
+		items, unknown, soft, eligibility := assessRequirement(ct, seg.text, 0)
+		out.Unresolved = union(out.Unresolved, unknown, 12)
+		out.SoftSkills = union(out.SoftSkills, soft, 12)
+		out.Constraints = union(out.Constraints, eligibility, 12)
 		for _, item := range items {
-			if index, exists := seen[item.Skill]; exists {
-				// Every mandatory occurrence must be supported. A later advanced
-				// requirement cannot be hidden by the first, easier occurrence.
+			if index, ok := seen[item.Skill]; ok {
 				if out.Items[index].Covered && !item.Covered {
 					out.Covered--
 					out.Items[index] = item
@@ -163,10 +68,14 @@ func assessProfile(ct compiledTrack, segments []textSegment, evidence []Evidence
 			out.Items = append(out.Items, item)
 		}
 	}
-	// Conservative launch policy: at least two explicit technical requirements,
-	// all covered at practiced/applied depth, no unresolved requirement clauses.
-	// Human calibration is required before loosening this threshold.
-	if out.Required >= 2 && out.Required == out.Covered && len(out.Unresolved) == 0 && !truncated {
+	// Distinct covered technologies, not repeated OR groups, establish the minimum.
+	distinct := map[string]bool{}
+	for _, item := range out.Items {
+		if item.Covered && item.Topic != nil {
+			distinct[item.Topic.Name] = true
+		}
+	}
+	if out.Required >= 2 && len(distinct) >= 2 && out.Required == out.Covered && len(out.Unresolved) == 0 && !truncated {
 		out.Decision = "automatic"
 	} else if out.Covered > 0 || len(evidence) > 0 {
 		out.Decision = "partial"
@@ -220,13 +129,14 @@ func matchesAlias(ct compiledTrack, skill, text string) bool {
 // Years of experience are an eligibility constraint, but a line naming an
 // unknown technology alongside those years must still block technical coverage.
 var eligibilityTerms = regexp.MustCompile(`(?i)\b(degree|bachelor|master|citizen|authorization|visa|salary|relocat|residen)\b`)
+var qualificationWords = strings.Fields("a an the and or in of at to from with s b sc bsc bs ms msc phd bachelor bachelors master masters degree degrees diploma education computer science engineering electrical electronics information technology mathematics related field equivalent qualification qualifications final year students student recent graduates graduate university college pursuing currently enrollment enrolled required preferred higher accredited minimum years experience professional software development work authorization citizen citizenship visa salary usd eur bdt monthly annual per month year negotiable relocation residence resident")
 var eligibilityWords = regexp.MustCompile(`[a-z]+`)
 
 func eligibilityOnly(text string) bool {
 	if !constraints.MatchString(text) {
 		return false
 	}
-	if eligibilityTerms.MatchString(text) {
+	if eligibilityTerms.MatchString(text) && onlyWords(text, qualificationWords) {
 		return true
 	}
 	for _, word := range eligibilityWords.FindAllString(strings.ToLower(text), -1) {

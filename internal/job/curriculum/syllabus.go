@@ -2,6 +2,8 @@ package curriculum
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -239,4 +241,11 @@ func normalizeAnalysis(in Analysis) Analysis {
 		}
 	}
 	return MergeSections([]Analysis{in})
+}
+
+// SourceHash preserves the existing analysis-cache identity independently of
+// matcher revisions. Calibration must not trigger another paid syllabus analysis.
+func SourceHash(label, source string) string {
+	sum := sha256.Sum256([]byte("curriculum-v2\x00" + label + "\x00" + source))
+	return hex.EncodeToString(sum[:])
 }

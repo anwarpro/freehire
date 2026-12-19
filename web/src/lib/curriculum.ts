@@ -34,7 +34,7 @@ export function curriculumTime(value: string): string { return new Date(value).t
 export interface CurriculumTopic { name: string; aliases: string[]; subtopics: string[]; depth: 'introduction' | 'practiced' | 'applied' | 'unspecified'; evidence: string[] }
 export interface CurriculumAnalysis { topics: CurriculumTopic[] }
 export interface CurriculumProfile { syllabus_id: number; cohort: string; policy: string; topics: CurriculumTopic[] }
-export interface CurriculumAssessment { decision: 'automatic' | 'partial' | 'needs_review'; policy: string; syllabus_id: number; cohort: string; required: number; covered: number; items: { skill: string; job_text: string; covered: boolean; depth_gap: boolean; topic?: CurriculumTopic }[]; unresolved: string[]; constraints: string[] }
+export interface CurriculumAssessment { decision: 'automatic' | 'partial' | 'needs_review'; policy: string; syllabus_id: number; cohort: string; required: number; covered: number; items: { skill: string; job_text: string; covered: boolean; depth_gap: boolean; reason?: string; topic?: CurriculumTopic }[]; unresolved: string[]; constraints: string[]; soft_skills?: string[] }
 export interface CurriculumSyllabusSummary { id: number; track_id: string; label: string; cohort: string; status: 'queued' | 'processing' | 'ready' | 'failed'; error: string; created_at: string; published_version: number | null; published_at: string | null; total_sections: number; completed_sections: number }
 export interface CurriculumSyllabus extends CurriculumSyllabusSummary { source: string; analysis: CurriculumAnalysis; model: string; attempts: number; lease_until: string | null }
 export interface CurriculumSyllabusInput { track_id: string; label: string; cohort: string; source: string }
