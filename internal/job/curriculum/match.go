@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"html"
 	"regexp"
 	"slices"
 	"strings"
@@ -111,17 +112,17 @@ func New(c Config) (*Engine, error) {
 }
 func Decode(raw []byte) (Config, error) { var c Config; err := json.Unmarshal(raw, &c); return c, err }
 func Hash(title, description string) string {
-	sum := sha256.Sum256([]byte("curriculum-v1\x00" + title + "\x00" + description))
+	sum := sha256.Sum256([]byte("curriculum-v2\x00" + title + "\x00" + description))
 	return hex.EncodeToString(sum[:])
 }
 
 var sentences = regexp.MustCompile(`[.!?]\s+|[\n;]+`)
 var preferred = regexp.MustCompile(`(?i)\b(preferred|preferable|nice.to.have|good.to.have|bonus|advantage|optional|desirable|a plus)\b`)
-var required = regexp.MustCompile(`(?i)\b(required|requirements|qualifications|must|essential|mandatory|proficien\w*|experience with|knowledge of)\b`)
+var required = regexp.MustCompile(`(?i)\b(required|requirements|qualifications|must|essential|mandatory|proficien\w*|experience (with|in|installing|using|developing|building|working)|knowledge of|[0-9]+\+?\s+years?)\b`)
 var explicitRequired = regexp.MustCompile(`(?i)\b(required|must|essential|mandatory)\b`)
 var heading = regexp.MustCompile(`(?i)^(responsibilities|about (us|the company)|benefits|what we offer|our (team|culture)|description|duties)\b`)
-var preferredSection = regexp.MustCompile(`(?i)^(preferred( qualifications| skills)?|nice.to.have|good.to.have|optional( skills)?|desirable( skills)?)[: ]*$`)
-var requiredSection = regexp.MustCompile(`(?i)^(requirements|qualifications|essential skills|must.have|what you (need|bring)|what we['’]re looking for)[: ]*$`)
+var preferredSection = regexp.MustCompile(`(?i)^(preferred( qualifications| skills)?|nice.to.have|good.to.have|optional( skills)?|bonus( skills)?|desirable( skills)?)[: ]*$`)
+var requiredSection = regexp.MustCompile(`(?i)^(requirements|qualifications|essential skills|must.have|what you (need|bring)|what we['’]re looking for|required skills|what you['’]ll bring)[: ]*$`)
 var negativeBefore = regexp.MustCompile(`(?i)\b(no|without|not (using|requiring|require|need|expect))\s+(prior\s+)?((experience|knowledge|proficiency)\s+(in|with|of)\s+)?$`)
 var negativeAfter = regexp.MustCompile(`(?i)^\s*[,(:-]?\s*((skills|experience|knowledge|proficiency)\s+)?((is|are)\s+)?(not (strictly )?(required|needed|necessary|mandatory|essential)|(isn['’]t|aren['’]t) (required|needed|necessary|mandatory|essential))\b`)
 
@@ -152,8 +153,10 @@ func (e *Engine) Match(title, description string) Result {
 	description = cut(description, 50000)
 	segments := []textSegment{{text: cut(title, 500), kind: "title"}}
 	section := "mentioned"
-	for _, line := range sentences.Split(htmltext.ToText(description), -1) {
-		line = strings.TrimSpace(strings.TrimLeft(line, "-*• "))
+	for _, line := range sentences.Split(postingText(description), -1) {
+		line = strings.TrimSpace(strings.TrimLeftFunc(line, func(r rune) bool {
+			return unicode.IsSpace(r) || unicode.IsSymbol(r) || strings.ContainsRune("-*•", r)
+		}))
 		if line == "" {
 			continue
 		}
@@ -258,4 +261,13 @@ func embeddedDottedAlias(text string, start, end int) bool {
 		}
 	}
 	return false
+}
+
+var postingMarkup = regexp.MustCompile(`(?i)</?(p|div|h[1-6]|li|ul|ol|br|pre|table|section|article|span|strong|em|script|style)\b[^>]*>`)
+
+func postingText(description string) string {
+	if postingMarkup.MatchString(description) {
+		return htmltext.ToText(description)
+	}
+	return html.UnescapeString(description)
 }
