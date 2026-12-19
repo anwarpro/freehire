@@ -1,0 +1,887 @@
+[
+  {
+    "name": "36 Holding Ltd.",
+    "host": "36holding.org",
+    "slugs": [
+      "36-holding"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://36holding.org/"
+    ],
+    "basis": "Official site could not be fetched during review; no sufficiently specific domestic principal-company proof was found."
+  },
+  {
+    "name": "6sense HQ",
+    "host": "6sensehq.com",
+    "slugs": [
+      "6sense-hq"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.6sensehq.com/privacy-policy"
+    ],
+    "basis": "The official privacy policy explicitly identifies the company as based in Bangladesh. Only the reviewed 6sense HQ identity is admitted, not the unrelated generic 6sense employer."
+  },
+  {
+    "name": "A2-IT Ltd.",
+    "host": "a2itltd.com",
+    "slugs": [
+      "a2-it"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://a2itltd.com/"
+    ],
+    "basis": "Official pages show a Dhaka team and international operations, but do not establish domestic incorporation or principal headquarters."
+  },
+  {
+    "name": "AB Bank",
+    "host": "abbl.com",
+    "slugs": [
+      "ab-bank"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://abbl.com/background/"
+    ],
+    "basis": "The official bank history identifies Bangladesh incorporation and domestic banking origin."
+  },
+  {
+    "name": "Ab Nahid Agency",
+    "host": "abnahid.com",
+    "slugs": [
+      "ab-nahid-agency"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://abnahid.com/about"
+    ],
+    "basis": "The company explicitly identifies its headquarters in Sylhet and itself as a Bangladesh development agency."
+  },
+  {
+    "name": "ACI",
+    "host": "aci-bd.com",
+    "slugs": [
+      "aci"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.aci-bd.com/about-us/company-profile.html"
+    ],
+    "basis": "Bangladesh incorporation and local management ownership are described in the company profile."
+  },
+  {
+    "name": "Addie Soft Ltd.",
+    "host": "addiesoft.com",
+    "slugs": [
+      "addie-soft"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.addiesoft.com/",
+      "https://www.addiesoft.com/contact"
+    ],
+    "basis": "The company identifies itself as a Bangladesh software company and labels its Bangladesh corporate office separately from overseas offices."
+  },
+  {
+    "name": "Adorsho praniSheba Limited",
+    "host": "pranisheba.com.bd",
+    "slugs": [
+      "adorsho-pranisheba"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://pranisheba.com.bd/finance-eng",
+      "https://www.pranisheba.com.bd/-eng"
+    ],
+    "basis": "The company explicitly identifies itself as a Bangladesh impact startup and identifies the named local company and corporate address."
+  },
+  {
+    "name": "AdsFixter",
+    "host": "adsfixter.com",
+    "slugs": [
+      "adsfixter"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://adsfixter.com/about-us"
+    ],
+    "basis": "The company identifies its Bangladesh head office in Barishal."
+  },
+  {
+    "name": "Affpilot",
+    "host": "affpilot.com",
+    "slugs": [
+      "affpilot"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "excluded_foreign_or_conflicting",
+    "evidence": [
+      "https://affpilot.com/about-us/"
+    ],
+    "basis": "The company identifies its UK-incorporated legal operator; a Bangladesh phone or hiring location does not establish a domestic principal company."
+  },
+  {
+    "name": "AkijBashir Group",
+    "host": "akijbashir.com",
+    "slugs": [
+      "akijbashir-group"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://akijbashir.com/about/"
+    ],
+    "basis": "The company history identifies the local founding business and Bangladesh group of companies."
+  },
+  {
+    "name": "Alpha.net.bd",
+    "host": "alpha.net.bd",
+    "slugs": [
+      "alpha-net"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "excluded_foreign_or_conflicting",
+    "evidence": [
+      "https://www.alpha.net.bd/about/"
+    ],
+    "basis": "The official history places company founding in Orlando, USA. A Bangladesh service location is insufficient domestic identity evidence."
+  },
+  {
+    "name": "AppifyDevs",
+    "host": "appifydevs.com",
+    "slugs": [
+      "appifydevs"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://appifydevs.com/about"
+    ],
+    "basis": "The company describes itself as a software agency from Bangladesh, rather than merely advertising local jobs."
+  },
+  {
+    "name": "Appifylab",
+    "host": "appifylab.com",
+    "slugs": [
+      "appifylab"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.appifylab.com/about-us"
+    ],
+    "basis": "The company labels its Sylhet office as head office; the overseas office is separately listed."
+  },
+  {
+    "name": "Apptriangle Limited",
+    "host": "apptriangle.com",
+    "slugs": [
+      "apptriangle"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://apptriangle.com/about-us",
+      "https://apptriangle.com/contact-us"
+    ],
+    "basis": "The company history describes the original business and later international expansion with a second Australian office; the parent company office is in Dhaka."
+  },
+  {
+    "name": "Aqren.Dev",
+    "host": "aqren.dev",
+    "slugs": [
+      "aqren-dev"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://aqren.dev/"
+    ],
+    "basis": "Official pages do not establish a domestic principal company or headquarters."
+  },
+  {
+    "name": "ATI",
+    "host": "atilimited.net",
+    "slugs": [
+      "ati"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.atilimited.net/about"
+    ],
+    "basis": "The company profile identifies local founder/management and the Dhaka corporate business."
+  },
+  {
+    "name": "Authlab",
+    "host": "authlab.io",
+    "slugs": [
+      "authlab"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://authlab.io/terms-and-conditions/"
+    ],
+    "basis": "The legal terms define the company in Sylhet and its country as Bangladesh."
+  },
+  {
+    "name": "Bangla Puzzle Limited",
+    "host": "banglapuzzle.com",
+    "slugs": [
+      "bangla-puzzle"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://banglapuzzle.com/public/about"
+    ],
+    "basis": "The company explicitly identifies itself as a registered private company in Bangladesh."
+  },
+  {
+    "name": "Bdjobs.com",
+    "host": "bdjobs.com",
+    "slugs": [
+      "bdjobs-com"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://bdjobs.com/about/"
+    ],
+    "basis": "The company describes its Bangladesh founding and Dhaka corporate office."
+  },
+  {
+    "name": "BJIT Limited",
+    "host": "bjitgroup.com",
+    "slugs": [
+      "bjit"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://bjitgroup.com/about-us",
+      "https://www.bjit.co.jp/company/bjitgroup/"
+    ],
+    "basis": "The group is a Japanese/Bangladeshi joint enterprise with multiple entities. The generic catalog identity has not been isolated to a domestic principal employer."
+  },
+  {
+    "name": "Blinto",
+    "host": "blinto.co",
+    "slugs": [
+      "blinto"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "excluded_foreign_or_conflicting",
+    "evidence": [
+      "https://blinto.co/privacy-policy/"
+    ],
+    "basis": "The legal policy identifies Blinto LLC in Wyoming, USA and defines the country as the United States."
+  },
+  {
+    "name": "BluBird Interactive Ltd",
+    "host": "blubirdinteractive.com",
+    "slugs": [
+      "blubird-interactive"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://blubirdinteractive.com/"
+    ],
+    "basis": "Official pages returned server errors during review; existing job/source locations alone do not prove employer identity."
+  },
+  {
+    "name": "Boomdevs",
+    "host": "boomdevs.com",
+    "slugs": [
+      "boomdevs"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://boomdevs.com/"
+    ],
+    "basis": "The company explicitly identifies itself as from Bangladesh; its engineering bases are in Bogura and Dhaka and New York is a client office."
+  },
+  {
+    "name": "BRAC",
+    "host": "brac.net",
+    "slugs": [
+      "brac"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.brac.net/get-involved/contact-us/"
+    ],
+    "basis": "The official headquarters is in Dhaka."
+  },
+  {
+    "name": "Brain Station 23",
+    "host": "brainstation-23.com",
+    "slugs": [
+      "brain-station-23"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://brainstation-23.com/one-pager/",
+      "https://ucb-investment.com/download/Draft%20Prospectus%20-%20Brain%20Station%2023%20IQIO%20%2815%20December%202025%29.pdf"
+    ],
+    "basis": "Dhaka principal company; Bangladesh issuer evidence was recorded in the initial employer review."
+  },
+  {
+    "name": "Cefalo Bangladesh",
+    "host": "cefalo.com",
+    "slugs": [
+      "cefalo-bangladesh"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "excluded_foreign_or_conflicting",
+    "evidence": [
+      "https://www.cefalo.com/en/aktsomhetsvurdering"
+    ],
+    "basis": "The parent is Norwegian and headquartered in Oslo; Dhaka is explicitly a subsidiary production operation."
+  },
+  {
+    "name": "Clever Creator Ai",
+    "host": "clevercreator.ai",
+    "slugs": [
+      "clevercreator-ai"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://clevercreator.ai/"
+    ],
+    "basis": "Public product/legal pages reviewed do not establish a Bangladesh principal company."
+  },
+  {
+    "name": "Code Config",
+    "host": "codeconfig.dev",
+    "slugs": [
+      "codeconfig"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://codeconfig.dev/"
+    ],
+    "basis": "Public home/contact pages reviewed do not establish Bangladesh principal-company identity; WordPress job/source association alone is insufficient."
+  },
+  {
+    "name": "CoderSquad",
+    "host": "codersquad.io",
+    "slugs": [
+      "codersquad"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "excluded_foreign_or_conflicting",
+    "evidence": [
+      "https://codersquad.io/about-us"
+    ],
+    "basis": "The company explicitly identifies USA headquarters and a European office."
+  },
+  {
+    "name": "Codexaa Limited",
+    "host": "codexaa.com",
+    "slugs": [
+      "codexaa"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.codexaa.com/terms",
+      "https://www.codexaa.com/about"
+    ],
+    "basis": "The named company uses Bangladesh governing law and identifies its principal local company office and history; Dubai is a separate overseas office."
+  },
+  {
+    "name": "DevsStream",
+    "host": "devsstream.com",
+    "slugs": [
+      "devsstream"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "excluded_foreign_or_conflicting",
+    "evidence": [
+      "https://devsstream.com/about-us"
+    ],
+    "basis": "The company explicitly describes itself as UK-based. Bangladesh registration/local presence does not override its declared principal company identity."
+  },
+  {
+    "name": "Dial2Support",
+    "host": "dial2support.net",
+    "slugs": [
+      "dial2support"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://dial2support.net/"
+    ],
+    "basis": "Official pages mix a US LLC identity and Bangladesh office; principal domestic-company identity remains unresolved."
+  },
+  {
+    "name": "Doin",
+    "host": "doin.tech",
+    "slugs": [
+      "doin"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://career.doin.tech/job/ai-native-performance-marketing/"
+    ],
+    "basis": "The official company description explicitly identifies Dhaka, Bangladesh as headquarters; this is company identity evidence, not the job location."
+  },
+  {
+    "name": "Doodle Inc.",
+    "host": "thedoodleinc.com",
+    "slugs": [
+      "doodle",
+      "doodle-inc-thedoodleinc-com"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "excluded_foreign_or_conflicting",
+    "evidence": [
+      "https://www.thedoodleinc.com/about"
+    ],
+    "basis": "The company describes Bangladesh founding but explicitly identifies its current headquarters in Dubai. The newer foreign HQ overrides the old local origin."
+  },
+  {
+    "name": "Dream 71 Bangladesh",
+    "host": "dream71.com",
+    "slugs": [
+      "dream-71-bangladesh",
+      "dream71-bangladesh"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://dream71.com/about/"
+    ],
+    "basis": "The company identifies itself as Dream71 Bangladesh and describes its Bangladesh software-company origin and business."
+  },
+  {
+    "name": "Dynamic Solution Innovators (DSi)",
+    "host": "dsinnovators.com",
+    "slugs": [
+      "dynamic-solution-innovators-dsi"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.dsinnovators.com/blog/engineering-leadership/top-software-companies-in-bangladesh-2026/"
+    ],
+    "basis": "The company identifies its own Bangladesh software-company origin and long-standing domestic business; US office presence alone does not change that identity."
+  },
+  {
+    "name": "EchoaSoft Ltd.",
+    "host": "echoasoft.com",
+    "slugs": [
+      "echoasoft"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://echoasoft.com/terms-of-use/",
+      "https://echoasoft.com/about/"
+    ],
+    "basis": "The named company uses Bangladesh law and Dhaka courts in its terms and identifies its own local product business."
+  },
+  {
+    "name": "Echologyx",
+    "host": "echologyx.com",
+    "slugs": [
+      "echologyx"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "excluded_foreign_or_conflicting",
+    "evidence": [
+      "https://www.echologyx.com/about-us"
+    ],
+    "basis": "The site identifies UK and US legal operators; its Bangladesh locations do not establish a domestic principal company."
+  },
+  {
+    "name": "Elegance IT Solution",
+    "host": "eleganceit.co",
+    "slugs": [
+      "elegance-it-solution"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://eleganceit.co/about"
+    ],
+    "basis": "The company history explicitly places the studio founding in Dhaka before its international expansion."
+  },
+  {
+    "name": "Fronture Technologies",
+    "host": "fronturetech.com",
+    "slugs": [
+      "fronture-technologies"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://fronturetech.com/about/"
+    ],
+    "basis": "The company history places its founding and business in Dhaka."
+  },
+  {
+    "name": "Goinnovior Limited",
+    "host": "goinnovior.com",
+    "slugs": [
+      "goinnovior"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://goinnovior.com/contact"
+    ],
+    "basis": "The company explicitly identifies Mirpur DOHS, Dhaka as its headquarters."
+  },
+  {
+    "name": "Inleads IT",
+    "host": "inleadsit.com",
+    "slugs": [
+      "inleads-it"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://inleadsit.com/about/"
+    ],
+    "basis": "The company describes its Bangladesh BASIS membership and RJSC limited-company incorporation, with its local business history."
+  },
+  {
+    "name": "InNeed Intelligent Cloud",
+    "host": "inneed.cloud",
+    "slugs": [
+      "inneed-intelligent-cloud"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://inneed.cloud/"
+    ],
+    "basis": "The group presents a US principal contact and a separately named BD entity; the generic catalog identity cannot safely be limited to that domestic entity."
+  },
+  {
+    "name": "Inovetix",
+    "host": "inovetix.com",
+    "slugs": [
+      "inovetix"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://inovetix.com/"
+    ],
+    "basis": "Official contact claims USA and Bangladesh headquarters together; principal company/identity split remains unresolved."
+  },
+  {
+    "name": "InovixaSoft",
+    "host": "inovixasoft.com",
+    "slugs": [
+      "inovixasoft"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.inovixasoft.com/",
+      "https://www.inovixasoft.com/about"
+    ],
+    "basis": "The company identifies itself as a Dhaka, Bangladesh software business, not just a local branch of a foreign employer."
+  },
+  {
+    "name": "ITclan BD",
+    "host": "itclanbd.com",
+    "slugs": [
+      "itclan-bd"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://itclanbd.com/"
+    ],
+    "basis": "The company explicitly describes its business as a Bangladesh AI/software company and identifies its local founder and principal team."
+  },
+  {
+    "name": "itcroc",
+    "host": "itcroc.com",
+    "slugs": [
+      "itcroc"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://itcroc.com/careers/",
+      "https://itcroc.com/about/"
+    ],
+    "basis": "The official careers page explicitly identifies Dhaka HQ and the about page identifies a Bangladesh-based business. US registration is disclosed, but no foreign principal HQ is claimed."
+  },
+  {
+    "name": "Kaz Software",
+    "host": "kaz.com.bd",
+    "slugs": [
+      "kaz-software"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.kaz.com.bd/"
+    ],
+    "basis": "The company explicitly identifies Dhaka as headquarters."
+  },
+  {
+    "name": "Laralink Limited",
+    "host": "laralink.com",
+    "slugs": [
+      "laralink"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://laralink.com/"
+    ],
+    "basis": "Local offices and product history are visible, but explicit domestic incorporation/principal-HQ evidence was not established during this audit."
+  },
+  {
+    "name": "Mediusware Ltd.",
+    "host": "mediusware.com",
+    "slugs": [
+      "mediusware"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "excluded_foreign_or_conflicting",
+    "evidence": [
+      "https://mediusware.com/about-us"
+    ],
+    "basis": "The current company history explicitly places company founding in the USA and production in Dhaka. Conflicting local-marketing descriptions are insufficient for admission."
+  },
+  {
+    "name": "MerilSoft LLC",
+    "host": "merilsoft.com",
+    "slugs": [
+      "merilsoft"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "excluded_foreign_or_conflicting",
+    "evidence": [
+      "https://merilsoft.com/about"
+    ],
+    "basis": "The company explicitly identifies United States headquarters."
+  },
+  {
+    "name": "Octarnal",
+    "host": "octarnal.com",
+    "slugs": [
+      "octarnal"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://octarnal.com/"
+    ],
+    "basis": "Official home/about pages were reviewed but do not establish domestic incorporation or principal headquarters."
+  },
+  {
+    "name": "Ollyo",
+    "host": "ollyo.com",
+    "slugs": [
+      "ollyo"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://ollyo.com/press/",
+      "https://ollyo.com/contact/"
+    ],
+    "basis": "The official company profile identifies a Dhaka-based company and its founding history; corporate contact confirms the same base."
+  },
+  {
+    "name": "RedOrange Limited",
+    "host": "redorangecom.com",
+    "slugs": [
+      "redorange-technologies"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://redorangecom.com/"
+    ],
+    "basis": "Official pages present Netherlands and Bangladesh offices; the reviewed identities do not establish which principal company the catalog slug represents."
+  },
+  {
+    "name": "Riseup Labs",
+    "host": "riseuplabs.com",
+    "slugs": [
+      "riseup-labs"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://riseuplabs.com/faqs/"
+    ],
+    "basis": "The company explicitly identifies Bangladesh as its headquarters."
+  },
+  {
+    "name": "Selise Digital Platforms",
+    "host": "selisegroup.com",
+    "slugs": [
+      "selise-digital-platforms"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "excluded_foreign_or_conflicting",
+    "evidence": [
+      "https://selisegroup.com/about-us/"
+    ],
+    "basis": "The company explicitly identifies Zurich, Switzerland as the founding location and principal headquarters; Dhaka is an engineering hub."
+  },
+  {
+    "name": "ShopUp",
+    "host": "shopup.org",
+    "slugs": [
+      "shopup"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://shopup.org/"
+    ],
+    "basis": "Official pages disclose a cross-border SILQ group merger and multiple legal/operating locations; the generic group catalog identity is not limited to a verified domestic entity."
+  },
+  {
+    "name": "Skylark Soft Ltd.",
+    "host": "skylarksoft.com",
+    "slugs": [
+      "skylark-soft"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.skylarksoft.com/about"
+    ],
+    "basis": "The company describes Bangladesh RJSC registration and BASIS membership in its founding history."
+  },
+  {
+    "name": "Techearty",
+    "host": "techearty.com",
+    "slugs": [
+      "techearty"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://techearty.com/about/",
+      "https://techearty.com/contact/"
+    ],
+    "basis": "The company describes founding in Brahmanbaria and explicitly labels that location as HQ; Dhaka is a hub."
+  },
+  {
+    "name": "TechFynite",
+    "host": "techfynite.com",
+    "slugs": [
+      "techfynite"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://techfynite.com/"
+    ],
+    "basis": "Official website and current legal policy do not state a domestic principal business country or headquarters. Team names and job location are not sufficient."
+  },
+  {
+    "name": "Vivasoft Limited",
+    "host": "vivasoftltd.com",
+    "slugs": [
+      "vivasoft"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://vivasoftltd.com/about-us/"
+    ],
+    "basis": "The company explicitly identifies its headquarters in Dhaka, Bangladesh and distinguishes overseas talent hubs."
+  },
+  {
+    "name": "W3S Cloud Technology",
+    "host": "w3scloud.com",
+    "slugs": [
+      "w3s-cloud-technology"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://w3scloud.com/"
+    ],
+    "basis": "The company identifies a US entity and Bangladesh engineering operation; the catalog identity is not limited to a verified domestic parent."
+  },
+  {
+    "name": "weDevs",
+    "host": "wedevs.com",
+    "slugs": [
+      "wedevs"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://community.wedevs.com/uniting-product-enthusiasts-at-product-enthusiasts-meetup-june23/",
+      "https://wedevs.com/contact/"
+    ],
+    "basis": "Official company community evidence identifies Dhaka headquarters and current corporate contact retains that same Dhaka operation. Overseas registration/contact presence is disclosed; no newer foreign HQ relocation was found."
+  },
+  {
+    "name": "WP Developer",
+    "host": "wpdeveloper.com",
+    "slugs": [
+      "startise"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://wpdeveloper.com/"
+    ],
+    "basis": "The WPDeveloper/Startise brand group and international legal operator are not resolved to a verified domestic principal identity in the available evidence."
+  },
+  {
+    "name": "WPXPO",
+    "host": "wpxpo.com",
+    "slugs": [
+      "wpxpo"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "approved",
+    "evidence": [
+      "https://www.wpxpo.com/policy/privacy/"
+    ],
+    "basis": "The legal policy explicitly identifies a Bangladeshi company headquartered in Dhaka."
+  },
+  {
+    "name": "Xirosoft",
+    "host": "xirosoft.com",
+    "slugs": [
+      "xirosoft"
+    ],
+    "reviewedOn": "2026-12-19",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://xirosoft.com/about-us/"
+    ],
+    "basis": "The company lists several international offices, but a Bangladesh principal company or headquarters was not established from its own profile."
+  }
+]
