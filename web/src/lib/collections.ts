@@ -1,3 +1,4 @@
+import { HOME_TECH_CATEGORIES, HOME_COMMERCIAL_CATEGORIES } from './homeJobScope';
 import type { FamilyIconName } from './familymarks';
 import { POPULAR_COLLECTION_FALLBACK } from './popularCollections';
 import type { Job } from './types';
@@ -39,6 +40,22 @@ export type FilterCollectionGroup =
   | 'ai';
 
 export const FILTER_COLLECTIONS: FilterCollection[] = [
+  {
+    slug: 'bangladeshi-employers',
+    group: 'company-type',
+    title: 'Bangladeshi employers',
+    description: 'Tech, IT, sales and marketing jobs open to candidates in Bangladesh at reviewed Bangladesh-based employers.',
+    // Employer identity is reviewed, not inferred from remote job eligibility.
+    // Primary evidence and the membership review process are in
+    // docs/homepage-bangladeshi-employers.md. The comma-separated value preserves
+    // the existing single-valued collection scope and search OR semantics.
+    params: {
+      countries: 'bd',
+      company_slug: 'aci,ati,bdjobs-com,brac,brain-station-23,fronture-technologies,riseup-labs',
+      category: [...HOME_TECH_CATEGORIES, ...HOME_COMMERCIAL_CATEGORIES].join(','),
+    },
+    flag: 'bd',
+  },
   {
     slug: 'remote-worldwide',
     group: 'remote',
