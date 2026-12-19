@@ -363,6 +363,7 @@ function options(values: readonly string[], labels: Record<string, string> = {})
 export const SOURCE_LABELS: Record<string, string> = {
   googlejobs: 'Google Jobs',
   bdjobs: 'BDJobs', linkedin: 'LinkedIn', careerpage: 'Company career pages', vivasoft: 'Vivasoft', cefalo: 'Cefalo',
+  atbjobs: 'atB Jobs',
   telegram: 'Telegram', greenhouse: 'Greenhouse', smartrecruiters: 'SmartRecruiters',
   bamboohr: 'BambooHR', successfactors: 'SAP SuccessFactors',
   workatastartup: 'Work at a Startup', remoteok: 'RemoteOK', arc: 'Arc',
