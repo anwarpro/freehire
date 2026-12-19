@@ -1094,7 +1094,7 @@ func (q *Queries) CompaniesWithAggregatorPostings(ctx context.Context, aggregato
 	return items, nil
 }
 
-const companiesWithFreshNonAggregatorCoverage = `-- name: CompaniesWithFreshNonAggregatorCoverage :many
+const companiesWithFreshFirstPartyCoverage = `-- name: CompaniesWithFreshFirstPartyCoverage :many
 SELECT asked.folded::text AS company_slug_folded
 FROM unnest($1::text[]) AS asked(folded)
 WHERE EXISTS (
@@ -1105,18 +1105,20 @@ WHERE EXISTS (
       AND jobs.company_slug <> ''
       AND NOT jobs.is_private
       AND jobs.last_seen_at > $2
-      AND NOT (jobs.source = ANY($3::text[]))
+      AND jobs.source = ANY($3::text[])
 )
 `
 
-type CompaniesWithFreshNonAggregatorCoverageParams struct {
-	FoldedCompanies []string           `json:"folded_companies"`
-	SeenAfter       pgtype.Timestamptz `json:"seen_after"`
-	Aggregators     []string           `json:"aggregators"`
+type CompaniesWithFreshFirstPartyCoverageParams struct {
+	FoldedCompanies   []string           `json:"folded_companies"`
+	SeenAfter         pgtype.Timestamptz `json:"seen_after"`
+	FirstPartySources []string           `json:"first_party_sources"`
 }
 
 // The ingest-time aggregator coverage gate: of the companies asked about, which still have an
-// OPEN posting from a non-aggregator source that was seen recently. A yes makes ingest DISCARD
+// OPEN posting from a verified ATS or company source that was seen recently.
+// The positive source allowlist excludes social and unknown sources: a Facebook post cannot
+// prove that the employer's complete careers board is being crawled. A yes makes ingest DISCARD
 // the aggregator's posting unsaved, so the question has to be about the present tense — "do we
 // still crawl this employer" — not "did we ever". Without the last_seen_at cutoff a single
 // forgotten row holds its slug forever: a 2013 trakstar posting from a board that had left
@@ -1150,8 +1152,8 @@ type CompaniesWithFreshNonAggregatorCoverageParams struct {
 // alone on the hot re-crawl path precisely because it is unindexed, which keeps the update
 // heap-only. It is a recheck here, over the few open rows the folded index already selected,
 // and EXISTS stops at the first fresh one so a large employer costs no more than a small one.
-func (q *Queries) CompaniesWithFreshNonAggregatorCoverage(ctx context.Context, arg CompaniesWithFreshNonAggregatorCoverageParams) ([]string, error) {
-	rows, err := q.db.Query(ctx, companiesWithFreshNonAggregatorCoverage, arg.FoldedCompanies, arg.SeenAfter, arg.Aggregators)
+func (q *Queries) CompaniesWithFreshFirstPartyCoverage(ctx context.Context, arg CompaniesWithFreshFirstPartyCoverageParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, companiesWithFreshFirstPartyCoverage, arg.FoldedCompanies, arg.SeenAfter, arg.FirstPartySources)
 	if err != nil {
 		return nil, err
 	}
@@ -4961,7 +4963,7 @@ type OrphanAggregatorCompaniesRow struct {
 // a private posting's source is 'pasted'/'weblink' (internal/job/privatejob), so it is
 // never a candidate row above, but it does satisfy "a source outside the aggregator set"
 // and would silently disqualify a company nobody's board is actually crawled for. This is
-// the argument CompaniesWithFreshNonAggregatorCoverage above already writes out in full:
+// the argument CompaniesWithFreshFirstPartyCoverage above already writes out in full:
 // a JD one user pasted in is not evidence that we cover an employer.
 func (q *Queries) OrphanAggregatorCompanies(ctx context.Context, arg OrphanAggregatorCompaniesParams) ([]OrphanAggregatorCompaniesRow, error) {
 	rows, err := q.db.Query(ctx, orphanAggregatorCompanies, arg.Requested, arg.Aggregators)
@@ -5877,7 +5879,7 @@ WITH ats AS (
     FROM jobs
     WHERE jobs.company_slug_folded = ANY($1::text[])
       AND jobs.closed_at IS NULL AND jobs.duplicate_of IS NULL AND jobs.company_slug <> ''
-      AND NOT (jobs.source = ANY($2::text[]))
+      AND jobs.source = ANY($2::text[])
 ),
 agg AS (
     SELECT a.id,
@@ -5894,13 +5896,13 @@ agg AS (
     FROM jobs a
     WHERE a.company_slug_folded = ANY($1::text[])
       AND a.closed_at IS NULL AND a.company_slug <> ''
-      AND a.source = ANY($2::text[])
+      AND a.source = ANY($3::text[])
       AND (
           a.duplicate_of IS NULL
           OR EXISTS (
               SELECT 1 FROM jobs p
               WHERE p.id = a.duplicate_of
-                AND NOT (p.source = ANY($2::text[]))
+                AND NOT (p.source = ANY($3::text[]))
           )
       )
 ),
@@ -5991,8 +5993,9 @@ SELECT count(*)::bigint FROM updated
 `
 
 type SuppressAggregatorDuplicatesForCompaniesParams struct {
-	FoldedCompanies []string `json:"folded_companies"`
-	Aggregators     []string `json:"aggregators"`
+	FoldedCompanies   []string `json:"folded_companies"`
+	FirstPartySources []string `json:"first_party_sources"`
+	Aggregators       []string `json:"aggregators"`
 }
 
 // The batched slice of the cross-source aggregator suppression, driven over a CHUNK of
@@ -6041,7 +6044,7 @@ type SuppressAggregatorDuplicatesForCompaniesParams struct {
 // DISTINCT FROM guard makes re-runs cheap and idempotent. Run AFTER
 // RecomputeRoleDuplicatesForCompanies so ATS reposts have already collapsed to their canon.
 func (q *Queries) SuppressAggregatorDuplicatesForCompanies(ctx context.Context, arg SuppressAggregatorDuplicatesForCompaniesParams) (int64, error) {
-	row := q.db.QueryRow(ctx, suppressAggregatorDuplicatesForCompanies, arg.FoldedCompanies, arg.Aggregators)
+	row := q.db.QueryRow(ctx, suppressAggregatorDuplicatesForCompanies, arg.FoldedCompanies, arg.FirstPartySources, arg.Aggregators)
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err

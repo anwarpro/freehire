@@ -12,7 +12,7 @@ import (
 	"github.com/strelov1/freehire/internal/platform/db"
 )
 
-// coverageFreshness is how recently a non-aggregator posting must have been SEEN for its
+// coverageFreshness is how recently a first-party posting must have been SEEN for its
 // company to count as covered — i.e. for ingest to discard an aggregator's posting for that
 // company unsaved.
 //
@@ -46,7 +46,7 @@ const coverageFreshness = 14 * 24 * time.Hour
 const coverageBatchSize = 500
 
 // coverage answers pipeline.CoverageLookup from Postgres: which of these companies still have
-// an OPEN, RECENTLY SEEN posting from a source that is not an aggregator.
+// an OPEN, RECENTLY SEEN posting from a verified ATS or company source.
 //
 // Postgres and not the search index, because the index cannot hold the answer. The incremental
 // drain pushes a document only when its content_hash moves, and last_seen_at is not in that
@@ -58,33 +58,33 @@ const coverageBatchSize = 500
 // ask is a field rather than a direct call so the fold-and-credit mapping either side of the
 // query is testable without a database.
 type coverage struct {
-	ask func(ctx context.Context, folded, aggregators []string, seenAfter time.Time) ([]string, error)
+	ask func(ctx context.Context, folded, firstPartySources []string, seenAfter time.Time) ([]string, error)
 }
 
 // newCoverage wires the gate to the ingest pool, alongside newDBStore and newBoardHealth.
 func newCoverage(pool *pgxpool.Pool) *coverage {
 	q := db.New(pool)
 	return &coverage{
-		ask: func(ctx context.Context, folded, aggregators []string, seenAfter time.Time) ([]string, error) {
-			return q.CompaniesWithFreshNonAggregatorCoverage(ctx, db.CompaniesWithFreshNonAggregatorCoverageParams{
-				FoldedCompanies: folded,
-				Aggregators:     aggregators,
-				SeenAfter:       pgtype.Timestamptz{Time: seenAfter, Valid: true},
+		ask: func(ctx context.Context, folded, firstPartySources []string, seenAfter time.Time) ([]string, error) {
+			return q.CompaniesWithFreshFirstPartyCoverage(ctx, db.CompaniesWithFreshFirstPartyCoverageParams{
+				FoldedCompanies:   folded,
+				FirstPartySources: firstPartySources,
+				SeenAfter:         pgtype.Timestamptz{Time: seenAfter, Valid: true},
 			})
 		},
 	}
 }
 
-// NonAggregatorCompanies implements pipeline.CoverageLookup. companySlugs arrive as the
+// FirstPartyCompanies implements pipeline.CoverageLookup. companySlugs arrive as the
 // alias-resolved slugs the upsert would store, and the answer is keyed by those same values —
 // the fold is this type's business and never leaks out of it.
-func (c *coverage) NonAggregatorCompanies(ctx context.Context, companySlugs, aggregators []string) (map[string]bool, error) {
+func (c *coverage) FirstPartyCompanies(ctx context.Context, companySlugs, firstPartySources []string) (map[string]bool, error) {
 	covered := make(map[string]bool)
 	seenAfter := time.Now().Add(-coverageFreshness)
 	folded, owners := foldedBatch(companySlugs)
 	for start := 0; start < len(folded); start += coverageBatchSize {
 		end := min(start+coverageBatchSize, len(folded))
-		answer, err := c.ask(ctx, folded[start:end], aggregators, seenAfter)
+		answer, err := c.ask(ctx, folded[start:end], firstPartySources, seenAfter)
 		if err != nil {
 			return nil, fmt.Errorf("ingest: aggregator coverage lookup: %w", err)
 		}

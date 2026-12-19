@@ -163,7 +163,7 @@ type BoardHealth interface {
 
 // CoverageLookup is the optional Store-adjacent port the ingest-time aggregator coverage gate
 // needs: for a batch of company slugs, which are already covered by an OPEN posting from a
-// non-aggregator source. Optional: nil disables the gate entirely (ATS board files, test
+// verified ATS or company source. Optional: nil disables the gate entirely (ATS board files, test
 // fakes) — the same shape as BoardHealth.
 //
 // companySlugs are company_slug values as normalize.CompanySlug produced them AND the alias
@@ -187,11 +187,11 @@ type BoardHealth interface {
 // (RefreshUnchangedJob) deliberately writes nothing else and enqueues nothing — so an indexed
 // copy would be most wrong for exactly the actively-crawled rows the gate must credit.
 type CoverageLookup interface {
-	NonAggregatorCompanies(ctx context.Context, companySlugs, aggregators []string) (map[string]bool, error)
+	FirstPartyCompanies(ctx context.Context, companySlugs, firstPartySources []string) (map[string]bool, error)
 }
 
 // aggregatorCoverage answers whether a company (keyed by the company_slug normalize.Slug
-// produced, whatever spelling the lookup matched) is already covered by a non-aggregator source, for the
+// produced, whatever spelling the lookup matched) is already covered by a verified ATS or company source, for the
 // board currently being ingested. nil means the gate does not apply — saveOne treats a nil
 // resolver as "never covered". Two callers build one: the buffered path (ingestFetched)
 // resolves the whole board's companies in one batched CoverageLookup call up front; the
@@ -237,7 +237,7 @@ type Stats struct {
 	// kept apart from Cooled, which means a FAILING board.
 	Quiet      int
 	Rejected   int
-	ATSCovered int // aggregator postings skipped: company already covered by a non-aggregator source
+	ATSCovered int // aggregator postings skipped: company already covered by a verified ATS or company source
 	// Unreadable counts postings the board's listing NAMED but whose detail this crawl could
 	// not read (sources.Job.Unreadable). It is deliberately not Failed: the board answered, so
 	// failing it would cool a working board and freeze its whole catalogue over a per-posting
@@ -686,7 +686,7 @@ func (r Runner) ingestFetched(ctx context.Context, e sources.CompanyEntry, raw [
 			e.Provider, e.Board, e.Company, st.Skipped, len(raw), firstErr)
 	}
 	if st.ATSCovered > 0 {
-		log.Printf("ingest: %s board %q (%s): skipped %d/%d postings — company already covered by a non-aggregator source",
+		log.Printf("ingest: %s board %q (%s): skipped %d/%d postings — company already covered by a verified ATS or company source",
 			e.Provider, e.Board, e.Company, st.ATSCovered, len(raw))
 	}
 	rej.log(e)
@@ -892,12 +892,12 @@ func (r Runner) saveOne(ctx context.Context, e sources.CompanyEntry, j sources.J
 // aggregatorGate reports whether the ingest-time coverage gate applies to e's board: a
 // Coverage port must be wired AND the provider must be a KindAggregator (an ATS or
 // single-company board is never gated, regardless of what Coverage would report — see
-// TestRunIgnoresCoverageForATSProvider). When it applies, it also returns the aggregator
-// provider list both callers need to pass to CoverageLookup. The classification MUST come
+// TestRunIgnoresCoverageForATSProvider). When it applies, it also returns the
+// verified first-party provider list callers need to pass to CoverageLookup. The classification MUST come
 // from sources.Taxonomy(), not r.Registry: a keyed adapter's credential lives only on the
 // crawl host, so a keyless host's classification would wrongly read it as non-aggregator
 // (see the aggregator-ats-coverage-skip design doc).
-func (r Runner) aggregatorGate(e sources.CompanyEntry) (aggregators []string, applies bool) {
+func (r Runner) aggregatorGate(e sources.CompanyEntry) (firstPartySources []string, applies bool) {
 	if r.Coverage == nil {
 		return nil, false
 	}
@@ -905,7 +905,12 @@ func (r Runner) aggregatorGate(e sources.CompanyEntry) (aggregators []string, ap
 	if sources.ProviderKind(taxonomy, e.Provider) != sources.KindAggregator {
 		return nil, false
 	}
-	return sources.AggregatorProviders(taxonomy), true
+	providers := make([]string, 0)
+	for provider := range sources.EmployerURLProviders() {
+		providers = append(providers, provider)
+	}
+	sort.Strings(providers)
+	return providers, true
 }
 
 // canonicalCompanySlug is the canonical slug for a posting's company, or "" when the registry
@@ -992,7 +997,7 @@ func (r Runner) streamCompanyCanonical(ctx context.Context, e sources.CompanyEnt
 // aggregatorCoverageForBatch resolves the ingest-time coverage gate for a buffered board's
 // whole raw fetch in one batched call, up front.
 func (r Runner) aggregatorCoverageForBatch(ctx context.Context, e sources.CompanyEntry, raw []sources.Job, canon companyCanonical) aggregatorCoverage {
-	aggregators, applies := r.aggregatorGate(e)
+	firstPartySources, applies := r.aggregatorGate(e)
 	if !applies {
 		return nil
 	}
@@ -1003,7 +1008,7 @@ func (r Runner) aggregatorCoverageForBatch(ctx context.Context, e sources.Compan
 	if len(slugs) == 0 {
 		return nil
 	}
-	covered, err := r.Coverage.NonAggregatorCompanies(ctx, slugs, aggregators)
+	covered, err := r.Coverage.FirstPartyCompanies(ctx, slugs, firstPartySources)
 	if err != nil {
 		log.Printf("ingest: %s board %q (%s): coverage lookup failed, gate disabled for this board: %v",
 			e.Provider, e.Board, e.Company, err)
@@ -1059,7 +1064,7 @@ func distinctSlugs(companies []string) []string {
 // ingestStream's emit callback, which already serializes access under its own mutex, so the
 // cache needs no locking of its own. See aggregatorGate for the shared applicability check.
 func (r Runner) streamAggregatorCoverage(ctx context.Context, e sources.CompanyEntry) aggregatorCoverage {
-	aggregators, applies := r.aggregatorGate(e)
+	firstPartySources, applies := r.aggregatorGate(e)
 	if !applies {
 		return nil
 	}
@@ -1071,7 +1076,7 @@ func (r Runner) streamAggregatorCoverage(ctx context.Context, e sources.CompanyE
 		if v, ok := cache[companySlug]; ok {
 			return v
 		}
-		result, err := r.Coverage.NonAggregatorCompanies(ctx, []string{companySlug}, aggregators)
+		result, err := r.Coverage.FirstPartyCompanies(ctx, []string{companySlug}, firstPartySources)
 		if err != nil {
 			log.Printf("ingest: %s board %q (%s): coverage lookup failed for company %q, not gated: %v",
 				e.Provider, e.Board, e.Company, companySlug, err)
@@ -1163,7 +1168,7 @@ func (r Runner) fetchBoard(ctx context.Context, e sources.CompanyEntry, src sour
 }
 
 // coverageProbe builds the resolver a CoverageGated adapter consults mid-crawl: given the
-// companies it has listed, which are already covered by a non-aggregator source. It is the
+// companies it has listed, which are already covered by a verified ATS or company source. It is the
 // same lookup aggregatorCoverageForBatch runs after the fetch, moved to where it can still
 // save a request, and it is keyed by the company NAMES the adapter passed rather than by the
 // slugs the lookup speaks — the adapter states what the platform told it and does not have to
@@ -1174,7 +1179,7 @@ func (r Runner) fetchBoard(ctx context.Context, e sources.CompanyEntry, src sour
 // crawl is already under way, and reporting no coverage costs a wasted request per posting
 // where reporting coverage wrongly would cost a body the catalogue needed.
 func (r Runner) coverageProbe(ctx context.Context, e sources.CompanyEntry) func([]string) map[string]bool {
-	aggregators, applies := r.aggregatorGate(e)
+	firstPartySources, applies := r.aggregatorGate(e)
 	if !applies {
 		return nil
 	}
@@ -1187,7 +1192,7 @@ func (r Runner) coverageProbe(ctx context.Context, e sources.CompanyEntry) func(
 		if len(slugs) == 0 {
 			return nil
 		}
-		covered, err := r.Coverage.NonAggregatorCompanies(ctx, slugs, aggregators)
+		covered, err := r.Coverage.FirstPartyCompanies(ctx, slugs, firstPartySources)
 		if err != nil {
 			log.Printf("ingest: %s board %q (%s): coverage probe failed, hydrating every posting: %v",
 				e.Provider, e.Board, e.Company, err)
@@ -1355,7 +1360,7 @@ func (r Runner) ingestStream(ctx context.Context, e sources.CompanyEntry, ss sou
 			e.Provider, e.Board, e.Company, st.Skipped, total, firstErr)
 	}
 	if st.ATSCovered > 0 {
-		log.Printf("ingest: %s board %q (%s): skipped %d/%d postings — company already covered by a non-aggregator source",
+		log.Printf("ingest: %s board %q (%s): skipped %d/%d postings — company already covered by a verified ATS or company source",
 			e.Provider, e.Board, e.Company, st.ATSCovered, total)
 	}
 	st.Rejected = rej.rejected

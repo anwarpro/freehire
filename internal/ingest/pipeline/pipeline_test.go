@@ -105,21 +105,21 @@ func (s *fakeStore) Touch(_ context.Context, source, externalID string) error {
 	return nil
 }
 
-// fakeCoverage answers NonAggregatorCompanies from a canned covered set, and records every
+// fakeCoverage answers FirstPartyCompanies from a canned covered set, and records every
 // batch of company slugs it was asked about — so a test can prove how often (per board vs
 // per distinct company) the pipeline calls it.
 type fakeCoverage struct {
 	mu             sync.Mutex
 	covered        map[string]bool // exact company_slug -> covered
 	calls          [][]string      // each call's companySlugs argument, in order
-	aggregatorArgs [][]string      // each call's aggregators argument, in order
+	firstPartyArgs [][]string      // each call's firstPartySources argument, in order
 	err            error
 }
 
-func (f *fakeCoverage) NonAggregatorCompanies(_ context.Context, companySlugs, aggregators []string) (map[string]bool, error) {
+func (f *fakeCoverage) FirstPartyCompanies(_ context.Context, companySlugs, firstPartySources []string) (map[string]bool, error) {
 	f.mu.Lock()
 	f.calls = append(f.calls, append([]string(nil), companySlugs...))
-	f.aggregatorArgs = append(f.aggregatorArgs, append([]string(nil), aggregators...))
+	f.firstPartyArgs = append(f.firstPartyArgs, append([]string(nil), firstPartySources...))
 	f.mu.Unlock()
 	if f.err != nil {
 		return nil, f.err
@@ -1237,12 +1237,12 @@ func TestRunGatesStreamingAggregatorAndMemoizesPerCompany(t *testing.T) {
 	}
 }
 
-// TestRunPassesAggregatorListToCoverageLookup proves the gate forwards
-// sources.AggregatorProviders(sources.Taxonomy()) as NonAggregatorCompanies' aggregators
+// TestRunPassesFirstPartyListToCoverageLookup proves the gate forwards
+// sources.EmployerURLProviders() as FirstPartyCompanies' firstPartySources
 // argument, not an empty or nil list — a wrong list here would silently pass every
 // coverage check on the adapter side, regardless of a company's real
 // coverage, and no other test asserts on this argument.
-func TestRunPassesAggregatorListToCoverageLookup(t *testing.T) {
+func TestRunPassesFirstPartyListToCoverageLookup(t *testing.T) {
 	src := fakeSource{provider: "himalayas", jobs: []sources.Job{
 		{ExternalID: "1", Title: "Backend Engineer", Company: "Acme"},
 	}}
@@ -1257,11 +1257,16 @@ func TestRunPassesAggregatorListToCoverageLookup(t *testing.T) {
 	if len(coverage.calls) != 1 {
 		t.Fatalf("coverage.calls = %v, want 1 call", coverage.calls)
 	}
-	if len(coverage.aggregatorArgs) != 1 || len(coverage.aggregatorArgs[0]) == 0 {
-		t.Fatalf("aggregators argument = %v, want a non-empty provider list", coverage.aggregatorArgs)
+	if len(coverage.firstPartyArgs) != 1 || len(coverage.firstPartyArgs[0]) == 0 {
+		t.Fatalf("firstPartySources argument = %v, want a non-empty provider list", coverage.firstPartyArgs)
 	}
-	if !slices.Contains(coverage.aggregatorArgs[0], "himalayas") {
-		t.Errorf("aggregators argument %v does not contain %q", coverage.aggregatorArgs[0], "himalayas")
+	if !slices.Contains(coverage.firstPartyArgs[0], "greenhouse") {
+		t.Errorf("firstPartySources argument %v does not contain %q", coverage.firstPartyArgs[0], "greenhouse")
+	}
+	for _, denied := range []string{"facebook", "unknown", "himalayas", "googlejobs", "linkedin"} {
+		if slices.Contains(coverage.firstPartyArgs[0], denied) {
+			t.Errorf("%s must not supply first-party coverage", denied)
+		}
 	}
 }
 
