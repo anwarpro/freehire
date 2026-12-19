@@ -236,3 +236,18 @@ func TestCurriculumExtractionDisablesUnnecessaryReasoning(t *testing.T) {
 		t.Fatalf("extraction reasoning effort=%q", effort)
 	}
 }
+
+func TestNormalizeRepeatedModelSkillsWithoutInventingEvidence(t *testing.T) {
+	a := Analysis{Topics: []Topic{{Name: " React ", Depth: "practiced", Evidence: []string{"React components exercises"}}, {Name: "ReactJS", Aliases: []string{"reactjs", "ReactJS"}, Depth: "applied", Evidence: []string{"Build a React application project"}}}}
+	got := normalizeAnalysis(a)
+	if len(got.Topics) != 1 || len(got.Topics[0].Aliases) != 2 || got.Topics[0].Depth != "applied" {
+		t.Fatalf("normalization=%+v", got)
+	}
+	if err := ValidateAnalysis(got, "React components exercises. Build a React application project"); err != nil {
+		t.Fatal(err)
+	}
+	got.Topics[0].Evidence = []string{"A made-up course reference"}
+	if ValidateAnalysis(got, "React components exercises") == nil {
+		t.Fatal("normalization bypassed source evidence")
+	}
+}

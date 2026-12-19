@@ -127,6 +127,7 @@ func AnalyzeSection(ctx context.Context, client *llm.Client, text string) (Analy
 	if err = json.Unmarshal([]byte(raw), &out); err != nil {
 		return Analysis{}, fmt.Errorf("invalid curriculum analysis: %w", err)
 	}
+	out = normalizeAnalysis(out)
 	if err = ValidateAnalysis(out, text); err != nil {
 		return Analysis{}, err
 	}
@@ -139,7 +140,7 @@ func ValidateAnalysis(a Analysis, source string) error {
 	seen := map[string]bool{}
 	for _, t := range a.Topics {
 		if !clean(t.Name, 80) || seen[strings.ToLower(t.Name)] || len(t.Aliases) < 1 || len(t.Aliases) > 8 || len(t.Subtopics) > 200 || len(t.Evidence) < 1 || len(t.Evidence) > 60 {
-			return fmt.Errorf("invalid or duplicate analyzed skill")
+			return fmt.Errorf("invalid or duplicate analyzed skill %q (aliases=%d, subtopics=%d, evidence=%d)", t.Name, len(t.Aliases), len(t.Subtopics), len(t.Evidence))
 		}
 		seen[strings.ToLower(t.Name)] = true
 		if t.Depth != "introduction" && t.Depth != "practiced" && t.Depth != "applied" && t.Depth != "unspecified" {
@@ -222,4 +223,20 @@ func union(a, b []string, limit int) []string {
 		}
 	}
 	return out
+}
+
+// Canonical names are valid literal aliases. Repeated skills and excess aliases
+// are normalized before validation, while source excerpts remain untouched.
+func normalizeAnalysis(in Analysis) Analysis {
+	for i := range in.Topics {
+		topic := &in.Topics[i]
+		topic.Name = strings.TrimSpace(topic.Name)
+		for j := range topic.Aliases {
+			topic.Aliases[j] = strings.TrimSpace(topic.Aliases[j])
+		}
+		if len(topic.Aliases) == 0 && clean(topic.Name, 64) && !strings.ContainsAny(topic.Name, ",|") {
+			topic.Aliases = []string{topic.Name}
+		}
+	}
+	return MergeSections([]Analysis{in})
 }
