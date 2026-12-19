@@ -16,13 +16,13 @@ export const load: PageServerLoad = async ({ url, fetch }) => {
 
   const api = serverApi(fetch);
   // Near enough the call the search box makes for itself on a listless page —
-  // unfiltered, and `category` is the one distribution its empty dropdown reads.
+  // unfiltered, with `category` for the empty dropdown and `seniority` for the summary.
   // Asking here means the busiest page in the site serves its chips from the SSR it
   // already pays for, and hands the box the distribution instead of making it fetch
   // the same thing again on first focus. `countries` rides along for the second row of
   // chips: a job hunt is a place as often as it is a craft.
   const [counts, scale, recentJobs] = await Promise.allSettled([
-    api.facetCounts(new URLSearchParams(), { facets: ['category', 'countries'] }),
+    api.facetCounts(new URLSearchParams(), { facets: ['category', 'countries', 'seniority'] }),
     api.catalogScale(),
     api.searchJobs(new URLSearchParams({ countries: 'bd', sort: 'posted_at' }), 12, 0),
   ]);

@@ -29,6 +29,15 @@ describe('homepage recent Bangladesh jobs', () => {
     );
   });
 
+  it('loads experience totals with the existing unfiltered category counts', async () => {
+    const counts = { total: 20, facets: { seniority: { junior: 4, middle: 7, senior: 9 } }, stats: {} };
+    facetCounts.mockResolvedValue(counts);
+    expect(await visit()).toMatchObject({ counts });
+    expect(facetCounts).toHaveBeenCalledExactlyOnceWith(
+      new URLSearchParams(), { facets: ['category', 'countries', 'seniority'] },
+    );
+  });
+
   it('preserves search, counts and scale when recent jobs fail', async () => {
     searchJobs.mockRejectedValue(new Error('Search unavailable'));
     expect(await visit()).toEqual({
