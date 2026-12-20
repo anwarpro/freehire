@@ -25,6 +25,13 @@ describe('homepage experience summary', () => {
       expect(card.getAttribute('href')).toBe(`/jobs?seniority=${value}&sort=developer`);
       expect(within(card).getByText(total)).toBeTruthy();
     }
+    const feed = screen.getByRole('region', { name: 'Jobs at Bangladeshi companies' });
+    const destination = new URL(within(feed).getByRole('link', { name: 'View all jobs' }).getAttribute('href') ?? '', 'https://example.test');
+    expect(destination.searchParams.get('sort')).toBe('posted_at');
+    expect(destination.searchParams.get('order')).toBe('desc');
+    expect(destination.searchParams.get('countries')).toBe('bd');
+    expect(destination.searchParams.get('company_slug')).toBeTruthy();
+    expect(within(feed).getByText('Recent openings from reviewed Bangladeshi employers, newest first.')).toBeTruthy();
   });
 
   it('shows measured zeroes for levels absent from a successful distribution', () => {
