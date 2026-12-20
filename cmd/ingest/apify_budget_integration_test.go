@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/strelov1/freehire/internal/ingest/linkedinfeed"
 	"github.com/strelov1/freehire/internal/platform/db"
 	"github.com/strelov1/freehire/internal/platform/testdb"
 )
@@ -72,5 +73,30 @@ func TestApifyReservationsSerializeDailyCapAndSurviveRetries(t *testing.T) {
 	}
 	if _, err := q.ReserveApifyCollection(ctx, db.ReserveApifyCollectionParams{CollectionKey: "month-overflow", ReservedCents: 10}); !errors.Is(err, pgx.ErrNoRows) {
 		t.Fatal("monthly cap did not hold", err)
+	}
+}
+
+func TestExpandedLinkedInRunSharesTheOneDollarBudget(t *testing.T) {
+	pool := testdb.Pool(t)
+	ctx := context.Background()
+	q := db.New(pool)
+	// Eight existing ten-cent source/feed attempts leave exactly twenty cents.
+	for i := 0; i < 8; i++ {
+		if _, err := q.ReserveApifyCollection(ctx, db.ReserveApifyCollectionParams{CollectionKey: fmt.Sprintf("other-%d", i), ReservedCents: 10}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := q.ReserveApifyCollection(ctx, db.ReserveApifyCollectionParams{CollectionKey: "linkedin-job-search", ReservedCents: int64(linkedinfeed.SearchChargeUSD * 100)}); err != nil {
+		t.Fatal("expanded run did not fit the remaining budget", err)
+	}
+	if _, err := q.ReserveApifyCollection(ctx, db.ReserveApifyCollectionParams{CollectionKey: "overflow", ReservedCents: 1}); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatal("one-dollar cap overflowed", err)
+	}
+	// Even with daily room restored, an expanded run cannot buy a second same-day attempt.
+	if _, err := pool.Exec(ctx, `DELETE FROM apify_collection_attempts WHERE collection_key <> 'linkedin-job-search'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := q.ReserveApifyCollection(ctx, db.ReserveApifyCollectionParams{CollectionKey: "linkedin-job-search", ReservedCents: 20}); !errors.Is(err, pgx.ErrNoRows) {
+		t.Fatal("24-hour guard bypassed", err)
 	}
 }

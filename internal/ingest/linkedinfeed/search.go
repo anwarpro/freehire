@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"html"
 	"net/http"
+	"net/url"
 	"sort"
 	"strings"
 	"time"
@@ -12,7 +13,11 @@ import (
 	"github.com/strelov1/freehire/internal/ingest/sources"
 )
 
-const SearchChargeUSD = 0.10
+// SearchChargeUSD reserves the entire paid run against the shared daily/monthly ledger.
+// At the current highest base rate, 120 jobs cost $0.18 before actor-start overhead.
+const SearchChargeUSD = 0.20
+const SearchMaxJobs = 120
+const searchRowsPerURL = 10
 const searchActor = "bebity~linkedin-jobs-scraper"
 
 // Bangladesh is searched daily. Secondary Asian and international markets
@@ -37,47 +42,88 @@ type searchRow struct {
 	State       string `json:"jobState"`
 }
 
-// SearchJobs returns the same canonical LinkedIn job identities as the native
-// adapter. Company enrichment and hiring-contact add-ons are explicitly off.
+// SearchURLs partitions discovery so Bangladesh and early-career roles cannot be
+// crowded out by the first keyword/foreign market. Every family has an independent
+// recent/newest slice and an all-age/relevance slice for older still-listed jobs.
+func SearchURLs(now time.Time) []string {
+	families := []string{
+		`"full stack" OR "full-stack" OR fullstack OR "MERN developer" OR "MEAN developer"`,
+		`frontend OR "front-end" OR "front end" OR "React developer" OR "UI engineer"`,
+		`backend OR "back-end" OR "back end" OR "Node.js developer" OR "Laravel developer" OR "Django developer"`,
+		`(junior OR "entry level" OR fresher OR graduate) AND (developer OR "software engineer" OR "web engineer")`,
+		`(intern OR internship OR trainee) AND (developer OR "software engineer" OR "web engineer")`,
+	}
+	searches := make([]string, 0, 12)
+	for _, keywords := range families {
+		for _, recent := range []bool{true, false} {
+			searches = append(searches, linkedInSearchURL(keywords, "Bangladesh", recent))
+		}
+	}
+	locations := SearchLocations(now)
+	regional := `"software engineer" OR "software developer" OR fullstack OR frontend OR backend OR "QA engineer" OR "data analyst"`
+	for _, location := range locations[1:] {
+		searches = append(searches, linkedInSearchURL(regional, location, false))
+	}
+	return searches
+}
+
+func linkedInSearchURL(keywords, location string, recent bool) string {
+	params := url.Values{"keywords": {keywords}, "location": {location}, "sortBy": {"R"}}
+	if recent {
+		params.Set("f_TPR", "r604800")
+		params.Set("sortBy", "DD")
+	}
+	return "https://www.linkedin.com/jobs/search/?" + params.Encode()
+}
+
+// SearchJobs returns canonical LinkedIn identities, full bodies and source dates.
+// Listing presence admits old postings; age alone never closes or excludes a job.
+// Company enrichment and hiring-contact add-ons remain explicitly off.
 func (a *Apify) SearchJobs(ctx context.Context, now time.Time) ([]sources.Job, error) {
+	return a.searchJobs(ctx, SearchURLs(now))
+}
+
+func (a *Apify) searchJobs(ctx context.Context, urls []string) ([]sources.Job, error) {
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
 	defer cancel()
-	locations := SearchLocations(now)
-	input := map[string]any{
-		"titles":    []string{`"software engineer" OR "software developer" OR "frontend developer" OR "backend developer" OR "QA engineer" OR "data analyst"`},
-		"locations": locations, "rows": 20, "publishedAt": "r604800",
-		"companyProfile": false, "enrichCompany": false,
-	}
-	run, err := a.run(ctx, searchActor, input, SearchChargeUSD, 180, 2048, 60)
+	input := map[string]any{"startUrls": urls, "maxRowsPerUrl": searchRowsPerURL, "companyProfile": false, "enrichCompany": false}
+	run, err := a.run(ctx, searchActor, input, SearchChargeUSD, 180, 2048, SearchMaxJobs)
 	if err != nil {
 		return nil, err
 	}
 	var rows []searchRow
-	if err = a.request(ctx, http.MethodGet, "/datasets/"+run.Dataset+"/items?format=json&limit=61", nil, &rows); err != nil {
+	if err = a.request(ctx, http.MethodGet, fmt.Sprintf("/datasets/%s/items?format=json&limit=%d", run.Dataset, SearchMaxJobs+1), nil, &rows); err != nil {
 		return nil, err
 	}
 	return parseSearchRows(rows)
 }
 
 func parseSearchRows(rows []searchRow) ([]sources.Job, error) {
-	if len(rows) > 60 {
-		return nil, fmt.Errorf("Apify search exceeded the 60-job limit")
+	if len(rows) > SearchMaxJobs {
+		return nil, fmt.Errorf("Apify search exceeded the %d-job limit", SearchMaxJobs)
 	}
 	jobs := make([]sources.Job, 0, len(rows))
-	seen := map[string]bool{}
+	seen := map[string]int{}
 	readable, unreadable := 0, 0
 	for _, row := range rows {
 		id := sources.LinkedInJobID(row.URL)
 		if id == "" || row.ID != id {
 			return nil, fmt.Errorf("Apify search returned an invalid LinkedIn identity")
 		}
-		if row.State == "CLOSED" || seen[id] {
+		if strings.EqualFold(strings.TrimSpace(row.State), "CLOSED") {
 			continue
 		}
-		seen[id] = true
-		if strings.TrimSpace(row.Title) == "" || strings.TrimSpace(row.Company) == "" || strings.TrimSpace(row.Location) == "" || strings.TrimSpace(row.Description) == "" {
-			// Keep incomplete identities visible to listing-quality checks, but never
-			// write a job with a fabricated employer or an empty body.
+		index, duplicate := seen[id]
+		if duplicate && !jobs[index].Unreadable {
+			continue
+		}
+		incomplete := strings.TrimSpace(row.Title) == "" || strings.TrimSpace(row.Company) == "" || strings.TrimSpace(row.Location) == "" || strings.TrimSpace(row.Description) == ""
+		if incomplete {
+			if duplicate {
+				continue
+			}
+			// An incomplete copy must not hide a complete copy from another search slice.
+			seen[id] = len(jobs)
 			jobs = append(jobs, sources.Job{ExternalID: id, URL: "https://www.linkedin.com/jobs/view/" + id + "/", Unreadable: true})
 			unreadable++
 			continue
@@ -88,7 +134,13 @@ func parseSearchRows(rows []searchRow) ([]sources.Job, error) {
 		if job.PostedAt == nil {
 			job.PostedAt = sources.ParseDate(row.Published)
 		}
-		jobs = append(jobs, job)
+		if duplicate {
+			jobs[index] = job
+			unreadable--
+		} else {
+			seen[id] = len(jobs)
+			jobs = append(jobs, job)
+		}
 	}
 	if readable == 0 && unreadable > 0 {
 		return nil, fmt.Errorf("Apify search returned no readable LinkedIn jobs")
