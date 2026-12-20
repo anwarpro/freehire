@@ -8,15 +8,16 @@ and employers with only a local subsidiary are not automatically admitted.
 Company `hq_country` was empty across the production catalogue during the
 2026-12-19 audit. Until authoritative company identity data is populated, use the
 existing frontend filter collection, not a guessed nationality or a new
-parallel company registry. The 2026-12-19 expansion audits previously reviewed/onboarded company identities,
-retaining 46 admitted employers (47 explicitly reviewed slug spellings), 13
-foreign/conflicting identities and 8 unresolved identities after a second review
-of all 18 previously unresolved employers. Unreviewed imported
+parallel company registry. The 2026-12-19 and 2026-12-20 reviews cover previously reviewed/onboarded employers
+and eight targeted development-employer identities,
+retaining 53 admitted employers (54 explicitly reviewed slug spellings), 13
+foreign/conflicting identities and 9 unresolved identities after the development-employer
+coverage review on 2026-12-20. The earlier review rechecked all 18 unresolved employers. Unreviewed imported
 research candidates are not automatically promoted. This remains an evidence-backed
 subset, not a claim that every employer in Bangladesh has been identified. Fewer than twelve matches
 stay fewer; there is no fallback to foreign employers.
 
-## Membership evidence reviewed 2026-12-19
+## Membership evidence reviewed 2026-12-19 and 2026-12-20
 
 The source of membership decisions is
 [the employer audit data](../web/src/lib/data/domesticEmployers.json). It records
@@ -82,6 +83,13 @@ addresses and Bangladesh-eligible jobs are insufficient on their own.
 | weDevs | `wedevs` | [Company evidence](https://community.wedevs.com/uniting-product-enthusiasts-at-product-enthusiasts-meetup-june23/) |
 | WPXPO | `wpxpo` | [Company evidence](https://www.wpxpo.com/policy/privacy/) |
 | Xirosoft | `xirosoft` | [Company evidence](https://bd.linkedin.com/company/xirosoft) |
+| Dreekk Innovation | `dreekk-innovation` | [Company evidence](https://www.dreekkinnovation.com/blog/cost-to-hire-web-developer-2026) |
+| ERA-InfoTech Limited | `era-infotech` | [Company evidence](https://www.linkedin.com/company/era-infotech-ltd/?originalSubdomain=bd) |
+| Jubilee Technology | `jubilee-technology` | [Company evidence](https://www.linkedin.com/company/jubilee-technologies-ltd) |
+| Next Solution Lab | `next-solution-lab` | [Company evidence](https://www.nextsolutionlab.com/about) |
+| RajTech BD Limited | `rajtech-bd` | [Company evidence](https://rajtechbd.com/about/) |
+| Sheba Technologies Limited | `sheba-technologies` | [Company evidence](https://bd.linkedin.com/company/sheba-technologies-ltd/) |
+| Unova Software | `unova-software` | [Company evidence](https://www.linkedin.com/company/theunova) |
 
 The audit also records every excluded/unresolved identity. Examples requiring
 exclusion are Cefalo (Norwegian parent), SELISE (Zurich HQ), Mediusware (US origin
@@ -146,6 +154,31 @@ The other eight remain unresolved and excluded:
 
 Each decision and its source URLs are retained in the audit data, including the
 remaining exclusions. The original 38 approvals and 11 rejections are unchanged.
+
+## Development-employer coverage review — 2026-12-20
+
+Review the actual hiring employer behind the new development vacancies, rather
+than admitting every Bangladesh-eligible search result. Seven additional exact
+catalog identities meet the existing principal-HQ rule: Dreekk Innovation,
+ERA-InfoTech, Jubilee Technology, Next Solution Lab, RajTech BD, Sheba Technologies
+and Unova Software. Their dated audit records link company-published HQ/business
+statements and identity corroboration. Overseas clients and branches do not
+replace the hiring company; disclosed parent identity is checked where present.
+
+The catalog's Unova Software job supplies the exact unova.bd site and recruitment
+email, matching the company's Dhaka-HQ profile. Unrelated Unova businesses and the
+generic `unova` slug are not aliases. Similarly named foreign Jubilee companies
+are not admitted. Unisoft Systems Limited is a real domestic company, but the
+catalog's singular `unisoft-system` identity has no verified source/domain bridge
+and remains unresolved. The original 46 approvals and 13 foreign/conflicting
+rejections are unchanged; previous unresolved identities remain excluded.
+
+This membership feature is independent of role matching. Its exact employer
+scope reaches home, View all and the collection through existing functionality.
+Strong title evidence with a missing category (the Dreekk MERN vacancy) still
+needs the separate developer-role/category correction before appearing on the
+homepage. Admission alone does not manufacture an eligible vacancy or change
+rank, category, seniority, source data or ingestion behavior.
 
 ## Selection and ordering
 
