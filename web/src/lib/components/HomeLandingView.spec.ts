@@ -15,6 +15,11 @@ function counts(seniority: Record<string, number>): FacetCounts {
 }
 
 describe('homepage experience summary', () => {
+  it('names the developer-role restriction when its result is empty', () => {
+    render(HomeLandingView, { counts: null, scale: null, recentJobs: [], recentJobsTotal: 0 });
+    expect(screen.getByText('No matching developer jobs from reviewed Bangladeshi companies are available right now. Check back soon.')).toBeTruthy();
+  });
+
   it('shows all three totals and links to the matching filters', () => {
     render(HomeLandingView, { counts: counts({ junior: 1234, middle: 50, senior: 9, lead: 400 }), scale: null });
     const summary = screen.getByRole('navigation', { name: 'Browse by experience level' });

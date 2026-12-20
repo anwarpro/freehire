@@ -202,7 +202,7 @@
   {#if recentJobs === null}
     <p class="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">Recent jobs are temporarily unavailable. View all jobs to try again.</p>
   {:else if recentJobs.length === 0}
-    <p class="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">No jobs from reviewed Bangladeshi companies are available right now. Check back soon.</p>
+    <p class="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">No matching developer jobs from reviewed Bangladeshi companies are available right now. Check back soon.</p>
   {:else}
     <ul aria-label="Jobs at Bangladeshi companies" class="flex flex-col gap-3">
       {#each recentJobs as job (job.public_slug)}

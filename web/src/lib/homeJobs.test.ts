@@ -10,7 +10,7 @@ function job(slug: string, extra: Partial<Job> = {}): Job {
 
 describe('homepage newest-first feed', () => {
   it('uses the same server sort and scope for homepage and View all', async () => {
-    const rows = [job('five-day-sales', { posted_at: '2026-12-15T00:00:00Z', enrichment: { category: 'sales', seniority: 'senior' } }),
+    const rows = [job('five-day-senior-backend', { posted_at: '2026-12-15T00:00:00Z', enrichment: { category: 'backend', seniority: 'senior' } }),
       job('six-month-junior-developer', { posted_at: '2026-06-20T00:00:00Z', enrichment: { category: 'frontend', seniority: 'junior' } })];
     const search = vi.fn().mockResolvedValue({ items: rows, total: 2 });
     expect(await loadHomeJobs(search)).toEqual({ items: rows, total: 2 });
