@@ -3247,3 +3247,16 @@ WHERE closed_at IS NOT NULL AND duplicate_of IS NULL AND NOT is_private
   AND NOT (countries && COALESCE(sqlc.arg(excluded_countries)::text[], '{}'))
 ORDER BY closed_at DESC, public_slug DESC
 LIMIT sqlc.arg(page_limit);
+
+-- name: SelectIndeedRevalidationCandidates :many
+-- Bounded, oldest-seen-first refresh of known public native jobs. Search absence
+-- cannot close a job; an explicit per-posting isExpired response can. No private
+-- intake, closed record or non-native import is submitted to the paid actor.
+SELECT external_id, url
+FROM jobs
+WHERE source = 'indeed'
+  AND closed_at IS NULL
+  AND NOT is_private
+  AND external_id ~ '^:[a-f0-9]{16}$'
+ORDER BY last_seen_at ASC, id ASC
+LIMIT 20;

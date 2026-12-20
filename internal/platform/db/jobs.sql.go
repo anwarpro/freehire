@@ -5548,6 +5548,45 @@ func (q *Queries) SelectAdzunaLivenessCandidates(ctx context.Context, arg Select
 	return items, nil
 }
 
+const selectIndeedRevalidationCandidates = `-- name: SelectIndeedRevalidationCandidates :many
+SELECT external_id, url
+FROM jobs
+WHERE source = 'indeed'
+  AND closed_at IS NULL
+  AND NOT is_private
+  AND external_id ~ '^:[a-f0-9]{16}$'
+ORDER BY last_seen_at ASC, id ASC
+LIMIT 20
+`
+
+type SelectIndeedRevalidationCandidatesRow struct {
+	ExternalID string `json:"external_id"`
+	URL        string `json:"url"`
+}
+
+// Bounded, oldest-seen-first refresh of known public native jobs. Search absence
+// cannot close a job; an explicit per-posting isExpired response can. No private
+// intake, closed record or non-native import is submitted to the paid actor.
+func (q *Queries) SelectIndeedRevalidationCandidates(ctx context.Context) ([]SelectIndeedRevalidationCandidatesRow, error) {
+	rows, err := q.db.Query(ctx, selectIndeedRevalidationCandidates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SelectIndeedRevalidationCandidatesRow{}
+	for rows.Next() {
+		var i SelectIndeedRevalidationCandidatesRow
+		if err := rows.Scan(&i.ExternalID, &i.URL); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const selectOrphanLivenessCandidates = `-- name: SelectOrphanLivenessCandidates :many
 SELECT id, source, url, public_slug, liveness_strikes
 FROM jobs

@@ -150,14 +150,21 @@ func newJobApifyTransport() *ApifyTransport {
 }
 
 func (a *ApifyTransport) jobRows(ctx context.Context, actor string, input any, out any) error {
+	return a.jobRowsLimited(ctx, actor, input, out, 20)
+}
+
+func (a *ApifyTransport) jobRowsLimited(ctx context.Context, actor string, input any, out any, limit int) error {
+	if limit < 1 || limit > 40 {
+		return fmt.Errorf("invalid paid job item bound")
+	}
 	if a.token == "" {
 		return fmt.Errorf("configure APIFY_TOKEN before collecting paid jobs")
 	}
-	run, err := a.Run(ctx, actor, input, 0.10, 180, 2048, 20)
+	run, err := a.Run(ctx, actor, input, 0.10, 180, 2048, limit)
 	if err != nil {
 		return err
 	}
-	return a.Request(ctx, http.MethodGet, "/datasets/"+run.Dataset+"/items?format=json&limit=21", nil, out)
+	return a.Request(ctx, http.MethodGet, fmt.Sprintf("/datasets/%s/items?format=json&limit=%d", run.Dataset, limit+1), nil, out)
 }
 
 // Search settings are explicit and bounded; invalid configuration fails before a paid start.
