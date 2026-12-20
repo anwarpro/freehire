@@ -12,7 +12,7 @@ import (
 // StringFacets. Listed here so UnknownParams can tell a filter this package
 // honours from one it silently drops. A test asserts each still narrows a query,
 // so the list cannot rot into a lie as filters come and go.
-// DeveloperRolesOnlyParam selects the title-defined developer role family.
+// DeveloperRolesOnlyParam selects development roles established by title/context and stack evidence.
 const DeveloperRolesOnlyParam = "developer_roles_only"
 
 var scalarFilters = []string{
