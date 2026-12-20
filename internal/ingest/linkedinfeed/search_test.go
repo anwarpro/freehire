@@ -28,15 +28,21 @@ func TestSearchJobsPartitionsRecentAndOlderRolesWithinPaidCap(t *testing.T) {
 				t.Error("unbounded paid search", q)
 			}
 			var input struct {
-				URLs    []string `json:"startUrls"`
-				Rows    int      `json:"maxRowsPerUrl"`
-				Company bool     `json:"companyProfile"`
-				Enrich  bool     `json:"enrichCompany"`
+				URLs []struct {
+					URL string `json:"url"`
+				} `json:"startUrls"`
+				Rows    int  `json:"maxRowsPerUrl"`
+				Company bool `json:"companyProfile"`
+				Enrich  bool `json:"enrichCompany"`
 			}
 			if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
 				t.Fatal(err)
 			}
-			if !slices.Equal(input.URLs, SearchURLs(now)) || input.Rows != 10 || input.Company || input.Enrich {
+			actualURLs := make([]string, 0, len(input.URLs))
+			for _, entry := range input.URLs {
+				actualURLs = append(actualURLs, entry.URL)
+			}
+			if !slices.Equal(actualURLs, SearchURLs(now)) || input.Rows != 10 || input.Company || input.Enrich {
 				t.Errorf("wrong partitioned input: %+v", input)
 			}
 			if len(input.URLs)*input.Rows > SearchMaxJobs {

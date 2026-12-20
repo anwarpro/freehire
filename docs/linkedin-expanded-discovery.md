@@ -22,7 +22,10 @@ certify that every employer will still accept applications. Existing LinkedIn
 liveness handling remains responsible for later removal signals. A bounded search
 never licenses closing unseen vacancies.
 
-The actor's base contract is reused without company/contact enrichment. Each run
+The actor's base contract is reused without company/contact enrichment. Start URLs
+use structured `{ "url": "..." }` entries required by Apify's
+[request-list input format](https://docs.apify.com/actors/development/actor-definition/input-schema/specification/v1),
+not bare strings; the request test decodes that shape explicitly. Each run
 has a $0.20 charge maximum, 120 output items, a 180-second remote timeout, no paid
 start retries and an oversized-output sentinel. At the current highest base event
 price, 120 rows cost $0.18 before actor-start overhead; actor/account prices must

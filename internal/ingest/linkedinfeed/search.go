@@ -86,7 +86,14 @@ func (a *Apify) SearchJobs(ctx context.Context, now time.Time) ([]sources.Job, e
 func (a *Apify) searchJobs(ctx context.Context, urls []string) ([]sources.Job, error) {
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
 	defer cancel()
-	input := map[string]any{"startUrls": urls, "maxRowsPerUrl": searchRowsPerURL, "companyProfile": false, "enrichCompany": false}
+	type startURL struct {
+		URL string `json:"url"`
+	}
+	entries := make([]startURL, 0, len(urls))
+	for _, raw := range urls {
+		entries = append(entries, startURL{URL: raw})
+	}
+	input := map[string]any{"startUrls": entries, "maxRowsPerUrl": searchRowsPerURL, "companyProfile": false, "enrichCompany": false}
 	run, err := a.run(ctx, searchActor, input, SearchChargeUSD, 180, 2048, SearchMaxJobs)
 	if err != nil {
 		return nil, err
