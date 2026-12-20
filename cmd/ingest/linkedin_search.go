@@ -39,7 +39,7 @@ func collectLinkedInSearch(ctx context.Context, pool *pgxpool.Pool, store pipeli
 		return 0
 	}
 	now := time.Now()
-	log.Printf("linkedin search: locations=%v, maximum 60 jobs, cap=$0.10", linkedinfeed.SearchLocations(now))
+	log.Printf("linkedin search: locations=%v, Bangladesh recent/all-age role slices, searches=%d, maximum %d jobs, cap=$%.2f", linkedinfeed.SearchLocations(now), len(linkedinfeed.SearchURLs(now)), linkedinfeed.SearchMaxJobs, linkedinfeed.SearchChargeUSD)
 	jobs, err := linkedinfeed.NewApify(cfg).SearchJobs(ctx, now)
 	// Let the normal runner record both paid-search failures and successes in
 	// the existing LinkedIn board health rather than leaving guest-search health stale.
