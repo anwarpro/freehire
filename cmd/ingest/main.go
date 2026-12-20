@@ -228,6 +228,14 @@ func run() int {
 	// the cheap path actually reached rather than leaving it to be assumed (see writeTally).
 	tally := newWriteTally()
 	store := newDBStore(pool, enrich.Version, crawled, tally, seen)
+	if provider == "indeed" && len(sourceCfg.Sources) > 0 {
+		source, err := prepareIndeedRevalidation(ctx, pool)
+		if err != nil {
+			log.Printf("indeed: tracked-job preparation failed: %v", err)
+			return 1
+		}
+		registry[provider] = source
+	}
 	// Paid source adapters use the same durable daily/monthly reservations as LinkedIn.
 	// A discovery cap never earns a stale-posting sweep.
 	if paid, ok := registry[provider].(interface{ RunChargeUSD() float64 }); ok && len(sourceCfg.Sources) > 0 {

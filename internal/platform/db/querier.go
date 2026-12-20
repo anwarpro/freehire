@@ -6819,6 +6819,10 @@ type Querier interface {
 	// leave the row untouched: a fixed order would hand the same unanswered rows to every
 	// bounded run and never reach the rest. Sampling reaches every row with nothing to store.
 	SelectAdzunaLivenessCandidates(ctx context.Context, arg SelectAdzunaLivenessCandidatesParams) ([]SelectAdzunaLivenessCandidatesRow, error)
+	// Bounded, oldest-seen-first refresh of known public native jobs. Search absence
+	// cannot close a job; an explicit per-posting isExpired response can. No private
+	// intake, closed record or non-native import is submitted to the paid actor.
+	SelectIndeedRevalidationCandidates(ctx context.Context) ([]SelectIndeedRevalidationCandidatesRow, error)
 	// ---------------------------------------------------------------------------
 	// cmd/similar-backfill: the run-once-and-exit worker that populates
 	// jobs.similar_job_ids/similar_computed_at from NearestJobsToJob above. Finds
