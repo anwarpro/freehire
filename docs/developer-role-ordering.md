@@ -1,7 +1,12 @@
 # Relevant developer roles first
 
-The homepage, View all, experience shortcuts and default `/jobs` browsing/search
-request `sort=developer`. The API's omitted-sort compatibility behavior stays
+The homepage's Bangladeshi-employer feed and its View all destination use
+`sort=posted_at&order=desc`: posting date takes precedence, so a six-month-old
+developer job cannot outrank a five-day-old eligible posting. The API orders
+the complete scoped result before pagination; no page-local reordering is used.
+
+Experience shortcuts and default `/jobs` browsing/search request `sort=developer`.
+The API's omitted-sort compatibility behavior stays
 newest without text and relevance with text. `sort=relevance` explicitly selects
 text ranking; existing date, view and profile-match choices remain available.
 
@@ -34,7 +39,8 @@ ascending. Unknown levels stay last. Jobs appear once even with multiple relevan
 signals. `order=desc` does not reverse this named compound policy.
 
 All filtering happens before pagination. Homepage employer/Bangladesh/category
-scope stays unchanged. Experience shortcuts filter only the chosen seniority
+scope stays unchanged; its date-first feed and View all share one query.
+Experience shortcuts filter only the chosen seniority
 and do not inherit the homepage's narrower employer collection. Their counts
 retain that destination scope. Newest, Relevance, Most viewed and Best match are
 manual alternatives. Explicit selections survive search/filter edits; reload

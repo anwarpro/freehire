@@ -8,15 +8,16 @@ function job(slug: string, extra: Partial<Job> = {}): Job {
     enrichment: { category: 'backend', seniority: 'junior' }, ...extra } as Job;
 }
 
-describe('homepage relevant-role feed', () => {
+describe('homepage newest-first feed', () => {
   it('uses the same server sort and scope for homepage and View all', async () => {
-    const rows = [job('senior-developer', { enrichment: { category: 'frontend', seniority: 'senior' } }),
-      job('junior-sales', { enrichment: { category: 'sales', seniority: 'junior' } })];
+    const rows = [job('five-day-sales', { posted_at: '2026-12-15T00:00:00Z', enrichment: { category: 'sales', seniority: 'senior' } }),
+      job('six-month-junior-developer', { posted_at: '2026-06-20T00:00:00Z', enrichment: { category: 'frontend', seniority: 'junior' } })];
     const search = vi.fn().mockResolvedValue({ items: rows, total: 2 });
     expect(await loadHomeJobs(search)).toEqual({ items: rows, total: 2 });
     expect(search).toHaveBeenCalledExactlyOnceWith(new URLSearchParams(HOME_JOBS_QUERY), 12, 0);
     const params = new URLSearchParams(HOME_JOBS_QUERY);
-    expect(params.get('sort')).toBe('developer');
+    expect(params.get('sort')).toBe('posted_at');
+    expect(params.get('order')).toBe('desc');
     const scope = collectionBySlug('bangladeshi-employers')?.params;
     expect(params.get('company_slug')).toBe(scope?.company_slug);
     expect(params.get('countries')).toBe('bd');
