@@ -8,7 +8,8 @@ and employers with only a local subsidiary are not automatically admitted.
 Company `hq_country` was empty across the production catalogue during the
 2026-12-19 audit. Until authoritative company identity data is populated, use the
 existing frontend filter collection, not a guessed nationality or a new
-parallel company registry. The 2026-12-19 expansion audits previously reviewed/onboarded company identities,
+parallel company registry. The 2026-12-19 and 2026-12-20 reviews cover previously reviewed/onboarded employers
+and eight targeted development-employer identities,
 retaining 53 admitted employers (54 explicitly reviewed slug spellings), 13
 foreign/conflicting identities and 9 unresolved identities after the development-employer
 coverage review on 2026-12-20. The earlier review rechecked all 18 unresolved employers. Unreviewed imported
@@ -16,7 +17,7 @@ research candidates are not automatically promoted. This remains an evidence-bac
 subset, not a claim that every employer in Bangladesh has been identified. Fewer than twelve matches
 stay fewer; there is no fallback to foreign employers.
 
-## Membership evidence reviewed 2026-12-19
+## Membership evidence reviewed 2026-12-19 and 2026-12-20
 
 The source of membership decisions is
 [the employer audit data](../web/src/lib/data/domesticEmployers.json). It records
