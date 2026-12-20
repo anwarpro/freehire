@@ -676,6 +676,9 @@ func facetSettings() *meilisearch.Settings {
 		// values — so they are filtered on a bare attribute, not the enrichment
 		// dot path.
 		FilterableAttributes: []string{
+			// Existing title-derived ranks back the named developer-role filter.
+			// Apply the complete filterable settings before enabling callers.
+			"developer_priority",
 			// id backs the swipe deck's `id NOT IN [...]` per-user exclusion. Adding
 			// a new filterable attribute needs a reindex before it takes effect —
 			// reindex first on deploy, or /jobs 500s on the new attribute.

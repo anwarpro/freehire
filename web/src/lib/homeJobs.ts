@@ -8,7 +8,7 @@ const collection = collectionBySlug('bangladeshi-employers');
 if (!collection?.params.company_slug) throw new Error('Missing reviewed homepage employers');
 const employers = new Set(collection.params.company_slug.split(','));
 const categories = new Set<string>([...HOME_TECH_CATEGORIES, ...HOME_COMMERCIAL_CATEGORIES]);
-export const HOME_JOBS_QUERY = new URLSearchParams({ ...collection.params, sort: 'posted_at', order: 'desc' }).toString();
+export const HOME_JOBS_QUERY = new URLSearchParams({ ...collection.params, developer_roles_only: 'true', sort: 'posted_at', order: 'desc' }).toString();
 export const HOME_JOB_PAGE_SIZE = 12;
 
 type SearchJobs = (params: URLSearchParams, limit: number, offset: number) => Promise<Slice<Job>>;

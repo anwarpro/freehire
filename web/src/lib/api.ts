@@ -713,7 +713,12 @@ export function createApi(
     if (!params.has('sort')) params.set('sort', 'developer');
     params.set('limit', String(limit));
     params.set('offset', String(offset));
-    return toSlice(await request<Page<Job>>(`/api/v1/jobs/search?${params}`, { signal }), offset);
+    const result = await request<Page<Job>>(`/api/v1/jobs/search?${params}`, { signal });
+    if (params.get('developer_roles_only') === 'true'
+      && result.meta.ignored_params?.some(item => item.param === 'developer_roles_only')) {
+      throw new ApiError(503, 'Developer role filter is unavailable');
+    }
+    return toSlice(result, offset);
   }
 
   /** Complete a partly-typed query against the catalogue's own vocabulary: the

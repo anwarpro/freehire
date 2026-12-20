@@ -299,6 +299,10 @@ func filterFromValues(v url.Values, now time.Time) any {
 		groups = append(groups, locationGroup)
 	}
 
+	if v.Get(DeveloperRolesOnlyParam) == "true" {
+		groups = append(groups, []string{"developer_priority = 0"})
+	}
+
 	if raw := v.Get("visa_sponsorship"); raw != "" {
 		groups = append(groups, []string{EqBool("enrichment.visa_sponsorship", raw == "true")})
 	}

@@ -178,7 +178,7 @@
 
   function entryCount(e: RailEntry): number {
     const f = staged.value;
-    if (e.kind === 'category') return selCount(f, 'category') + selCount(f, 'ai_archetype');
+    if (e.kind === 'category') return selCount(f, 'category') + selCount(f, 'ai_archetype') + (f.developerRolesOnly ? 1 : 0);
     if (e.kind === 'experience')
       return selCount(f, 'seniority') + selCount(f, 'role_type') + (f.experienceYearsMax != null ? 1 : 0);
     if (e.kind === 'location') return selCount(f, 'regions') + selCount(f, 'countries') + selCount(f, 'metros') + selCount(f, 'cities');
@@ -578,6 +578,14 @@
   {#if entry.kind === 'saved'}
     <SavedSearches store={staged} />
   {:else if entry.kind === 'category'}
+    {#if !plain}
+      <label class="mb-4 flex cursor-pointer items-center gap-2 text-sm">
+        <input type="checkbox" class="size-4 rounded border-border" checked={staged.value.developerRolesOnly}
+          onchange={(e) => staged.setDeveloperRolesOnly(e.currentTarget.checked)} />
+        <span>Named developer roles only</span>
+      </label>
+      <p class="mb-4 text-xs text-muted-foreground">Frontend, backend, full-stack, MERN, React, Next.js, Node.js, TypeScript and Python development roles.</p>
+    {/if}
     <CategoryPane store={staged} {plain} counts={c} empty={unrecognizedRole} hintSearch={specializationHint} />
     {#if !exclude.includes('ai_archetype')}
       {@const aiArchetypeDef = facetDefFor('ai_archetype')}

@@ -417,6 +417,8 @@ export interface CompanyListItem {
 
 /** Pagination metadata returned alongside list responses. */
 export interface ListMeta {
+  /** Filter parameters the backend could not apply. */
+  ignored_params?: { param: string }[];
   total: number;
   limit: number;
   offset: number;

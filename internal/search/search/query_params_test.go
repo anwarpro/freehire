@@ -75,13 +75,14 @@ func TestScalarFilters_EachOneStillNarrowsAQuery(t *testing.T) {
 	// on it after its filter was removed would quietly vouch for a param nothing
 	// reads. Each entry must still produce a filter fragment on its own.
 	samples := map[string]string{
-		"visa_sponsorship":     "true",
-		"salary_min":           "1000",
-		"salary_max":           "9000",
-		"experience_years_min": "3",
-		"experience_years_max": "8",
-		"posted_within_days":   "7",
-		"open_within_days":     "7",
+		DeveloperRolesOnlyParam: "true",
+		"visa_sponsorship":      "true",
+		"salary_min":            "1000",
+		"salary_max":            "9000",
+		"experience_years_min":  "3",
+		"experience_years_max":  "8",
+		"posted_within_days":    "7",
+		"open_within_days":      "7",
 	}
 
 	for _, param := range scalarFilters {

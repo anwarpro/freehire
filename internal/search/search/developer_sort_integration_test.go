@@ -4,6 +4,7 @@ package search
 
 import (
 	"context"
+	"net/url"
 	"slices"
 	"testing"
 	"time"
@@ -120,5 +121,61 @@ func TestIntegration_DeveloperSortGlobalPaginationAndUpdates(t *testing.T) {
 	}
 	if len(res.Hits) != 1 || res.Hits[0].ID != 7 {
 		t.Fatalf("stale priority after update: %+v", res.Hits)
+	}
+}
+
+func TestIntegration_DeveloperRolesFilterThenGlobalDateOrder(t *testing.T) {
+	ctx := context.Background()
+	c := startMeili(t)
+	if err := c.EnsureIndex(ctx); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC)
+	cases := []struct {
+		id           int64
+		title, level string
+		days         int
+		skills       []string
+	}{
+		{1, "Senior Frontend Developer", "senior", 5, nil},
+		{2, "Junior Python Developer", "junior", 180, nil},
+		{3, "Node.js Developer", "middle", 2, nil},
+		{4, "MERN Stack Developer", "junior", 3, nil},
+		{5, "TypeScript Engineer", "senior", 4, nil},
+		{6, "Backend Developer", "senior", 1, nil},
+		{7, "Next.js Developer", "middle", 6, nil},
+		{8, "Python Support Engineer", "junior", 0, []string{"python"}},
+		{9, "Software Engineer II", "middle", 0, []string{"react", "python"}},
+		{10, "React Native Developer", "junior", 0, []string{"react"}},
+		{11, "Sales Executive", "junior", 0, nil},
+	}
+	docs := make([]JobDocument, 0, len(cases))
+	for _, tc := range cases {
+		stamp := pgtype.Timestamptz{Time: now.AddDate(0, 0, -tc.days), Valid: true}
+		doc, err := FromJob(db.Job{ID: tc.id, Title: tc.title, Category: "software_engineering", Skills: tc.skills, Seniority: tc.level, Countries: []string{"bd"}, Description: "Complete job description.", PostedAt: stamp, CreatedAt: stamp}, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		docs = append(docs, doc)
+	}
+	if err := c.IndexJobs(ctx, docs); err != nil {
+		t.Fatal(err)
+	}
+	filter := FilterFromValues(url.Values{DeveloperRolesOnlyParam: {"true"}, "countries": {"bd"}})
+	var ids []int64
+	for offset := 0; offset < 7; offset += 2 {
+		page, err := c.Search(ctx, SearchParams{Filter: filter, Sort: []string{"posted_at:desc"}, Limit: 2, Offset: offset})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if page.Total != 7 {
+			t.Fatalf("filtered total=%d want7", page.Total)
+		}
+		for _, hit := range page.Hits {
+			ids = append(ids, hit.ID)
+		}
+	}
+	if want := []int64{6, 3, 4, 5, 1, 7, 2}; !slices.Equal(ids, want) {
+		t.Fatalf("global date order=%v want%v", ids, want)
 	}
 }

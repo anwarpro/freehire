@@ -66,6 +66,7 @@
       push('Seniority', seniority);
     }
     facetGroup('role_type', 'Role type');
+    if (f.developerRolesOnly) push('Roles', [{ key: 'developer_roles_only', text: 'Developer roles', exclude: false, remove: () => store.setDeveloperRolesOnly(false) }]);
     facetGroup('work_mode', 'Work format');
     facetGroup('skills', 'Skills', true);
     facetGroup('domains', 'Industry');

@@ -286,6 +286,7 @@ paths:
         - $ref: "#/components/parameters/IsTech"
         - $ref: "#/components/parameters/RequiresClearance"
         - $ref: "#/components/parameters/AutoApplyAvailable"
+        - $ref: "#/components/parameters/DeveloperRolesOnly"
         - $ref: "#/components/parameters/AIArchetype"
         - $ref: "#/components/parameters/RoleType"
         - $ref: "#/components/parameters/Collections"
@@ -373,6 +374,7 @@ paths:
         - $ref: "#/components/parameters/IsTech"
         - $ref: "#/components/parameters/RequiresClearance"
         - $ref: "#/components/parameters/AutoApplyAvailable"
+        - $ref: "#/components/parameters/DeveloperRolesOnly"
         - $ref: "#/components/parameters/AIArchetype"
         - $ref: "#/components/parameters/RoleType"
         - $ref: "#/components/parameters/Collections"
@@ -632,6 +634,7 @@ paths:
         - $ref: "#/components/parameters/IsTech"
         - $ref: "#/components/parameters/RequiresClearance"
         - $ref: "#/components/parameters/AutoApplyAvailable"
+        - $ref: "#/components/parameters/DeveloperRolesOnly"
         - $ref: "#/components/parameters/AIArchetype"
         - $ref: "#/components/parameters/RoleType"
         - $ref: "#/components/parameters/Collections"
@@ -1354,6 +1357,17 @@ components:
 
         `true` returns only the marked postings, for a cleared candidate seeking
         exactly that work. Omitting the parameter filters nothing.
+    DeveloperRolesOnly:
+      name: developer_roles_only
+      in: query
+      schema:
+        type: boolean
+      description: |
+        true restricts results to title-defined frontend, backend, fullstack,
+        MERN, React, Next.js, Node.js, TypeScript and Python development roles.
+        Generic/support/mobile jobs do not qualify through skill labels alone.
+        Independent of sort; use sort=posted_at for newest-first results.
+        An unavailable required filter fails rather than widening the result.
     AutoApplyAvailable:
       name: auto_apply_available
       in: query

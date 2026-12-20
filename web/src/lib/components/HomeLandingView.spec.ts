@@ -15,6 +15,11 @@ function counts(seniority: Record<string, number>): FacetCounts {
 }
 
 describe('homepage experience summary', () => {
+  it('names the developer-role restriction when its result is empty', () => {
+    render(HomeLandingView, { counts: null, scale: null, recentJobs: [], recentJobsTotal: 0 });
+    expect(screen.getByText('No matching developer jobs from reviewed Bangladeshi companies are available right now. Check back soon.')).toBeTruthy();
+  });
+
   it('shows all three totals and links to the matching filters', () => {
     render(HomeLandingView, { counts: counts({ junior: 1234, middle: 50, senior: 9, lead: 400 }), scale: null });
     const summary = screen.getByRole('navigation', { name: 'Browse by experience level' });
@@ -28,10 +33,11 @@ describe('homepage experience summary', () => {
     const feed = screen.getByRole('region', { name: 'Jobs at Bangladeshi companies' });
     const destination = new URL(within(feed).getByRole('link', { name: 'View all jobs' }).getAttribute('href') ?? '', 'https://example.test');
     expect(destination.searchParams.get('sort')).toBe('posted_at');
+    expect(destination.searchParams.get('developer_roles_only')).toBe('true');
     expect(destination.searchParams.get('order')).toBe('desc');
     expect(destination.searchParams.get('countries')).toBe('bd');
     expect(destination.searchParams.get('company_slug')).toBeTruthy();
-    expect(within(feed).getByText('Recent openings from reviewed Bangladeshi employers, newest first.')).toBeTruthy();
+    expect(within(feed).getByText('Frontend, backend and related developer jobs from Bangladeshi companies, newest first.')).toBeTruthy();
   });
 
   it('shows measured zeroes for levels absent from a successful distribution', () => {

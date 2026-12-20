@@ -149,6 +149,7 @@ Every facet below supports repeat-OR, `_mode=and`, and `_exclude` as described a
 
 | Param | Filter | Values |
 | --- | --- | --- |
+| `developer_roles_only` | Named developer roles | true — only title-defined frontend/backend/fullstack or MERN/React/Next.js/Node.js/TypeScript/Python developer roles; skill-only generic/support/mobile roles do not qualify. Independent of sort: combine with sort=posted_at for newest-first results. An unavailable required filter fails instead of widening the result |
 | `visa_sponsorship` | Visa sponsorship | true, false |
 | `requires_clearance` | Security clearance required | true, false |
 | `salary_min` | Minimum salary | integer — jobs whose minimum salary is at least this (pair with salary_currency) |
@@ -1246,31 +1247,6 @@ curl "https://freehire.me/api/v1/team/curriculum/jobs/python-engineer/history" -
 { "data": [] }
 ```
 
-### Full syllabus analysis and publication
-
-The existing routes above remain compatible. Admin-only syllabus routes live
-under `/team/curriculum/syllabuses`: list/create, detail, `/{id}/analyze`, and
-`/{id}/publish`. They use session cookies and `private, no-store`; analysis start
-also uses the existing paid-AI gate and initiating-user attribution.
-
-Create accepts `{track_id,label,cohort,source}` (up to 3 MiB source). It returns an
-immutable source draft or reuses an identical draft. Analyze starts/resumes a
-bounded background run and returns 202 (200 if already ready). Detail reports
-status, section progress, source-backed analysis, model and publication revision;
-original source is included only with `?include_source=true`.
-
-Publish accepts `{expected_version,analysis:{topics:[...]}}`. Each topic has name,
-aliases, subtopics, depth (`introduction`, `practiced`, `applied`, `unspecified`)
-and exact source evidence. Publishing all completed sections atomically advances
-the existing mapping revision, records the corrected profile in mapping history,
-and resets the bounded matching scan. Stale mapping revisions return 409.
-
-Published-track match evidence adds `assessment`: automatic/partial/needs_review,
-syllabus/batch/policy version, recognized required skills, coverage/depth gaps,
-unresolved clauses and separate eligibility constraints. The existing
-`suggested_tracks` includes only automatic decisions. Human overrides retain
-precedence. See the [full workflow and limits](curriculum-matching.md#full-syllabus-ai-analysis-and-automatic-levels).
-
 ## Company list import and review
 
 Moderator-only company discovery candidates with original CSV evidence. No import or review fetches URLs, enables sources or creates jobs. Apply migration 0225 before deploying.
@@ -1454,7 +1430,7 @@ Verification has a 30-second deadline. Custom HTML is capped at 20 pages and 200
 | --- | --- | --- | --- |
 | `company` | string | yes | Company display name, maximum 200 characters. |
 | `url` | string | yes | Public HTTPS career URL, maximum 2048 characters; no credentials or nonstandard port. |
-| `config` | object | no | Optional CSS selectors: links, title, body, location, posted, next. empty_text is the verified empty-list notice; detail_hosts allows up to five additional job-detail hosts; default_location is a source-confirmed fallback. Blank selectors use JobPosting structured data. Selectors have a 512-character limit. |
+| `config` | object | no | Optional CSS selectors: links, title, body, location, posted, next, deadline, category, status. reviewed_company explicitly uses the moderator-reviewed company label instead of a structured brand; qualify it with the verified official domain when unrelated employers share a name. It does not change job identity, dates or geography. structured_metadata opts into a full custom HTML description with matching JobPosting dates/employer/location; requires links/body, a blank posted selector, exactly one structured posting and matching titles. Earlier structured/HTML expiry wins. status requires links/body and one region; status_map maps 1–10 explicit notices (8–200 characters) to open/closed. Unrecognized or conflicting states fail; closed never invents a deadline or overrides expiry. category requires links and body and one nonempty employer label per detail. category_map maps up to 30 unique employer labels (case/whitespace normalized) to canonical category values; unmapped labels retain title-based classification. deadline_format accepts iso, day_month_year, day_month_name_year or english_date (named English months, either order, optional comma/ordinal); deadline_timezone is an IANA timezone (default UTC). A deadline requires links and body, must match one readable date, and date-only deadlines include the full day. deadline_optional explicitly permits zero matches for roles without published deadlines; malformed or ambiguous dates still fail. empty_text is the verified empty-list notice; detail_hosts allows up to five additional job-detail hosts; default_location is a source-confirmed fallback. Blank selectors use JobPosting structured data. Selectors have a 512-character limit. |
 
 ```bash
 curl -X POST "https://freehire.me/api/v1/moderation/career-pages/preview" -b cookies.txt -H 'Content-Type: application/json' -d '{"company":"Example BD","url":"https://example.com/careers"}'

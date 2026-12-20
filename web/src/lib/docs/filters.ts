@@ -73,6 +73,7 @@ export const FILTER_FACETS: FilterRow[] = [
 /** Non-facet filters: numeric ranges and the boolean visa flag. These live in
  *  query_filter.go outside StringFacets, so they are documented by hand. */
 export const FILTER_EXTRAS: FilterRow[] = [
+  { param: 'developer_roles_only', label: 'Named developer roles', values: 'true — only title-defined frontend/backend/fullstack or MERN/React/Next.js/Node.js/TypeScript/Python developer roles; skill-only generic/support/mobile roles do not qualify. Independent of sort: combine with sort=posted_at for newest-first results. An unavailable required filter fails instead of widening the result' },
   { param: 'visa_sponsorship', label: 'Visa sponsorship', values: 'true, false' },
   { param: 'requires_clearance', label: 'Security clearance required', values: 'true, false' },
   {

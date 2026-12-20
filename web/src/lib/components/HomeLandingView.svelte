@@ -192,7 +192,7 @@
     <div>
       <p class="mb-2 text-xs font-medium uppercase tracking-widest text-brand-strong">FRESH OPPORTUNITIES</p>
       <h2 id="recent-jobs-heading" class="scroll-mt-20 text-2xl font-semibold tracking-tight sm:text-3xl">Jobs at Bangladeshi companies</h2>
-      <p class="mt-2 text-sm text-muted-foreground">Recent openings from reviewed Bangladeshi employers, newest first.</p>
+      <p class="mt-2 text-sm text-muted-foreground">Frontend, backend and related developer jobs from Bangladeshi companies, newest first.</p>
     </div>
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- query appended to the resolved jobs route -->
     <a href={`${resolve('/jobs')}?${HOME_JOBS_QUERY}`} class="inline-flex items-center gap-2 text-sm font-medium text-brand-strong hover:underline">
@@ -202,7 +202,7 @@
   {#if recentJobs === null}
     <p class="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">Recent jobs are temporarily unavailable. View all jobs to try again.</p>
   {:else if recentJobs.length === 0}
-    <p class="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">No jobs from reviewed Bangladeshi companies are available right now. Check back soon.</p>
+    <p class="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">No matching developer jobs from reviewed Bangladeshi companies are available right now. Check back soon.</p>
   {:else}
     <ul aria-label="Jobs at Bangladeshi companies" class="flex flex-col gap-3">
       {#each recentJobs as job (job.public_slug)}

@@ -145,6 +145,7 @@ Every facet below supports repeat-OR, `_mode=and`, and `_exclude` as described a
 
 | Param | Filter | Values |
 | --- | --- | --- |
+| `developer_roles_only` | Named developer roles | true — only title-defined frontend/backend/fullstack or MERN/React/Next.js/Node.js/TypeScript/Python developer roles; skill-only generic/support/mobile roles do not qualify. Independent of sort: combine with sort=posted_at for newest-first results. An unavailable required filter fails instead of widening the result |
 | `visa_sponsorship` | Visa sponsorship | true, false |
 | `requires_clearance` | Security clearance required | true, false |
 | `salary_min` | Minimum salary | integer — jobs whose minimum salary is at least this (pair with salary_currency) |

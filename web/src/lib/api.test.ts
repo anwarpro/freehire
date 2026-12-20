@@ -291,3 +291,18 @@ describe('company career source API', () => {
     expect(fetcher).toHaveBeenLastCalledWith('/api/v1/moderation/career-pages/12', expect.objectContaining({ method: 'DELETE' }));
   });
 });
+
+describe('required developer-role filter', () => {
+  it('fails rather than displaying a broad result if an older backend ignores the filter', async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response(JSON.stringify({data:[],meta:{total:0,ignored_params:[{param:'developer_roles_only'}]}})));
+    await expect(createApi(fetcher).searchJobs(new URLSearchParams('developer_roles_only=true&sort=posted_at'),12,0)).rejects.toMatchObject({status:503});
+  });
+  it('passes the role restriction and newest sort together', async () => {
+    const fetcher = vi.fn().mockResolvedValue(new Response('{"data":[],"meta":{"total":0}}'));
+    await createApi(fetcher).searchJobs(new URLSearchParams('developer_roles_only=true&sort=posted_at'),12,12);
+    const url = new URL(must(fetcher.mock.calls[0])[0], 'https://example.test');
+    expect(url.searchParams.get('developer_roles_only')).toBe('true');
+    expect(url.searchParams.get('sort')).toBe('posted_at');
+    expect(url.searchParams.get('offset')).toBe('12');
+  });
+});
