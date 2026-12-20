@@ -17,33 +17,33 @@ func DeveloperSort() []string {
 	return []string{"developer_priority:asc", "seniority_rank:asc", "posted_at:desc", "id:asc"}
 }
 
-func developerPriority(title, category string, skills []string) int {
+func developerPriority(title string) int {
 	lower := strings.ToLower(title)
 	contains := func(term string) bool { return wordmatch.Contains(lower, term, wordmatch.UnicodeBoundary) }
-	// An explicit mobile title takes precedence over an incorrect or outdated
-	// web category. The shared React token is not evidence of a web role.
-	if contains("react native") || contains("react-native") {
+	// Mobile and support titles do not become web-development roles through a
+	// technology token or an outdated stored category.
+	if contains("react native") || contains("react-native") || contains("support") {
 		return 1
 	}
-	if category == "" {
-		category = classify.Parse(title).Category
-	}
+	// Only the title can establish a named role. Stored category/skill labels
+	// must not promote generic software, implementation or support vacancies.
+	category := classify.Parse(title).Category
 	switch category {
 	case "frontend", "backend", "fullstack":
 		return 0
 	case "", "software_engineering":
-		// Technology evidence only promotes development roles. A Python data
+		// Explicit title technology only promotes development roles. A Python data
 		// analyst, React Native developer or QA role retains its own category.
 	default:
 		return 1
 	}
-	if category == "" && !contains("developer") && !contains("engineer") {
+	if !contains("developer") && !contains("engineer") {
 		return 1
 	}
-	if contains("mern") {
+	if contains("mern") || contains("react") {
 		return 0
 	}
-	resolved := append(skilltag.Parse(title), skills...)
+	resolved := skilltag.Parse(title)
 	for _, term := range []string{"react", "nextjs", "nodejs", "typescript", "python"} {
 		if slices.Contains(resolved, term) {
 			return 0
