@@ -17,7 +17,7 @@ func DeveloperSort() []string {
 	return []string{"developer_priority:asc", "seniority_rank:asc", "posted_at:desc", "id:asc"}
 }
 
-func developerPriority(title string) int {
+func developerPriority(title string, skills []string) int {
 	lower := strings.ToLower(title)
 	contains := func(term string) bool { return wordmatch.Contains(lower, term, wordmatch.UnicodeBoundary) }
 	// Mobile and support titles do not become web-development roles through a
@@ -25,8 +25,8 @@ func developerPriority(title string) int {
 	if contains("react native") || contains("react-native") || contains("support") {
 		return 1
 	}
-	// Only the title can establish a named role. Stored category/skill labels
-	// must not promote generic software, implementation or support vacancies.
+	// The title establishes role context. Stored category labels cannot turn a
+	// support, mobile, data or other non-development title into a web role.
 	category := classify.Parse(title).Category
 	switch category {
 	case "frontend", "backend", "fullstack":
@@ -48,6 +48,22 @@ func developerPriority(title string) int {
 		if slices.Contains(resolved, term) {
 			return 0
 		}
+	}
+	// A generic software/web/application development title can establish the
+	// role while normalized skills establish its web stack. A stack mention by
+	// itself never establishes a development role.
+	generic := (contains("software") && (contains("developer") || contains("engineer"))) ||
+		((contains("web") || contains("application")) && contains("developer"))
+	if !generic || contains("implementation") || contains("automation") {
+		return 1
+	}
+	evidence := append(slices.Clone(skills), skilltag.Parse(strings.Join(skills, " "))...)
+	has := func(token string) bool { return slices.Contains(evidence, token) }
+	// React/TypeScript accompany mobile-only roles too. Without a web runtime
+	// signal, those skills do not establish web development for a generic title.
+	mobile := has("react-native") || has("flutter") || has("android") || has("ios")
+	if has("nodejs") || has("nextjs") || (!mobile && (has("react") || has("typescript"))) {
+		return 0
 	}
 	return 1
 }
