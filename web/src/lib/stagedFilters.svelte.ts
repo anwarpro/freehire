@@ -98,6 +98,10 @@ export class StagedFilters implements FacetStore {
     this.#f = { ...this.#f, hideAIInterview: on };
   }
 
+  setDeveloperRolesOnly(on: boolean) {
+    this.#f = { ...this.#f, developerRolesOnly: on };
+  }
+
   setAutoApplyAvailable(on: boolean): void {
     this.#f = { ...this.#f, autoApplyAvailable: on };
   }

@@ -110,3 +110,19 @@ func TestSearchJobs_ARetryThatAlsoFailsStillFails(t *testing.T) {
 		t.Errorf("Search calls = %d, want 2 (primary + one retry, no more)", seq.calls)
 	}
 }
+
+func TestDeveloperRolesOnlyDoesNotDegradeToUnfilteredJobs(t *testing.T) {
+	for _, endpoint := range []string{"/jobs/search", "/agent/jobs/search"} {
+		t.Run(endpoint, func(t *testing.T) {
+			seq := &sequencedSearcher{errs: []error{search.ErrBadQuery}, results: []search.SearchResult{{}, {Total: 10}}}
+			app := searchApp(seq)
+			if endpoint == "/agent/jobs/search" {
+				app = agentSearchApp(seq, &fakeDescriptions{})
+			}
+			status, _ := doGet(t, app, endpoint+"?developer_roles_only=true&sort=posted_at&countries=bd")
+			if status != 400 || seq.calls != 1 {
+				t.Fatalf("strict role filter widened: status=%d calls=%d", status, seq.calls)
+			}
+		})
+	}
+}

@@ -17,6 +17,7 @@ describe('homepage newest-first feed', () => {
     expect(search).toHaveBeenCalledExactlyOnceWith(new URLSearchParams(HOME_JOBS_QUERY), 12, 0);
     const params = new URLSearchParams(HOME_JOBS_QUERY);
     expect(params.get('sort')).toBe('posted_at');
+    expect(params.get('developer_roles_only')).toBe('true');
     expect(params.get('order')).toBe('desc');
     const scope = collectionBySlug('bangladeshi-employers')?.params;
     expect(params.get('company_slug')).toBe(scope?.company_slug);

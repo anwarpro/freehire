@@ -1,9 +1,10 @@
 # Relevant developer roles first
 
-The homepage's Bangladeshi-employer feed and its View all destination use
-`sort=posted_at&order=desc`: posting date takes precedence, so a six-month-old
-developer job cannot outrank a five-day-old eligible posting. The API orders
-the complete scoped result before pagination; no page-local reordering is used.
+The homepage's Bangladeshi-employer feed and its View all destination first
+restrict to the named developer-role family with `developer_roles_only=true`,
+then use `sort=posted_at&order=desc` across that whole filtered result before
+pagination. Seniority does not override date: a five-day senior posting precedes
+a six-month junior posting. Other role families do not fill the homepage slots.
 
 Experience shortcuts and default `/jobs` browsing/search request `sort=developer`.
 The API's omitted-sort compatibility behavior stays
@@ -46,6 +47,27 @@ retain that destination scope. Newest, Relevance, Most viewed and Best match are
 manual alternatives. Explicit selections survive search/filter edits; reload
 and pagination resolve the same default in SSR and the API client. Saved-search
 identity excludes sort as before.
+
+## Named-role filtering
+
+`developer_roles_only=true` selects indexed `developer_priority = 0`. It reuses
+the same title policy above, rather than duplicating a title classifier or
+matching any posting that mentions Python/React in its skills. False/omitted
+values impose no role restriction. This filter is independent of sort and can
+be combined with country, employer, category, dates and experience filters.
+
+The client carries it through hydration, search edits, sorting, pagination,
+reload and saved searches. A removable Developer roles chip and specialization
+checkbox show the restriction. If the backend reports that it ignored the
+required flag, the client shows unavailable. A search-engine rejection also
+fails without the usual unfiltered retry, so a required role feed cannot widen.
+
+Before releasing callers, add `developer_priority` to the complete existing
+filterable-attribute list and await the settings task. All indexed jobs already
+carry the rank from the previous full rebuild; no new document field, database
+migration or job-data rebuild is needed. Update the scheduled reindex producer
+so future rebuilds retain the setting, and the notification matcher binary so
+saved-search alerts honor the new scalar filter.
 
 ## Indexing and rollout
 

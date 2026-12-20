@@ -267,7 +267,8 @@ func (h *searchHandlers) runJobSearch(c *fiber.Ctx, wantSemantic bool) (jobSearc
 		// (every facet/scalar value is already escaped before it reaches a filter
 		// expression — see search.quote). filter == nil means there is nothing to
 		// blame — retrying an unchanged query would just fail again identically.
-		if filter == nil || !errors.Is(err, search.ErrBadQuery) {
+		// A named-role feed must fail instead of silently widening to other jobs.
+		if c.Query(search.DeveloperRolesOnlyParam) == "true" || filter == nil || !errors.Is(err, search.ErrBadQuery) {
 			// RenderError renders a generic 500 (or 400 for ErrBadQuery); returning
 			// the error keeps the failure cause visible to logging instead of
 			// swallowing it.

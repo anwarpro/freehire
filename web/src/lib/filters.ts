@@ -129,6 +129,10 @@ export class FilterStore {
     this.#url.setNow({ ...this.#url.value, hideAIInterview: on });
   }
 
+  setDeveloperRolesOnly(on: boolean) {
+    this.#url.setNow({ ...this.#url.value, developerRolesOnly: on });
+  }
+
   setAutoApplyAvailable(on: boolean) {
     this.#url.setNow({ ...this.#url.value, autoApplyAvailable: on });
   }

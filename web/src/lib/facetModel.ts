@@ -48,6 +48,8 @@ export interface JobFilters {
    *  `hideAIInterview`'s underlying facet: nothing in the index is ever written
    *  false, so turning this off must omit the param rather than write `=false`. */
   autoApplyAvailable: boolean;
+  /** Keep title-defined frontend/backend/fullstack and named technology developer roles. */
+  developerRolesOnly: boolean;
   /** What to do about postings that state a government security-clearance requirement
    *  (UK SC/DV, US Secret/TS-SCI, AU NV1). Three states rather than a boolean because
    *  the facet answers two different people: someone who cannot hold a clearance wants
@@ -256,6 +258,7 @@ export function emptyFilters(): JobFilters {
     visa: false,
     hideAIInterview: false,
     autoApplyAvailable: false,
+    developerRolesOnly: false,
     clearance: 'any',
     salaryMin: null,
     salaryMax: null,
@@ -288,6 +291,7 @@ export function filtersToParams(f: JobFilters): URLSearchParams {
   if (f.visa) p.set('visa_sponsorship', 'true');
   if (f.hideAIInterview) p.set('ai_interview', 'false');
   if (f.autoApplyAvailable) p.set('auto_apply_available', 'true');
+  if (f.developerRolesOnly) p.set('developer_roles_only', 'true');
   if (f.clearance === 'hide') p.set('requires_clearance', 'false');
   if (f.clearance === 'only') p.set('requires_clearance', 'true');
   if (f.salaryMin != null) p.set('salary_min', String(f.salaryMin));
@@ -369,6 +373,7 @@ export function filtersFromParams(p: URLSearchParams): JobFilters {
   f.visa = p.get('visa_sponsorship') === 'true';
   f.hideAIInterview = p.get('ai_interview') === 'false';
   f.autoApplyAvailable = p.get('auto_apply_available') === 'true';
+  f.developerRolesOnly = p.get('developer_roles_only') === 'true';
   const clearance = p.get('requires_clearance');
   f.clearance = clearance === 'false' ? 'hide' : clearance === 'true' ? 'only' : 'any';
   f.salaryMin = salaryBound(p.get('salary_min'));
@@ -408,6 +413,7 @@ export function activeFilterCount(f: JobFilters): number {
   if (f.visa) n += 1;
   if (f.hideAIInterview) n += 1;
   if (f.autoApplyAvailable) n += 1;
+  if (f.developerRolesOnly) n += 1;
   if (f.clearance !== 'any') n += 1;
   // One control and one summary chip, so one count whichever ends are set.
   if (f.salaryMin != null || f.salaryMax != null) n += 1;

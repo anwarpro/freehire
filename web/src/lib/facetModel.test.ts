@@ -769,3 +769,23 @@ describe('seniorityIncludeUnspecified', () => {
     expect(filtersToParams(f).has('seniority_include_unspecified')).toBe(false);
   });
 });
+
+describe('named developer-role filter', () => {
+  it('survives URL, search edits, saved searches and explicit newest ordering', () => {
+    const f = filtersFromParams(new URLSearchParams('developer_roles_only=true&countries=bd&sort=posted_at'));
+    expect(f.developerRolesOnly).toBe(true);
+    expect(effectiveSort(f)).toBe('newest');
+    expect(activeFilterCount(f)).toBe(2);
+    f.q = 'react';
+    const p = filtersToParams(f);
+    expect(p.get('developer_roles_only')).toBe('true');
+    expect(p.get('sort')).toBe('posted_at');
+    expect(filtersFromParams(p).developerRolesOnly).toBe(true);
+    expect(new URLSearchParams(savedSearchQuery(f)).get('developer_roles_only')).toBe('true');
+    f.developerRolesOnly = false;
+    expect(filtersToParams(f).has('developer_roles_only')).toBe(false);
+  });
+  it.each(['', 'false', '1', 'invalid'])('does not enable for %s', raw => {
+    expect(filtersFromParams(new URLSearchParams({ developer_roles_only: raw })).developerRolesOnly).toBe(false);
+  });
+});
