@@ -910,5 +910,124 @@
       "https://xirosoft.com/about-us/"
     ],
     "basis": "The company-published profile linked from xirosoft.com explicitly names Dhaka headquarters and the same Bangladesh primary office. The official company site also lists UK and France offices; those offices do not contradict its published Bangladesh principal HQ. Admission uses exact company identity and HQ evidence."
+  },
+  {
+    "name": "Dreekk Innovation",
+    "host": "dreekkinnovation.com",
+    "slugs": [
+      "dreekk-innovation"
+    ],
+    "reviewedOn": "2026-12-20",
+    "decision": "approved",
+    "evidence": [
+      "https://www.dreekkinnovation.com/blog/cost-to-hire-web-developer-2026",
+      "https://www.dreekkinnovation.com/about",
+      "https://www.dreekkinnovation.com/careers/senior-mern-stack-developer"
+    ],
+    "basis": "The company explicitly identifies itself as a Dhaka-based web-development agency in its own publication. The same official domain names Dreekk Innovation, its Bangladesh principal business address and the exact MERN vacancy found in the catalog. International clients are not treated as a foreign parent."
+  },
+  {
+    "name": "ERA-InfoTech Limited",
+    "host": "erainfotechbd.com",
+    "slugs": [
+      "era-infotech"
+    ],
+    "reviewedOn": "2026-12-20",
+    "decision": "approved",
+    "evidence": [
+      "https://www.linkedin.com/company/era-infotech-ltd/?originalSubdomain=bd",
+      "https://www.erainfotechbd.com/about",
+      "https://softexpo.com.bd/exhibitor/details/10034"
+    ],
+    "basis": "The company-published profile names Dhaka headquarters and the exact erainfotechbd.com business. The official site and BASIS exhibitor record corroborate ERA-InfoTech Limited and its Bangladesh principal office. The catalog Node.js vacancy uses that exact employer identity; international investments/clients alone do not establish a foreign parent."
+  },
+  {
+    "name": "Jubilee Technology",
+    "host": "jubileetec.com",
+    "slugs": [
+      "jubilee-technology"
+    ],
+    "reviewedOn": "2026-12-20",
+    "decision": "approved",
+    "evidence": [
+      "https://www.linkedin.com/company/jubilee-technologies-ltd",
+      "https://jubileetec.com/about/",
+      "https://jubileetec.com/contact/"
+    ],
+    "basis": "Company-published profile explicitly identifies a Bangladesh-based business and Chattagram headquarters. The official Jubilee Technology site describes its Bangladeshi business and matching Chattogram principal address/services. Its catalog React/Laravel junior vacancy uses the same employer name and city; foreign Jubilee insurance/capital names are not aliases."
+  },
+  {
+    "name": "Next Solution Lab",
+    "host": "nextsolutionlab.com",
+    "slugs": [
+      "next-solution-lab"
+    ],
+    "reviewedOn": "2026-12-20",
+    "decision": "approved",
+    "evidence": [
+      "https://www.nextsolutionlab.com/about",
+      "https://bd.linkedin.com/company/next-solution-lab"
+    ],
+    "basis": "Official company history explicitly identifies its headquarters in Mirpur DOHS, Dhaka, Bangladesh, separately from overseas branch offices. The company-published profile and exact nextsolutionlab.com recruitment email in the catalog source match that identity. No headquarters inference from a job location is needed."
+  },
+  {
+    "name": "RajTech BD Limited",
+    "host": "rajtechbd.com",
+    "slugs": [
+      "rajtech-bd"
+    ],
+    "reviewedOn": "2026-12-20",
+    "decision": "approved",
+    "evidence": [
+      "https://rajtechbd.com/about/",
+      "https://rajtechbd.com/company-profile/",
+      "https://bd.linkedin.com/company/rajtechbd"
+    ],
+    "basis": "The official RajTech BD Limited profile explicitly names Kuril, Vatara, Dhaka as headquarters; its company-published profile corroborates the exact brand/domain. The catalog TypeScript role identifies the same employer. A Swiss fintech client in the project description is not substituted for the Bangladesh hiring employer."
+  },
+  {
+    "name": "Sheba Technologies Limited",
+    "host": "shebatech.com.bd",
+    "slugs": [
+      "sheba-technologies"
+    ],
+    "reviewedOn": "2026-12-20",
+    "decision": "approved",
+    "evidence": [
+      "https://bd.linkedin.com/company/sheba-technologies-ltd/",
+      "https://www.shebatech.com.bd/about_us",
+      "https://bd.linkedin.com/company/sheba-group-bd"
+    ],
+    "basis": "The company-published Sheba Technologies profile explicitly names Mohakhali, Dhaka headquarters and links its official domain. Its disclosed Sheba Group parent also names Dhaka headquarters and the same subsidiary/domain. This resolves principal-group identity; unrelated Sheba web-services brands are not aliases."
+  },
+  {
+    "name": "Unova Software",
+    "host": "unova.bd",
+    "slugs": [
+      "unova-software"
+    ],
+    "reviewedOn": "2026-12-20",
+    "decision": "approved",
+    "evidence": [
+      "https://www.linkedin.com/company/theunova",
+      "https://unova.bd/",
+      "https://unova.bd/contact"
+    ],
+    "basis": "The company-published profile explicitly identifies headquarters in Bosila, Mohammadpur, Dhaka and links unova.bd. The native catalog vacancy names Unova Software and repeats that exact website and recruitment email. This isolates the Bangladesh business from unrelated California/Belgian/French Unova companies; no generic unova alias is admitted."
+  },
+  {
+    "name": "Unisoft System Limited",
+    "host": "uslbd.com",
+    "slugs": [
+      "unisoft-system"
+    ],
+    "reviewedOn": "2026-12-20",
+    "decision": "needs_evidence",
+    "evidence": [
+      "https://www.uslbd.com/company/about",
+      "https://www.linkedin.com/company/unisoftsystems",
+      "https://nbr.gov.bd/uploads/public-notice/Software_Website_Letter.1_.pdf"
+    ],
+    "basis": "Official and government records establish a domestic Unisoft Systems Limited with the uslbd.com domain. The catalog advertises the singular Unisoft System Limited without a verifiable domain/entity bridge in its source. Do not assume a same-name alias or confuse the unrelated Unisoft industrial-products group; this catalog identity remains excluded."
   }
 ]
