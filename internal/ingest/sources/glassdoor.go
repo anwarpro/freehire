@@ -2,10 +2,15 @@ package sources
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"fmt"
+	"os"
 	"regexp"
 	"strings"
 	"time"
+	"unicode"
 )
 
 type glassdoor struct{ api *ApifyTransport }
@@ -42,6 +47,10 @@ func (s glassdoor) Fetch(ctx context.Context, _ CompanyEntry) ([]Job, error) {
 	if err != nil {
 		return nil, err
 	}
+	reviews, err := glassdoorReviews(os.Getenv("GLASSDOOR_POSTING_OVERRIDES"))
+	if err != nil {
+		return nil, err
+	}
 	ctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
 	defer cancel()
 	var rows []glassdoorRow
@@ -49,9 +58,13 @@ func (s glassdoor) Fetch(ctx context.Context, _ CompanyEntry) ([]Job, error) {
 	if err := s.api.jobRows(ctx, "first-penguin~glassdoor-jobs-scraper", input, &rows); err != nil {
 		return nil, fmt.Errorf("glassdoor: %w", err)
 	}
-	return parseGlassdoorRows(rows)
+	return parseGlassdoorRowsReviewed(rows, reviews)
 }
 func parseGlassdoorRows(rows []glassdoorRow) ([]Job, error) {
+	return parseGlassdoorRowsReviewed(rows, nil)
+}
+
+func parseGlassdoorRowsReviewed(rows []glassdoorRow, reviews map[string]glassdoorReview) ([]Job, error) {
 	if len(rows) == 0 || len(rows) > 20 {
 		return nil, fmt.Errorf("glassdoor: expected 1–20 full job rows; empty or capped output needs inspection")
 	}
@@ -80,12 +93,59 @@ func parseGlassdoorRows(rows []glassdoorRow) ([]Job, error) {
 			continue
 		}
 		readable++
+		company := r.Company.Name
+		if review, ok := reviews[r.ID]; ok && review.Provider == company {
+			company = review.Display
+			sum := sha256.Sum256([]byte(body))
+			if review.ExpectedDescriptionSHA256 != "" && hex.EncodeToString(sum[:]) == review.ExpectedDescriptionSHA256 {
+				body = apifyJobBody(review.Description, "")
+			}
+		}
 		// The source's partner URL carries this native id with tracking parameters.
 		// Its stable form remains a Glassdoor job link, not a fabricated employer URL.
-		jobs = append(jobs, Job{ExternalID: r.ID, URL: "https://www.glassdoor.com/partner/jobListing.htm?jobListingId=" + r.ID, Title: r.Title, Company: r.Company.Name, Location: r.Location, Description: body})
+		jobs = append(jobs, Job{ExternalID: r.ID, URL: "https://www.glassdoor.com/partner/jobListing.htm?jobListingId=" + r.ID, Title: r.Title, Company: company, Location: r.Location, Description: body})
 	}
 	if readable == 0 && unreadable > 0 {
 		return nil, fmt.Errorf("glassdoor: no complete jobs in the returned dataset")
 	}
 	return jobs, nil
+}
+
+// Reviewed source corrections are native-ID specific. A body correction applies
+// only to the exact provider snapshot reviewed against the live posting.
+type glassdoorReview struct {
+	Provider                  string `json:"provider"`
+	Display                   string `json:"display"`
+	ExpectedDescriptionSHA256 string `json:"expected_description_sha256,omitempty"`
+	Description               string `json:"description,omitempty"`
+}
+
+func glassdoorReviews(raw string) (map[string]glassdoorReview, error) {
+	if len(raw) > 65536 {
+		return nil, fmt.Errorf("GLASSDOOR_POSTING_OVERRIDES exceeds 64 KiB")
+	}
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	var reviews map[string]glassdoorReview
+	if err := json.Unmarshal([]byte(raw), &reviews); err != nil || len(reviews) > 20 {
+		return nil, fmt.Errorf("invalid reviewed Glassdoor corrections; maximum 20")
+	}
+	for id, r := range reviews {
+		if !glassdoorID.MatchString(id) {
+			return nil, fmt.Errorf("invalid reviewed Glassdoor identity")
+		}
+		for _, name := range []string{r.Provider, r.Display} {
+			if strings.TrimSpace(name) == "" || len(name) > 200 || strings.IndexFunc(name, unicode.IsControl) >= 0 {
+				return nil, fmt.Errorf("invalid reviewed Glassdoor employer label")
+			}
+		}
+		if r.Description != "" || r.ExpectedDescriptionSHA256 != "" {
+			digest, err := hex.DecodeString(r.ExpectedDescriptionSHA256)
+			if err != nil || len(digest) != sha256.Size || r.ExpectedDescriptionSHA256 != strings.ToLower(r.ExpectedDescriptionSHA256) || len(r.Description) > 32768 || apifyJobBody(r.Description, "") == "" {
+				return nil, fmt.Errorf("reviewed Glassdoor body requires an exact snapshot digest and a complete sanitized body")
+			}
+		}
+	}
+	return reviews, nil
 }
