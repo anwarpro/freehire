@@ -30,9 +30,21 @@ func TestDeveloperRolePriority(t *testing.T) {
 		{"TypeScript Developer", "", nil, 0},
 		{"Python Developer", "", nil, 0},
 		{"Senior Python Engineer", "software_engineering", nil, 0},
-		{"Software Engineer", "software_engineering", []string{"nodejs"}, 0},
-		{"Software Developer", "software_engineering", []string{"nextjs"}, 0},
-		{"Software Engineer", "software_engineering", []string{"python"}, 0},
+		{"Software Engineer", "software_engineering", []string{"nodejs"}, 1},
+		{"Software Developer", "software_engineering", []string{"nextjs"}, 1},
+		{"Software Engineer", "software_engineering", []string{"python"}, 1},
+		{"Software Engineer II", "software_engineering", []string{"python", "react"}, 1},
+		{"Software Development Engineer 2", "software_engineering", []string{"python", "react"}, 1},
+		{"Software Engineer", "frontend", []string{"react"}, 1},
+		{"Software Engineer", "backend", []string{"python"}, 1},
+		{"Software Engineer", "fullstack", []string{"nodejs"}, 1},
+		{"Associate Software Engineer: (Implementation & Support)", "software_engineering", []string{"python", "react"}, 1},
+		{"Python Support Engineer", "frontend", []string{"python"}, 1},
+		{"React Support Engineer", "backend", []string{"react"}, 1},
+		{"Frontend Support Engineer", "frontend", []string{"react"}, 1},
+		{"Senior AI Workflow Automation Developer (n8n)", "software_engineering", []string{"python"}, 1},
+		{"Software Engineer (React)", "software_engineering", nil, 0},
+		{"Software Engineer — Backend", "software_engineering", nil, 0},
 		{"Backend Engineer (Java)", "backend", []string{"java"}, 0},
 		{"Software Engineer", "software_engineering", []string{"java"}, 1},
 		{"React Native Developer", "mobile", []string{"react"}, 1},
@@ -53,8 +65,12 @@ func TestDeveloperRolePriority(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.title+"/"+tc.category, func(t *testing.T) {
-			if got := developerPriority(tc.title, tc.category, tc.skills); got != tc.want {
-				t.Errorf("priority = %d, want %d", got, tc.want)
+			doc, err := FromJob(db.Job{Title: tc.title, Category: tc.category, Skills: tc.skills}, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if doc.DeveloperPriority != tc.want {
+				t.Errorf("priority = %d, want %d", doc.DeveloperPriority, tc.want)
 			}
 		})
 	}

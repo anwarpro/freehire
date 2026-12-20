@@ -35,6 +35,12 @@ func TestIntegration_DeveloperSortGlobalPaginationAndUpdates(t *testing.T) {
 	for id := int64(10); id <= 34; id++ {
 		jobs = append(jobs, db.Job{ID: id, Title: "Junior TypeScript Developer", Category: "software_engineering", Seniority: "junior"})
 	}
+	jobs = append(jobs,
+		db.Job{ID: 35, Title: "Associate Software Engineer (Implementation & Support)", Category: "software_engineering", Skills: []string{"python", "react"}, Seniority: "junior"},
+		db.Job{ID: 36, Title: "Software Engineer II", Category: "software_engineering", Skills: []string{"react"}, Seniority: "middle"},
+		db.Job{ID: 37, Title: "Software Engineer", Category: "backend", Skills: []string{"nextjs"}, Seniority: "senior"},
+		db.Job{ID: 38, Title: "Software Engineer", Category: "frontend", Skills: []string{"react"}, Seniority: "intern"},
+	)
 	for i := range jobs {
 		jobs[i].Description = "Build products. Developer role."
 		jobs[i].Company = "Example"
@@ -59,7 +65,7 @@ func TestIntegration_DeveloperSortGlobalPaginationAndUpdates(t *testing.T) {
 	for id := int64(10); id <= 34; id++ {
 		want = append(want, id)
 	}
-	want = append(want, 6, 2, 9, 4, 3, 1, 8)
+	want = append(want, 6, 2, 9, 4, 3, 38, 1, 8, 35, 36, 37)
 	var got []int64
 	for offset := 0; offset < len(want); offset += 12 {
 		res, err := c.Search(ctx, SearchParams{Sort: DeveloperSort(), Limit: 12, Offset: offset})
@@ -94,12 +100,13 @@ func TestIntegration_DeveloperSortGlobalPaginationAndUpdates(t *testing.T) {
 			t.Fatalf("wrong experience: %+v", hit)
 		}
 	}
-	if len(res.Hits) != 28 || res.Hits[0].ID != 7 || res.Hits[27].ID != 8 {
+	if len(res.Hits) != 29 || res.Hits[0].ID != 7 || res.Hits[28].ID != 35 {
 		t.Fatalf("junior filtered order = %+v", res.Hits)
 	}
 	// Reindexing an edited title/category must remove previous role priority.
 	changed := jobs[4]
-	changed.Title, changed.Category, changed.Seniority = "Sales Executive", "sales", "senior"
+	changed.Title, changed.Seniority = "Software Engineer", "senior"
+	changed.Category, changed.Skills = "frontend", []string{"react", "python"}
 	doc, err := FromJob(changed, nil)
 	if err != nil {
 		t.Fatal(err)

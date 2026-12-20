@@ -7,23 +7,26 @@ text ranking; existing date, view and profile-match choices remain available.
 
 ## Role policy
 
-Frontend, backend and fullstack categories receive priority, even without a
-known technology stack. Otherwise a software-development category (or an
-unclassified developer/engineer title) needs React, Next.js, Node.js, TypeScript
-or Python evidence from the title or normalized skills. MERN developer/engineer
-titles qualify without extracting all four stack components. Existing title and
-skill dictionaries resolve aliases. Explicit React Native titles take precedence
-over an outdated web category. Those titles and other
-categories such as mobile, analytics, ML, QA, DevOps, sales and education are not
-promoted by a shared language token.
+Priority requires a named role in the title: frontend, backend or fullstack
+resolved by the existing title dictionary, or a developer/engineer title that
+explicitly names MERN, React, Next.js, Node.js, TypeScript or Python. Existing
+alias dictionaries resolve spelling and punctuation variants. Stored category
+and normalized skills do not supply missing role evidence: a generic Software
+Engineer II stays in the later group even with Python/React skills or a stored
+frontend/backend/fullstack category. A title such as Software Engineer (React)
+or Software Engineer — Backend explicitly identifies the role and qualifies.
 
-This is broad role affinity, independent of syllabus coverage, curriculum
-projection versions and human curriculum reviews. Existing badges retain their
-meaning. Generic frontend/backend/fullstack roles in other stacks also qualify;
-an otherwise generic Java/Go software engineer stays in the later group unless
-it has one of the named technology signals. Matching a role is not a guarantee
-of student eligibility. The policy uses indexed normalized data, so mistaken or
-incomplete source classifications/skills remain a data-quality limitation.
+Support and explicit React Native titles stay in the later group, including
+when they carry a stale web category. Other non-development title categories
+such as analytics, ML, QA, DevOps, sales and education are not promoted by a
+shared technology token. A fullstack .NET or backend Go developer still qualifies
+because the named role itself is relevant; an n8n automation developer with only
+Python in its skill list does not.
+
+This is role affinity, independent of syllabus coverage, curriculum projection
+versions and human reviews. Badges and source labels are unchanged. Matching a
+role does not guarantee student eligibility. Ambiguous or incomplete titles may
+remain in the later group until the source explicitly identifies the role.
 
 The order is role priority, then intern/junior/middle/senior/lead/staff/principal/
 c_level/unspecified, then effective posting date descending and internal ID
@@ -42,8 +45,8 @@ identity excludes sort as before.
 
 `search.FromJob` computes two index-only fields, `developer_priority` and
 `seniority_rank`, on every ordinary index write. They always serialize, including
-zero, so job edits overwrite prior ranks. Their inputs already participate in
-the ingestion content hash (title, skills, category, seniority). No database
+zero, so job edits overwrite prior ranks. Their inputs (title and seniority) already participate in
+the ingestion content hash. No database
 migration, curriculum scan or paid model call is added. Policy changes require
 a full rebuild; normal job edits use the existing search outbox. Existing paths
 that do not enqueue an index update still become visible on the scheduled full
@@ -80,7 +83,8 @@ production reindexing, merge or deployment.
 
 ## Validation
 
-Unit tests cover positive/negative role cases, all levels, index serialization,
+Unit tests cover named roles, skill-only generic/support roles, stale stored
+web categories, all levels, index serialization,
 rank edits, API compound sorting, client/SSR defaults and manual sort selection.
 The real Meilisearch suite exercises global multi-page ordering, date/ID ties,
 query-ranking precedence, seniority/country filtering and index updates.
