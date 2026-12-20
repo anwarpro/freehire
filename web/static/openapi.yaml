@@ -1363,11 +1363,13 @@ components:
       schema:
         type: boolean
       description: |
-        true restricts results to title-defined frontend, backend, fullstack,
-        MERN, React, Next.js, Node.js, TypeScript and Python development roles.
-        Generic/support/mobile jobs do not qualify through skill labels alone.
-        Independent of sort; use sort=posted_at for newest-first results.
-        An unavailable required filter fails rather than widening the result.
+        true restricts results to named frontend/backend/fullstack or
+        MERN/React/Next.js/Node.js/TypeScript/Python development roles, plus generic
+        software/web/application development titles with React, Next.js, Node.js
+        or TypeScript skill evidence. Skills alone do not qualify support, QA,
+        automation, sales or mobile-only work. Independent of sort: sort=developer
+        is junior-first and newest within each level; sort=posted_at is newest-first.
+        Required role filtering fails closed.
     AutoApplyAvailable:
       name: auto_apply_available
       in: query
