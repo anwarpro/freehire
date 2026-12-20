@@ -28,7 +28,7 @@
     counts: FacetCounts | null;
     /** How big the catalogue is, or null when the call failed. */
     scale: CatalogScale | null;
-    /** Newest-first jobs from reviewed Bangladeshi employers; null if search is unavailable. */
+    /** Junior-first jobs from reviewed Bangladeshi employers; null if search is unavailable. */
     recentJobs?: Job[] | null;
     recentJobsTotal?: number;
     jobsPage?: number;
@@ -192,7 +192,7 @@
     <div>
       <p class="mb-2 text-xs font-medium uppercase tracking-widest text-brand-strong">FRESH OPPORTUNITIES</p>
       <h2 id="recent-jobs-heading" class="scroll-mt-20 text-2xl font-semibold tracking-tight sm:text-3xl">Jobs at Bangladeshi companies</h2>
-      <p class="mt-2 text-sm text-muted-foreground">Frontend, backend and related developer jobs from Bangladeshi companies, newest first.</p>
+      <p class="mt-2 text-sm text-muted-foreground">Frontend, backend and related developer jobs from Bangladeshi companies. Intern and junior roles first, newest within each level.</p>
     </div>
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- query appended to the resolved jobs route -->
     <a href={`${resolve('/jobs')}?${HOME_JOBS_QUERY}`} class="inline-flex items-center gap-2 text-sm font-medium text-brand-strong hover:underline">

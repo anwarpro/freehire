@@ -32,12 +32,12 @@ describe('homepage experience summary', () => {
     }
     const feed = screen.getByRole('region', { name: 'Jobs at Bangladeshi companies' });
     const destination = new URL(within(feed).getByRole('link', { name: 'View all jobs' }).getAttribute('href') ?? '', 'https://example.test');
-    expect(destination.searchParams.get('sort')).toBe('posted_at');
+    expect(destination.searchParams.get('sort')).toBe('developer');
     expect(destination.searchParams.get('developer_roles_only')).toBe('true');
     expect(destination.searchParams.get('order')).toBe('desc');
     expect(destination.searchParams.get('countries')).toBe('bd');
     expect(destination.searchParams.get('company_slug')).toBeTruthy();
-    expect(within(feed).getByText('Frontend, backend and related developer jobs from Bangladeshi companies, newest first.')).toBeTruthy();
+    expect(within(feed).getByText('Frontend, backend and related developer jobs from Bangladeshi companies. Intern and junior roles first, newest within each level.')).toBeTruthy();
   });
 
   it('shows measured zeroes for levels absent from a successful distribution', () => {

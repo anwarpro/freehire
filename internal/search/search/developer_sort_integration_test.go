@@ -62,11 +62,11 @@ func TestIntegration_DeveloperSortGlobalPaginationAndUpdates(t *testing.T) {
 	if err := c.IndexJobs(ctx, docs); err != nil {
 		t.Fatal(err)
 	}
-	want := []int64{5, 7}
+	want := []int64{5, 38, 7}
 	for id := int64(10); id <= 34; id++ {
 		want = append(want, id)
 	}
-	want = append(want, 6, 2, 9, 4, 3, 38, 1, 8, 35, 36, 37)
+	want = append(want, 6, 36, 2, 37, 9, 4, 3, 1, 8, 35)
 	var got []int64
 	for offset := 0; offset < len(want); offset += 12 {
 		res, err := c.Search(ctx, SearchParams{Sort: DeveloperSort(), Limit: 12, Offset: offset})
@@ -104,10 +104,10 @@ func TestIntegration_DeveloperSortGlobalPaginationAndUpdates(t *testing.T) {
 	if len(res.Hits) != 29 || res.Hits[0].ID != 7 || res.Hits[28].ID != 35 {
 		t.Fatalf("junior filtered order = %+v", res.Hits)
 	}
-	// Reindexing an edited title/category must remove previous role priority.
+	// Reindexing an edited title/skills must remove previous role priority.
 	changed := jobs[4]
 	changed.Title, changed.Seniority = "Software Engineer", "senior"
-	changed.Category, changed.Skills = "frontend", []string{"react", "python"}
+	changed.Category, changed.Skills = "frontend", []string{"sql"}
 	doc, err := FromJob(changed, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -119,7 +119,7 @@ func TestIntegration_DeveloperSortGlobalPaginationAndUpdates(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Hits) != 1 || res.Hits[0].ID != 7 {
+	if len(res.Hits) != 1 || res.Hits[0].ID != 38 {
 		t.Fatalf("stale priority after update: %+v", res.Hits)
 	}
 }
@@ -163,19 +163,73 @@ func TestIntegration_DeveloperRolesFilterThenGlobalDateOrder(t *testing.T) {
 	}
 	filter := FilterFromValues(url.Values{DeveloperRolesOnlyParam: {"true"}, "countries": {"bd"}})
 	var ids []int64
-	for offset := 0; offset < 7; offset += 2 {
+	for offset := 0; offset < 8; offset += 2 {
 		page, err := c.Search(ctx, SearchParams{Filter: filter, Sort: []string{"posted_at:desc"}, Limit: 2, Offset: offset})
 		if err != nil {
 			t.Fatal(err)
 		}
-		if page.Total != 7 {
-			t.Fatalf("filtered total=%d want7", page.Total)
+		if page.Total != 8 {
+			t.Fatalf("filtered total=%d want8", page.Total)
 		}
 		for _, hit := range page.Hits {
 			ids = append(ids, hit.ID)
 		}
 	}
-	if want := []int64{6, 3, 4, 5, 1, 7, 2}; !slices.Equal(ids, want) {
+	if want := []int64{9, 6, 3, 4, 5, 1, 7, 2}; !slices.Equal(ids, want) {
 		t.Fatalf("global date order=%v want%v", ids, want)
+	}
+}
+
+func TestIntegration_DeveloperEvidenceScopedJuniorPages(t *testing.T) {
+	ctx := context.Background()
+	c := startMeili(t)
+	if err := c.EnsureIndex(ctx); err != nil {
+		t.Fatal(err)
+	}
+	stamp := pgtype.Timestamptz{Time: time.Date(2026, 12, 20, 0, 0, 0, 0, time.UTC), Valid: true}
+	jobs := []db.Job{
+		{ID: 1, Title: "Senior Software Developer", Skills: []string{"nodejs", "typescript"}, Seniority: "senior"},
+		{ID: 2, Title: "MERN Stack Developer", Seniority: "intern"},
+		{ID: 3, Title: "Software Engineer", Skills: []string{"typescript"}, Seniority: "junior"},
+		{ID: 4, Title: "Frontend Developer", Seniority: "junior"},
+		{ID: 5, Title: "QA Engineer", Skills: []string{"typescript"}, Seniority: "intern"},
+		{ID: 6, Title: "Support Engineer", Skills: []string{"nodejs"}, Seniority: "intern"},
+		{ID: 7, Title: "React Native Developer", Skills: []string{"react"}, Seniority: "intern"},
+		{ID: 8, Title: "Node.js Developer", Seniority: "intern", CompanySlug: "foreign"},
+	}
+	docs := make([]JobDocument, 0, len(jobs))
+	for _, job := range jobs {
+		job.Description = "Build complete software products."
+		job.Company = "Reviewed employer"
+		if job.CompanySlug == "" {
+			job.CompanySlug = "reviewed"
+		}
+		job.Countries = []string{"bd"}
+		job.PostedAt, job.CreatedAt = stamp, stamp
+		doc, err := FromJob(job, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		docs = append(docs, doc)
+	}
+	if err := c.IndexJobs(ctx, docs); err != nil {
+		t.Fatal(err)
+	}
+	filter := FilterFromValues(url.Values{DeveloperRolesOnlyParam: {"true"}, "company_slug": {"reviewed"}, "countries": {"bd"}})
+	var ids []int64
+	for offset := 0; offset < 4; offset += 2 {
+		res, err := c.Search(ctx, SearchParams{Filter: filter, Sort: DeveloperSort(), Limit: 2, Offset: offset})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if res.Total != 4 {
+			t.Fatalf("scoped total=%d", res.Total)
+		}
+		for _, hit := range res.Hits {
+			ids = append(ids, hit.ID)
+		}
+	}
+	if want := []int64{2, 3, 4, 1}; !slices.Equal(ids, want) {
+		t.Fatalf("junior pages=%v want%v", ids, want)
 	}
 }

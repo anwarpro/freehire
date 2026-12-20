@@ -30,14 +30,14 @@ func TestDeveloperRolePriority(t *testing.T) {
 		{"TypeScript Developer", "", nil, 0},
 		{"Python Developer", "", nil, 0},
 		{"Senior Python Engineer", "software_engineering", nil, 0},
-		{"Software Engineer", "software_engineering", []string{"nodejs"}, 1},
-		{"Software Developer", "software_engineering", []string{"nextjs"}, 1},
+		{"Software Engineer", "software_engineering", []string{"nodejs"}, 0},
+		{"Software Developer", "software_engineering", []string{"nextjs"}, 0},
 		{"Software Engineer", "software_engineering", []string{"python"}, 1},
-		{"Software Engineer II", "software_engineering", []string{"python", "react"}, 1},
-		{"Software Development Engineer 2", "software_engineering", []string{"python", "react"}, 1},
-		{"Software Engineer", "frontend", []string{"react"}, 1},
+		{"Software Engineer II", "software_engineering", []string{"python", "react"}, 0},
+		{"Software Development Engineer 2", "software_engineering", []string{"python", "react"}, 0},
+		{"Software Engineer", "frontend", []string{"react"}, 0},
 		{"Software Engineer", "backend", []string{"python"}, 1},
-		{"Software Engineer", "fullstack", []string{"nodejs"}, 1},
+		{"Software Engineer", "fullstack", []string{"nodejs"}, 0},
 		{"Associate Software Engineer: (Implementation & Support)", "software_engineering", []string{"python", "react"}, 1},
 		{"Python Support Engineer", "frontend", []string{"python"}, 1},
 		{"React Support Engineer", "backend", []string{"react"}, 1},
@@ -62,6 +62,18 @@ func TestDeveloperRolePriority(t *testing.T) {
 		{"Python Trainer", "education", []string{"python"}, 1},
 		{"Python Trainer", "", nil, 1},
 		{"Unknown", "", nil, 1},
+		{"Senior Software Developer", "software_engineering", []string{"nextjs", "nodejs", "typescript"}, 0},
+		{"Senior Software Engineer", "software_engineering", []string{"react", "laravel"}, 0},
+		{"Software Engineer", "", []string{"Node.js", "TypeScript"}, 0},
+		{"Web Developer", "", []string{"react"}, 0},
+		{"Application Developer", "", []string{"typescript"}, 0},
+		{"Software Engineer", "software_engineering", nil, 1},
+		{"Software Engineer", "software_engineering", []string{"react-native", "react", "typescript"}, 1},
+		{"Software Engineer", "software_engineering", []string{"flutter", "typescript"}, 1},
+		{"Software Automation Engineer", "software_engineering", []string{"react"}, 1},
+		{"Implementation Software Engineer", "software_engineering", []string{"nodejs"}, 1},
+		{"Sales Executive", "software_engineering", []string{"nodejs", "typescript"}, 1},
+		{"QA Engineer", "frontend", []string{"nodejs", "typescript"}, 1},
 	}
 	for _, tc := range cases {
 		t.Run(tc.title+"/"+tc.category, func(t *testing.T) {
@@ -135,5 +147,21 @@ func TestDeveloperSortSettings(t *testing.T) {
 		if got := seniorityRank(level); got != want {
 			t.Errorf("%s rank %d, want %d", level, got, want)
 		}
+	}
+}
+
+func TestDeveloperPriorityRefreshesWhenOnlySkillsChange(t *testing.T) {
+	job := db.Job{ID: 77, Title: "Software Engineer", Category: "software_engineering", Skills: []string{"nodejs"}}
+	first, err := FromJob(job, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	job.Skills = []string{"sql"}
+	second, err := FromJob(job, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if first.DeveloperPriority != 0 || second.DeveloperPriority != 1 {
+		t.Fatalf("skill-only edit did not clear web priority: %d -> %d", first.DeveloperPriority, second.DeveloperPriority)
 	}
 }

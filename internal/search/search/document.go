@@ -171,7 +171,7 @@ func FromJob(j db.Job, desc [][]float32) (JobDocument, error) {
 		AIArchetype:       aiarchetype.Derive(j.Skills, j.Category),
 		RoleType:          roletype.Derive(j.Title),
 		AIInterview:       view.AIInterviewReports > 0,
-		DeveloperPriority: developerPriority(view.Title),
+		DeveloperPriority: developerPriority(view.Title, j.Skills),
 		SeniorityRank:     seniorityRank(view.Enrichment.Seniority),
 	}
 	if eff := jobview.EffectivePostedAt(j.PostedAt, j.CreatedAt, time.Now()); eff.Valid {

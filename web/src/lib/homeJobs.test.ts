@@ -16,13 +16,13 @@ describe('homepage newest-first feed', () => {
     expect(await loadHomeJobs(search)).toEqual({ items: rows, total: 2 });
     expect(search).toHaveBeenCalledExactlyOnceWith(new URLSearchParams(HOME_JOBS_QUERY), 12, 0);
     const params = new URLSearchParams(HOME_JOBS_QUERY);
-    expect(params.get('sort')).toBe('posted_at');
+    expect(params.get('sort')).toBe('developer');
     expect(params.get('developer_roles_only')).toBe('true');
     expect(params.get('order')).toBe('desc');
     const scope = collectionBySlug('bangladeshi-employers')?.params;
     expect(params.get('company_slug')).toBe(scope?.company_slug);
     expect(params.get('countries')).toBe('bd');
-    expect(params.get('category')).toBe(scope?.category);
+    expect(params.has('category')).toBe(false);
   });
 
   it('pages the globally sorted API result without downloading earlier pages', async () => {
@@ -35,10 +35,10 @@ describe('homepage newest-first feed', () => {
     expect(pages.every(p => p.total === 27)).toBe(true);
   });
 
-  it('rejects foreign, closed, unreviewed-employer, unrelated and repeated rows if filters drift', async () => {
+  it('rejects foreign, closed, unreviewed-employer, repeated rows if filters drift', async () => {
     const search = vi.fn().mockResolvedValue({ items: [job('good'), job('good'),
       job('foreign', { countries: ['us'] }), job('closed', { closed_at: '2026-12-19T00:00:00Z' }),
-      job('unreviewed', { company_slug: 'nbdr' }), job('hr', { enrichment: { category: 'hr' } })], total: 6 });
+      job('unreviewed', { company_slug: 'nbdr' })], total: 6 });
     expect((await loadHomeJobs(search)).items.map(j => j.public_slug)).toEqual(['good']);
   });
 
@@ -61,4 +61,13 @@ describe('homepage newest-first feed', () => {
     await expect(loadHomeJobs(search, page)).rejects.toThrow('Invalid homepage jobs page');
     expect(search).not.toHaveBeenCalled();
   });
+});
+
+// Category can lag ingestion while the server's mandatory role evidence is
+// already positive. Do not drop rows after pagination and misreport totals.
+it('keeps server-qualified development rows with a missing category', async () => {
+  const row=job('mern-developer', {enrichment:{seniority:'junior'}});
+  const search=vi.fn().mockResolvedValue({items:[row],total:1});
+  expect(await loadHomeJobs(search)).toEqual({items:[row],total:1});
+  expect(new URLSearchParams(HOME_JOBS_QUERY).get('developer_roles_only')).toBe('true');
 });

@@ -149,21 +149,27 @@ remaining exclusions. The original 38 approvals and 11 rejections are unchanged.
 
 ## Selection and ordering
 
-The shared search API's `sort=developer` ranks relevant developer roles first,
-then intern, junior, middle, senior, lead, staff, principal, c_level and
-unspecified within each priority group. Posting date descending and internal ID
-ascending break ties. The engine sorts before applying the twelve-job page
-limit. Role affinity requires no exact syllabus match or curriculum badge.
-See [developer role ordering](developer-role-ordering.md) for the policy and
-index rollout requirements. General HR, finance, supply-chain and unknown
-categories remain excluded by `web/src/lib/homeJobScope.ts`.
+The homepage and View all require indexed developer-role evidence and use the
+existing developer sort. Within this filtered family, intern/junior comes before
+middle/senior/lead/staff/principal/c_level/unspecified; newest effective date then
+stable ID break ties. See [the shared role policy](developer-role-ordering.md)
+for title/context plus normalized stack evidence and non-development exclusions.
+A generic software title with actual Node.js/Next.js/React/TypeScript skills can
+qualify; a support or sales role with those tokens cannot.
 
-The server checks returned employer slug, country, open state and category again. If a
-search filter is temporarily ignored, ineligible rows are dropped. A failed
-search leaves the existing unavailable state; no broad fallback is permitted.
-No work-mode restriction is applied: domestic onsite, hybrid and remote jobs are
-eligible. View all jobs preserves employer identities, Bangladesh eligibility and tech/sales/marketing category scope;
-the full feed retains the same developer ordering and offers manual alternatives.
+The homepage omits the collection's broader category intersection. A missing
+source category cannot veto positive indexed developer-role evidence. The
+mandatory role filter is enforced before counts, ordering and pagination; the
+API client fails closed if that required filter is reported ignored. The server
+retains employer, Bangladesh eligibility, open-state and duplicate guards. No
+frontend title classifier or after-limit relevance sorting is added.
+
+Both surfaces use the same scoped query and 12-job homepage pages. No work-mode
+restriction excludes domestic onsite/hybrid/remote opportunities. Empty or failed
+search never falls back to foreign employers or unrelated roles. Manual full-feed
+sort choices remain available, retaining the role/employer/country restrictions.
+The public collection keeps its broader tech/IT/sales/marketing category scope;
+it is not silently redefined as a developer-only collection.
 
 ## Delivery and verification
 
@@ -180,5 +186,5 @@ splits that scalar into ORed employer slugs.
 
 Implementation or PR completion is not deployment. Verify real search results
 exclude foreign Bangladesh-remote jobs, retain domestic remote jobs, and appear
-in seniority/date order. Verify the View all scope and record production evidence
+in seniority/date order after refreshed indexed role evidence. Verify the View all scope and record production evidence
 in the workspace task tracker.
