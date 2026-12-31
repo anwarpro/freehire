@@ -1175,14 +1175,14 @@ func (q *Queries) CompaniesWithFreshFirstPartyCoverage(ctx context.Context, arg 
 const companiesWithFuzzyDedupCandidates = `-- name: CompaniesWithFuzzyDedupCandidates :many
 SELECT company_slug
 FROM jobs
-WHERE closed_at IS NULL AND company_slug <> ''
+WHERE closed_at IS NULL AND NOT is_private AND company_slug <> ''
   AND duplicate_of_aggregator IS NULL AND duplicate_of_role IS NULL
 GROUP BY company_slug
 HAVING COUNT(*) > 1
 UNION
 SELECT DISTINCT company_slug
 FROM jobs
-WHERE closed_at IS NULL AND company_slug <> '' AND duplicate_of_fuzzy IS NOT NULL
+WHERE closed_at IS NULL AND NOT is_private AND company_slug <> '' AND duplicate_of_fuzzy IS NOT NULL
 `
 
 // Company slugs worth running the fuzzy-description pass over: a company that still has more
@@ -1951,7 +1951,7 @@ func (q *Queries) FindOpenJobByURL(ctx context.Context, url string) (string, err
 const fuzzyDedupCandidateTitlesForCompany = `-- name: FuzzyDedupCandidateTitlesForCompany :many
 SELECT id, title
 FROM jobs
-WHERE company_slug = $1 AND closed_at IS NULL
+WHERE company_slug = $1 AND closed_at IS NULL AND NOT is_private
   AND duplicate_of_aggregator IS NULL AND duplicate_of_role IS NULL
 ORDER BY id
 `
@@ -4725,7 +4725,8 @@ updated AS (
     FROM target m
     WHERE j.id = m.id
       AND j.company_slug = $4
-      AND j.closed_at IS NULL
+      AND j.closed_at IS NULL AND NOT j.is_private
+      AND j.duplicate_of_role IS NULL AND j.duplicate_of_aggregator IS NULL
       AND j.duplicate_of_fuzzy IS DISTINCT FROM m.new_dup
     RETURNING j.id,
               j.duplicate_of AS now_duplicate_of,
@@ -4743,6 +4744,16 @@ dequeued AS (
 requeued AS (
     INSERT INTO search_outbox (job_id, job_posted_at)
     SELECT id, eff_posted_at FROM flipped WHERE was_duplicate_of IS NOT NULL AND now_duplicate_of IS NULL
+    UNION
+    -- A changed membership also changes the owner's country/city union. Refresh
+    -- owners even when this indexing wave contains only the incoming copy.
+    SELECT j.id, COALESCE(j.posted_at, j.created_at)
+    FROM jobs j
+    WHERE j.id IN (
+        SELECT was_duplicate_of FROM flipped
+        UNION SELECT now_duplicate_of FROM flipped
+    )
+      AND j.closed_at IS NULL AND j.duplicate_of IS NULL AND NOT j.is_private
     ON CONFLICT (job_id) DO NOTHING
 )
 SELECT count(*)::bigint FROM flipped
@@ -5039,6 +5050,35 @@ func (q *Queries) PropagateCollectionsToJobsBatch(ctx context.Context, arg Propa
 	var i PropagateCollectionsToJobsBatchRow
 	err := row.Scan(&i.Updated, &i.LastID)
 	return i, err
+}
+
+const publicJobCompaniesByIDs = `-- name: PublicJobCompaniesByIDs :many
+SELECT DISTINCT company_slug
+FROM jobs
+WHERE id = ANY($1::bigint[])
+  AND company_slug <> '' AND NOT is_private
+`
+
+// Narrow removal-wave lookup. Closed rows identify the company whose surviving
+// copies need re-election; missing/hard-deleted rows simply contribute nothing.
+func (q *Queries) PublicJobCompaniesByIDs(ctx context.Context, ids []int64) ([]string, error) {
+	rows, err := q.db.Query(ctx, publicJobCompaniesByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var company_slug string
+		if err := rows.Scan(&company_slug); err != nil {
+			return nil, err
+		}
+		items = append(items, company_slug)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const recomputeRoleDuplicatesForCompanies = `-- name: RecomputeRoleDuplicatesForCompanies :one

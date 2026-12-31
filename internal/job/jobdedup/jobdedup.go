@@ -1,4 +1,5 @@
-// Package jobdedup answers one question for every write path that persists a posting:
+// Package jobdedup shares exact and bounded fuzzy vacancy reconciliation.
+// The exact write-path lookup answers:
 // does the catalogue already hold this same vacancy under a different board identity?
 //
 // A company routinely posts one role once per city — same title, same description,

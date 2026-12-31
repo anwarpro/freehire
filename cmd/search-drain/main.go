@@ -93,7 +93,7 @@ func run() int {
 	// against the other is MaxPerRun (see config.SearchDrain).
 	deletions := searchdrain.DeletionRunner{
 		Store:   newDeletionStore(pool),
-		Deleter: facetDeleter{client: client},
+		Deleter: facetDeleter{client: client, q: db.New(pool)},
 	}
 	del, err := deletions.Run(ctx, opt)
 	if err != nil {

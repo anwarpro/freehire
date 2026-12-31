@@ -6,6 +6,7 @@ import (
 	"log"
 	"time"
 
+	"github.com/strelov1/freehire/internal/job/jobdedup"
 	"github.com/strelov1/freehire/internal/job/jobview"
 	"github.com/strelov1/freehire/internal/platform/db"
 	"github.com/strelov1/freehire/internal/search/search"
@@ -34,6 +35,28 @@ type clusterKey struct {
 }
 
 func (ix searchIndexer) IndexBatch(ctx context.Context, jobs []db.Job) error {
+	// Refresh the existing fuzzy verdict before publishing this wave. Reindex's
+	// optional dedup pass alone leaves social reposts visible between full runs.
+	companies := make(map[string]bool)
+	ids := make([]int64, 0, len(jobs))
+	for _, job := range jobs {
+		ids = append(ids, job.ID)
+		if job.CompanySlug != "" && !job.IsPrivate {
+			companies[job.CompanySlug] = true
+		}
+	}
+	for company := range companies {
+		if _, err := jobdedup.ReconcileCompany(ctx, ix.q, company); err != nil {
+			return fmt.Errorf("%w: reconcile duplicates: %v", searchdrain.ErrSkipWave, err)
+		}
+	}
+	// Claimed rows predate the marker writes. Reload before constructing documents
+	// so this very wave cannot publish the copies just suppressed.
+	var err error
+	jobs, err = ix.q.GetJobsByIDs(ctx, ids)
+	if err != nil {
+		return fmt.Errorf("%w: reload duplicate verdict: %v", searchdrain.ErrSkipWave, err)
+	}
 	// Resolve every job's role-cluster counts (and, for clusters with more than one open
 	// row, geography) in two queries scoped to the whole wave instead of one
 	// RoleClusterCount/RoleClusterGeo round trip per job — at the documented default wave
@@ -115,7 +138,7 @@ func (ix searchIndexer) IndexBatch(ctx context.Context, jobs []db.Job) error {
 		// before these rules existed, it goes stale here the same way a closed job's does
 		// between drain waves (internal/search/searchdrain/AGENTS.md) — the next full
 		// reindex swap is the reconciler for both.
-		if search.CategoryUnresolved(job) || search.DescriptionMissing(job) {
+		if job.ClosedAt.Valid || job.DuplicateOf.Valid || job.IsPrivate || search.CategoryUnresolved(job) || search.DescriptionMissing(job) {
 			continue
 		}
 		doc, err := search.FromJob(job, desc[job.ID])
@@ -140,12 +163,22 @@ func (ix searchIndexer) IndexBatch(ctx context.Context, jobs []db.Job) error {
 
 // facetDeleter adapts the search client to searchdrain.Deleter.
 //
-// Unlike searchIndexer it needs no queries: a removal is identified by primary key alone,
-// and by the time an entry drains its job row may be gone (a hard delete).
+// Surviving fuzzy copies are re-elected when their owner closes. Missing rows
+// still drain normally: removing a hard-deleted document only requires its id.
 type facetDeleter struct {
 	client *search.Client
+	q      *db.Queries
 }
 
 func (d facetDeleter) DeleteBatch(ctx context.Context, jobIDs []int64) error {
+	companies, err := d.q.PublicJobCompaniesByIDs(ctx, jobIDs)
+	if err != nil {
+		return fmt.Errorf("removal companies: %w", err)
+	}
+	for _, company := range companies {
+		if _, err := jobdedup.ReconcileCompany(ctx, d.q, company); err != nil {
+			return fmt.Errorf("reconcile removed job copies: %w", err)
+		}
+	}
 	return d.client.DeleteJobs(ctx, jobIDs)
 }

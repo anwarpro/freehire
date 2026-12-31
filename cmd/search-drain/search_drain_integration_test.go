@@ -277,7 +277,7 @@ func TestIntegration_ClosingAJobRemovesItsDocument(t *testing.T) {
 		t.Fatalf("close: %v", err)
 	}
 
-	deletions := searchdrain.DeletionRunner{Store: newDeletionStore(pool), Deleter: facetDeleter{client: client}}
+	deletions := searchdrain.DeletionRunner{Store: newDeletionStore(pool), Deleter: facetDeleter{client: client, q: db.New(pool)}}
 	del, err := deletions.Run(ctx, opt)
 	if err != nil {
 		t.Fatalf("deletion run: %v", err)
