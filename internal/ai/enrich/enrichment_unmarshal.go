@@ -125,6 +125,7 @@ type enrichmentJSON struct {
 
 	Seniority          stringOrFirst `json:"seniority,omitempty"`
 	ExperienceYearsMin *roundInt     `json:"experience_years_min,omitempty"`
+	ExperienceYearsMax *roundInt     `json:"experience_years_max,omitempty"`
 	EnglishLevel       stringOrFirst `json:"english_level,omitempty"`
 	EducationLevel     stringOrFirst `json:"education_level,omitempty"`
 	Skills             sliceOrWrap   `json:"skills,omitempty"`
@@ -162,6 +163,7 @@ func (e *Enrichment) UnmarshalJSON(data []byte) error {
 		SalaryPeriod:       string(s.SalaryPeriod),
 		Seniority:          string(s.Seniority),
 		ExperienceYearsMin: roundIntPtr(s.ExperienceYearsMin),
+		ExperienceYearsMax: roundIntPtr(s.ExperienceYearsMax),
 		EnglishLevel:       string(s.EnglishLevel),
 		EducationLevel:     string(s.EducationLevel),
 		Skills:             []string(s.Skills),

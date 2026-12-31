@@ -41,7 +41,7 @@ not just new jobs. The normalized posting preserves:
 
 - Native ID and original `https://bdjobs.com/h/details/ID` link.
 - Employer and title from the detail response, including Bengali text.
-- Responsibility, context, requirement, education and benefit HTML, sanitized
+- Responsibility, context, native `experience`, requirement, education and benefit HTML, sanitized
   through the shared description sanitizer.
 - Stated location, employment type and work arrangement. An unknown location is
   not replaced with a guessed country or a claim that the job is remote.
@@ -115,3 +115,48 @@ preservation and closure.
 Local verification and a PR do not count as production deployment. Production
 acceptance must additionally verify catalogue registration, a successful collection,
 stored jobs, search indexing and source health after merging and deploying.
+
+## Age and experience correction
+
+The detail API's `experience` field is the source for structured experience.
+It is also retained as a separate Experience section in the sanitized description.
+Age requirements remain in their original requirement text; they do not contribute
+to experience filtering. When a required range explicitly matches the persisted
+minimum, the existing job projection exposes `enrichment.experience_years_max`.
+The detail summary renders that pair as a range; a minimum without a stated upper
+bound still renders with `+`. The ceiling is derived from the description, not
+stored separately or requested from the enrichment model.
+
+The regression fixture for native job 1566051 (Data Edge, Associate Software
+Engineer — Implementation & Support) records `Age: 20 to 32 years` and
+`experience: 2 to 4 years`. Before this correction, the adapter omitted experience
+and the fallback read age 20 as a 20-year experience requirement. Tests verify the
+native payload through the adapter, aggregate persistence parameters, PostgreSQL,
+public job projection, search document and frontend range label. Only the fixture
+execution's deadline is moved to the existing test horizon; source evidence is
+unchanged. The committed snapshot contains only fields consumed by the adapter
+and the age evidence.
+
+### Release acceptance
+
+This feature requires application/search worker and frontend deployment. There
+are no database migrations. Deployment and historical repair are separate from
+opening the implementation PR:
+
+1. Refresh the existing BDJobs provider through the normal collector. Every listed
+   detail is fetched again, so active jobs regain the omitted native experience
+   section and structured floor. Merely re-deriving the old Data Edge description
+   cannot recover its missing 2–4 range.
+2. Inventory other age-derived historical floors and review source evidence before
+   repairing them with the existing derivation workflow. Do not clear all 20+
+   values: genuine 20+ experience must survive. The global `backfill-derive`
+   intentionally overwrites other structured facets too; do not run it blindly
+   for this scoped correction. Any historical run needs a reviewed preview and
+   normal backup/rollback controls.
+3. Drain refreshed jobs and refresh existing search documents that need the new
+   description-backed ceiling. Use the existing index workflow; no search setting
+   or new index is required for this optional response field.
+4. Verify native job 1566051 on the live detail response and search results:
+   minimum 2, maximum 4, displayed `2–4 yrs`, original BDJobs URL preserved, age
+   still 20–32 in the JD. Check real 20+ jobs and unspecified experience controls.
+   Retain evidence in the task tracker before marking this feature shipped.

@@ -31,6 +31,7 @@ func TestRoundTripFidelity(t *testing.T) {
 		SalaryPeriod:       "year",
 		Seniority:          "senior",
 		ExperienceYearsMin: ptr(5),
+		ExperienceYearsMax: ptr(8),
 		EnglishLevel:       "b2",
 		EducationLevel:     "bachelor",
 		Skills:             []string{"go", "postgresql"},
@@ -506,4 +507,26 @@ func TestSanitizeCapsImplausibleExperienceYears(t *testing.T) {
 			t.Errorf("ExperienceYearsMin = %d, want nil", *e.ExperienceYearsMin)
 		}
 	})
+}
+
+func TestSanitizeExperienceCeiling(t *testing.T) {
+	cases := []struct {
+		name     string
+		min, max *int
+		wantMax  *int
+	}{
+		{"range", ptr(2), ptr(4), ptr(4)},
+		{"missing floor", nil, ptr(4), nil},
+		{"reversed", ptr(4), ptr(2), nil},
+		{"implausible ceiling", ptr(2), ptr(200), nil},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			e := Enrichment{ExperienceYearsMin: c.min, ExperienceYearsMax: c.max}
+			e.Sanitize()
+			if !reflect.DeepEqual(e.ExperienceYearsMax, c.wantMax) {
+				t.Fatalf("ceiling=%v, want %v", e.ExperienceYearsMax, c.wantMax)
+			}
+		})
+	}
 }

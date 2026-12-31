@@ -2021,6 +2021,9 @@ components:
           type: string
         experience_years_min:
           type: integer
+        experience_years_max:
+          type: integer
+          description: Explicit description-backed upper bound matching the stated minimum; age requirements are excluded.
         english_level:
           type: string
         education_level:

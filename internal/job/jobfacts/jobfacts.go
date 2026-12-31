@@ -9,7 +9,6 @@ package jobfacts
 
 import (
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/strelov1/freehire/internal/candidate/hardconstraint/credentials"
@@ -100,18 +99,6 @@ func EducationLevel(description string) string {
 // mis-parse (a stray age/date), not a real experience requirement.
 const experienceCap = 50
 
-// ageNoise strips "years of age" / "years old" so an age requirement is not read
-// as an experience requirement.
-var ageNoise = regexp.MustCompile(`\d{1,2}\s*years?\s*(?:of age|old)`)
-
-// reRangeYears captures the low end of an "N-M years" range; rePlainYears captures
-// "N years" / "N+ years" / "N yrs". Both require the number to sit next to a
-// year word, so unrelated digits are ignored.
-var (
-	reRangeYears = regexp.MustCompile(`\b(\d{1,2})\s*(?:-|–|to)\s*\d{1,2}\s*(?:years?|yrs?)`)
-	rePlainYears = regexp.MustCompile(`\b(\d{1,2})\s*\+?\s*(?:years?|yrs?)`)
-)
-
 // reNoExperience matches an explicit statement that the ROLE needs no prior
 // experience. The requirement word must follow the noun with at most a copula
 // between, because the same words scoped to an object say the opposite thing about
@@ -140,40 +127,6 @@ func statesNoExperience(s string) bool {
 		}
 	}
 	return false
-}
-
-// ExperienceYearsMin extracts the minimum required years of experience from the
-// description, or nil when none is stated. It takes the smallest year figure
-// mentioned next to a year word (the conservative floor) and ignores age phrases
-// and out-of-range numbers. An explicit "no prior experience required" resolves
-// to 0 — the entry-level population states its requirement in prose rather than
-// as a figure, and reading digits alone left it indistinguishable from silence.
-func ExperienceYearsMin(description string) *int {
-	s := ageNoise.ReplaceAllString(strings.ToLower(hardRequirementText(description)), " ")
-	best := -1
-	// Zero is the smallest value the walk below can reach, so seeding it also settles
-	// precedence: an explicit statement outranks any figure mentioned elsewhere, which
-	// is the conservative floor already in force between competing figures.
-	if statesNoExperience(s) {
-		best = 0
-	}
-	consider := func(re *regexp.Regexp) {
-		for _, m := range re.FindAllStringSubmatch(s, -1) {
-			n, err := strconv.Atoi(m[1])
-			if err != nil || n < 0 || n > experienceCap {
-				continue
-			}
-			if best == -1 || n < best {
-				best = n
-			}
-		}
-	}
-	consider(reRangeYears)
-	consider(rePlainYears)
-	if best == -1 {
-		return nil
-	}
-	return &best
 }
 
 // English-level detection. Precision-first like the matchers above: it resolves an

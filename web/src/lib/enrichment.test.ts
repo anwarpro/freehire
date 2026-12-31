@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardTags, formatSalary } from './enrichment';
+import { cardTags, formatSalary, summaryFacets } from './enrichment';
 import type { Enrichment, Job } from './types';
 
 describe('formatSalary', () => {
@@ -74,5 +74,19 @@ describe('cardTags', () => {
     expect(
       cardTags({ work_mode: 'remote', regions: ['remote'] } as unknown as Job),
     ).toEqual(['Remote']);
+  });
+});
+
+describe('experience summary', () => {
+  it.each([
+    [{ experience_years_min: 2, experience_years_max: 4 }, '2–4 yrs'],
+    [{ experience_years_min: 2 }, '2+ yrs'],
+    [{ experience_years_min: 20 }, '20+ yrs'],
+    [{ experience_years_min: 2, experience_years_max: 2 }, '2 yrs'],
+    [{ experience_years_min: 2, experience_years_max: 1 }, '2+ yrs'],
+    [{ experience_years_max: 4 }, undefined],
+  ])('renders only supported experience bounds %j', (enrichment, expected) => {
+    const facet = summaryFacets({ enrichment } as unknown as Job).find((row) => row.label === 'Experience');
+    expect(facet?.values[0]?.text).toBe(expected);
   });
 });

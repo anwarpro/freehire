@@ -13,7 +13,9 @@ import (
 
 	"github.com/strelov1/freehire/internal/ai/enrich"
 	"github.com/strelov1/freehire/internal/dict/location"
+	"github.com/strelov1/freehire/internal/dict/vocab"
 	"github.com/strelov1/freehire/internal/job/job"
+	"github.com/strelov1/freehire/internal/job/jobfacts"
 	"github.com/strelov1/freehire/internal/job/outboundurl"
 	"github.com/strelov1/freehire/internal/platform/db"
 	"github.com/strelov1/freehire/internal/platform/pgconv"
@@ -198,6 +200,15 @@ func FromDomain(j job.Job, x job.Extras) (Job, error) {
 	e.EducationLevel = f.EducationLevel
 	e.EnglishLevel = f.EnglishLevel
 	e.ExperienceYearsMin = f.ExperienceYearsMin
+	// The range is source evidence, not an LLM estimate. Preserve the persisted
+	// floor and expose a ceiling only when the description states the same floor.
+	e.ExperienceYearsMax = nil
+	if f.ExperienceYearsMin != nil {
+		lo, hi := jobfacts.ExperienceYears(f.Description)
+		if lo != nil && hi != nil && *lo == *f.ExperienceYearsMin && *hi <= vocab.MaxExperienceYears {
+			e.ExperienceYearsMax = hi
+		}
+	}
 	// requirements has two producers and this is where they meet on the read path.
 	// The model wins when it stated a list — it reads the postings whose requirements
 	// are prose with no list markup, which the deterministic extractor cannot reach —

@@ -218,7 +218,12 @@ export function summaryFacets(job: Job): Facet[] {
   links('Region', 'regions', job.regions, (r) => label(REGION_LABELS, r));
   link('Work type', 'employment_type', e.employment_type, EMPLOYMENT_LABELS);
   link('Grade', 'seniority', e.seniority, SENIORITY_LABELS);
-  plain('Experience', e.experience_years_min != null ? `${e.experience_years_min}+ yrs` : null);
+  const minExperience = e.experience_years_min;
+  const maxExperience = e.experience_years_max;
+  plain('Experience', minExperience == null ? null
+    : maxExperience != null && maxExperience >= minExperience
+      ? minExperience === maxExperience ? `${minExperience} yrs` : `${minExperience}–${maxExperience} yrs`
+      : `${minExperience}+ yrs`);
   // english_level carries a 'none' sentinel that must not render as a facet.
   const english = e.english_level && e.english_level !== 'none' ? e.english_level : null;
   link('English', 'english_level', english, ENGLISH_LEVEL_LABELS);
