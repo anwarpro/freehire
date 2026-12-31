@@ -56,8 +56,7 @@ func ReconcileCompany(ctx context.Context, q fuzzyDedupQuerier, company string) 
 	for _, bucketIDs := range comparable {
 		ids = append(ids, bucketIDs...)
 	}
-	signatures := make(map[int64]map[string]struct{}, len(ids))
-	bodies := make(map[int64]string, len(ids))
+	postingsByID := make(map[int64]fuzzyPosting, len(ids))
 	fullTitles := make(map[int64]string, len(titles))
 	for _, row := range titles {
 		fullTitles[row.ID] = strings.ToLower(strings.Join(strings.Fields(row.Title), " "))
@@ -68,8 +67,7 @@ func ReconcileCompany(ctx context.Context, q fuzzyDedupQuerier, company string) 
 			return 0, err
 		}
 		for _, row := range descriptions {
-			signatures[row.ID] = jobhash.DescriptionSignature(row.Description)
-			bodies[row.ID] = row.Description
+			postingsByID[row.ID] = newFuzzyPosting(row.ID, fullTitles[row.ID], row.Description)
 		}
 	}
 
@@ -77,7 +75,7 @@ func ReconcileCompany(ctx context.Context, q fuzzyDedupQuerier, company string) 
 	for _, bucketIDs := range comparable {
 		postings := make([]fuzzyPosting, 0, len(bucketIDs))
 		for _, id := range bucketIDs {
-			postings = append(postings, fuzzyPosting{ID: id, Signature: signatures[id], Description: bodies[id], Title: fullTitles[id]})
+			postings = append(postings, postingsByID[id])
 		}
 		for id, canon := range clusterBucket(postings, fuzzyThreshold) {
 			moveIDs = append(moveIDs, id)
@@ -97,10 +95,11 @@ func ReconcileCompany(ctx context.Context, q fuzzyDedupQuerier, company string) 
 
 // fuzzyPosting is one open canonical posting inside a (company, title) bucket.
 type fuzzyPosting struct {
-	ID          int64
-	Signature   map[string]struct{}
-	Description string
-	Title       string
+	ID            int64
+	Signature     map[string]struct{}
+	ExperienceMin *int
+	Mailboxes     map[string]bool
+	Title         string
 }
 
 // bucketByRole groups one company's open unclaimed postings by normalized title and splits them
@@ -178,7 +177,7 @@ func clusterBucket(postings []fuzzyPosting, threshold float64) map[int64]int64 {
 			if claimed[other.ID] {
 				continue
 			}
-			if jobhash.DescriptionSimilarity(canon.Signature, other.Signature) >= threshold || sameApplicationExcerpt(canon, other) {
+			if compatibleExperience(canon, other) && (jobhash.DescriptionSimilarity(canon.Signature, other.Signature) >= threshold || sameApplicationExcerpt(canon, other)) {
 				claimed[other.ID] = true
 				moved[other.ID] = canon.ID
 			}
@@ -204,10 +203,6 @@ func sameApplicationExcerpt(a, b fuzzyPosting) bool {
 	if len(small) < 60 || jobhash.DescriptionSimilarity(small, large) < 0.65 {
 		return false
 	}
-	x, y := jobfacts.ExperienceYearsMin(a.Description), jobfacts.ExperienceYearsMin(b.Description)
-	if x != nil && y != nil && *x != *y {
-		return false
-	}
 	shared := 0
 	for word := range small {
 		if _, ok := large[word]; ok {
@@ -217,14 +212,25 @@ func sameApplicationExcerpt(a, b fuzzyPosting) bool {
 	if float64(shared)/float64(len(small)) < 0.97 {
 		return false
 	}
-	emails := make(map[string]bool)
-	for _, email := range applicationEmail.FindAllString(a.Description, -1) {
-		emails[strings.ToLower(email)] = true
-	}
-	for _, email := range applicationEmail.FindAllString(b.Description, -1) {
-		if emails[strings.ToLower(email)] {
+	for email := range b.Mailboxes {
+		if a.Mailboxes[email] {
 			return true
 		}
 	}
 	return false
+}
+
+// Numeric requirements disappear from the word signatures. Keep an explicit
+// conflict guard on BOTH matching paths, including high-Jaccard descriptions.
+func compatibleExperience(a, b fuzzyPosting) bool {
+	x, y := a.ExperienceMin, b.ExperienceMin
+	return x == nil || y == nil || *x == *y
+}
+
+func newFuzzyPosting(id int64, title, description string) fuzzyPosting {
+	mailboxes := map[string]bool{}
+	for _, email := range applicationEmail.FindAllString(description, -1) {
+		mailboxes[strings.ToLower(email)] = true
+	}
+	return fuzzyPosting{ID: id, Title: title, Signature: jobhash.DescriptionSignature(description), ExperienceMin: jobfacts.ExperienceYearsMin(description), Mailboxes: mailboxes}
 }

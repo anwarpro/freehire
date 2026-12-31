@@ -5751,6 +5751,9 @@ type Querier interface {
 	// The `count = 1` condition is what makes this safe: a phrase two people have searched
 	// survives however old it is, so a seasonal query does not vanish between seasons.
 	PruneSearchQueries(ctx context.Context, before pgtype.Timestamptz) (int64, error)
+	// Narrow removal-wave lookup. Closed rows identify the company whose surviving
+	// copies need re-election; missing/hard-deleted rows simply contribute nothing.
+	PublicJobCompaniesByIDs(ctx context.Context, ids []int64) ([]string, error)
 	PublishCurriculumSyllabus(ctx context.Context, arg PublishCurriculumSyllabusParams) error
 	// Depth and age only: this queue carries neither attempts nor failed_at, because
 	// DeletePushTickets removes a ticket on every terminal receipt outcome and an

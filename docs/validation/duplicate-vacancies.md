@@ -25,14 +25,17 @@ excerpts only within a company/title bucket and with:
 - A shared published application mailbox.
 - At least 60 meaningful distinct words in the shorter description.
 - At least 97% containment and 0.65 Jaccard overlap.
-- No conflicting known minimum required experience.
+- No conflicting known minimum required experience on either matching path.
 
 Neither email alone nor a title alone merges jobs. Junior and Mid-Level remain
 separate. Private rows cannot become public owners. Existing marker ownership,
 minimum-ID election and bounded bucket sizes are retained. Marker writes enqueue
 copy removals, released rows, and affected canonical owners so merged geography
 also refreshes when only a new copy was in the wave. Removal uses the ordinary
-worker cycle; a full rebuild is unnecessary for each new copy.
+worker cycle; a full rebuild is unnecessary for each new copy. Removal waves
+re-elect surviving copies when a canonical closes, so unclaimable duplicates do
+not wait for a full rebuild to return. Experience and contact evidence are parsed
+once per posting rather than once per pair.
 
 ## Verification
 
@@ -45,8 +48,8 @@ go test -tags=integration ./internal/job/jobdedup ./cmd/search-drain
 
 Regression coverage includes the ten real descriptions becoming two roles;
 short excerpts with mismatched/missing contacts, conflicting experience or
-insufficient evidence; private owner exclusion; marker idempotence; closed-owner
-replacement; retained source links; and incremental search publishing only the
+insufficient evidence; high-Jaccard experience conflicts; private owner
+exclusion; marker idempotence; ordinary-cycle closed-owner replacement; retained source links; and incremental search publishing only the
 two distinct roles. Existing fuzzy tests moved with the shared reconciler.
 
 ## Release acceptance (pending)

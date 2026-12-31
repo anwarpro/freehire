@@ -5052,6 +5052,35 @@ func (q *Queries) PropagateCollectionsToJobsBatch(ctx context.Context, arg Propa
 	return i, err
 }
 
+const publicJobCompaniesByIDs = `-- name: PublicJobCompaniesByIDs :many
+SELECT DISTINCT company_slug
+FROM jobs
+WHERE id = ANY($1::bigint[])
+  AND company_slug <> '' AND NOT is_private
+`
+
+// Narrow removal-wave lookup. Closed rows identify the company whose surviving
+// copies need re-election; missing/hard-deleted rows simply contribute nothing.
+func (q *Queries) PublicJobCompaniesByIDs(ctx context.Context, ids []int64) ([]string, error) {
+	rows, err := q.db.Query(ctx, publicJobCompaniesByIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var company_slug string
+		if err := rows.Scan(&company_slug); err != nil {
+			return nil, err
+		}
+		items = append(items, company_slug)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const recomputeRoleDuplicatesForCompanies = `-- name: RecomputeRoleDuplicatesForCompanies :one
 WITH canon AS (
     SELECT jobs.role_fingerprint, MIN(jobs.id) AS canon_id, COUNT(*) AS n

@@ -57,7 +57,7 @@ func TestIncrementalIndexCollapsesRepostsAndPreservesOriginalLinks(t *testing.T)
 		}
 	}
 	// The normal removal cycle cleans up copies published before this fix.
-	deletions := searchdrain.DeletionRunner{Store: newDeletionStore(pool), Deleter: facetDeleter{client: client}}
+	deletions := searchdrain.DeletionRunner{Store: newDeletionStore(pool), Deleter: facetDeleter{client: client, q: db.New(pool)}}
 	if _, err := deletions.Run(ctx, searchdrain.RunOptions{BatchSize: 10, LeaseSeconds: 60, MaxAttempts: 3}); err != nil {
 		t.Fatal(err)
 	}
@@ -77,5 +77,49 @@ func TestIncrementalIndexCollapsesRepostsAndPreservesOriginalLinks(t *testing.T)
 	found, cities := meiliDoc(t, url, key, first)
 	if !found || !slices.Contains(cities, "Rajshahi") || !slices.Contains(cities, "Chittagong") {
 		t.Fatalf("owner geography not refreshed: %v", cities)
+	}
+}
+
+// A soft-closed owner cannot be found by the indexing claim, and its copies are
+// deliberately unclaimable. The removal wave must promote one without a rebuild
+// or a direct test-only call to the reconciler.
+func TestIncrementalRemovalPromotesSurvivingCopy(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Pool(t)
+	q := db.New(pool)
+	url, key := startMeili(t)
+	client := search.NewClient(url, key)
+	if err := client.EnsureIndex(ctx); err != nil {
+		t.Fatal(err)
+	}
+	first := seedJob(t, pool, "owner", "Oracle Developer", "ati", "one", []string{"Dhaka"}, nil)
+	copyID := seedJob(t, pool, "survivor", "Oracle Developer", "ati", "two", []string{"Dhaka"}, nil)
+	body := "Develop Oracle applications and optimise database performance."
+	for _, id := range []int64{first, copyID} {
+		if _, err := pool.Exec(ctx, `UPDATE jobs SET description=$2 WHERE id=$1`, id, body); err != nil {
+			t.Fatal(err)
+		}
+		enqueue(t, pool, id)
+	}
+	runner := searchdrain.Runner{Store: newDBStore(pool), Indexer: searchIndexer{client: client, q: q}}
+	opt := searchdrain.RunOptions{BatchSize: 20, LeaseSeconds: 60, MaxAttempts: 3, CallTimeout: 30 * time.Second}
+	if _, err := runner.Run(ctx, opt); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := q.CloseJobByID(ctx, first); err != nil {
+		t.Fatal(err)
+	}
+	deletions := searchdrain.DeletionRunner{Store: newDeletionStore(pool), Deleter: facetDeleter{client: client, q: q}}
+	if _, err := deletions.Run(ctx, opt); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runner.Run(ctx, opt); err != nil {
+		t.Fatal(err)
+	}
+	if found, _ := meiliDoc(t, url, key, copyID); !found {
+		t.Fatal("active survivor never promoted by ordinary cycle")
+	}
+	if found, _ := meiliDoc(t, url, key, first); found {
+		t.Fatal("closed owner still indexed")
 	}
 }

@@ -11,7 +11,7 @@ import (
 
 // posting builds a bucket member from an id and a description.
 func posting(id int64, description string) fuzzyPosting {
-	return fuzzyPosting{ID: id, Signature: jobhash.DescriptionSignature(description)}
+	return newFuzzyPosting(id, "", description)
 }
 
 const (
@@ -169,4 +169,15 @@ func sortedIDs(ids []int64) []int64 {
 	out := append([]int64(nil), ids...)
 	slices.Sort(out)
 	return out
+}
+
+func TestClusterBucket_DoesNotMergeConflictingExperienceAtHighSimilarity(t *testing.T) {
+	a := posting(1, bodyA+" Required experience: 2 years.")
+	b := posting(2, bodyA+" Required experience: 5 years.")
+	if jobhash.DescriptionSimilarity(a.Signature, b.Signature) < fuzzyThreshold {
+		t.Fatal("fixture must exercise high-Jaccard path")
+	}
+	if got := clusterBucket([]fuzzyPosting{a, b}, fuzzyThreshold); len(got) != 0 {
+		t.Fatalf("conflicting requirements merged: %v", got)
+	}
 }

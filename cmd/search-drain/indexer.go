@@ -163,12 +163,22 @@ func (ix searchIndexer) IndexBatch(ctx context.Context, jobs []db.Job) error {
 
 // facetDeleter adapts the search client to searchdrain.Deleter.
 //
-// Unlike searchIndexer it needs no queries: a removal is identified by primary key alone,
-// and by the time an entry drains its job row may be gone (a hard delete).
+// Surviving fuzzy copies are re-elected when their owner closes. Missing rows
+// still drain normally: removing a hard-deleted document only requires its id.
 type facetDeleter struct {
 	client *search.Client
+	q      *db.Queries
 }
 
 func (d facetDeleter) DeleteBatch(ctx context.Context, jobIDs []int64) error {
+	companies, err := d.q.PublicJobCompaniesByIDs(ctx, jobIDs)
+	if err != nil {
+		return fmt.Errorf("removal companies: %w", err)
+	}
+	for _, company := range companies {
+		if _, err := jobdedup.ReconcileCompany(ctx, d.q, company); err != nil {
+			return fmt.Errorf("reconcile removed job copies: %w", err)
+		}
+	}
 	return d.client.DeleteJobs(ctx, jobIDs)
 }

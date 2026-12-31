@@ -54,12 +54,7 @@ func TestApplicationExcerptRequiresIndependentEvidence(t *testing.T) {
 	// original-only text that the existing Jaccard rule cannot decide this pair.
 	excerpt := bodyA + " Apply to career@example.org. Required experience: 3 years."
 	full := excerpt + " " + bodyB
-	makePosting := func(body string) fuzzyPosting {
-		p := posting(1, body)
-		p.Description = body
-		p.Title = "Backend Engineer"
-		return p
-	}
+	makePosting := func(body string) fuzzyPosting { return newFuzzyPosting(1, "Backend Engineer", body) }
 	a, b := makePosting(full), makePosting(excerpt)
 	if !sameApplicationExcerpt(a, b) {
 		t.Fatal("substantial excerpt with matching mailbox should match")
@@ -76,7 +71,7 @@ func TestApplicationExcerptRequiresIndependentEvidence(t *testing.T) {
 	cases["different full title"] = differentTitle
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
-			if sameApplicationExcerpt(a, c) {
+			if compatibleExperience(a, c) && sameApplicationExcerpt(a, c) {
 				t.Fatal("distinct or insufficient evidence merged")
 			}
 		})

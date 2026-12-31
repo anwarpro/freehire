@@ -2548,6 +2548,14 @@ SELECT DISTINCT company_slug
 FROM jobs
 WHERE closed_at IS NULL AND NOT is_private AND company_slug <> '' AND duplicate_of_fuzzy IS NOT NULL;
 
+-- name: PublicJobCompaniesByIDs :many
+-- Narrow removal-wave lookup. Closed rows identify the company whose surviving
+-- copies need re-election; missing/hard-deleted rows simply contribute nothing.
+SELECT DISTINCT company_slug
+FROM jobs
+WHERE id = ANY(sqlc.arg(ids)::bigint[])
+  AND company_slug <> '' AND NOT is_private;
+
 -- name: FuzzyDedupCandidateTitlesForCompany :many
 -- The (id, title) of one company's open canonical postings — deliberately WITHOUT the
 -- description. The caller groups these into buckets with the same normalized-title function the
