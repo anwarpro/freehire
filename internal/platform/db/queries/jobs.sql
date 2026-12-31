@@ -2539,14 +2539,14 @@ GROUP BY j.company_slug, j.role_fingerprint;
 -- let them go. This mirrors CompaniesWithRoleClusters, which unions the same two reasons.
 SELECT company_slug
 FROM jobs
-WHERE closed_at IS NULL AND company_slug <> ''
+WHERE closed_at IS NULL AND NOT is_private AND company_slug <> ''
   AND duplicate_of_aggregator IS NULL AND duplicate_of_role IS NULL
 GROUP BY company_slug
 HAVING COUNT(*) > 1
 UNION
 SELECT DISTINCT company_slug
 FROM jobs
-WHERE closed_at IS NULL AND company_slug <> '' AND duplicate_of_fuzzy IS NOT NULL;
+WHERE closed_at IS NULL AND NOT is_private AND company_slug <> '' AND duplicate_of_fuzzy IS NOT NULL;
 
 -- name: FuzzyDedupCandidateTitlesForCompany :many
 -- The (id, title) of one company's open canonical postings — deliberately WITHOUT the
@@ -2562,7 +2562,7 @@ WHERE closed_at IS NULL AND company_slug <> '' AND duplicate_of_fuzzy IS NOT NUL
 -- that a marker survives its canon closing, the descriptions diverging, and every later run.
 SELECT id, title
 FROM jobs
-WHERE company_slug = sqlc.arg(company) AND closed_at IS NULL
+WHERE company_slug = sqlc.arg(company) AND closed_at IS NULL AND NOT is_private
   AND duplicate_of_aggregator IS NULL AND duplicate_of_role IS NULL
 ORDER BY id;
 
@@ -2615,7 +2615,8 @@ updated AS (
     FROM target m
     WHERE j.id = m.id
       AND j.company_slug = sqlc.arg(company)
-      AND j.closed_at IS NULL
+      AND j.closed_at IS NULL AND NOT j.is_private
+      AND j.duplicate_of_role IS NULL AND j.duplicate_of_aggregator IS NULL
       AND j.duplicate_of_fuzzy IS DISTINCT FROM m.new_dup
     RETURNING j.id,
               j.duplicate_of AS now_duplicate_of,
@@ -2633,6 +2634,16 @@ dequeued AS (
 requeued AS (
     INSERT INTO search_outbox (job_id, job_posted_at)
     SELECT id, eff_posted_at FROM flipped WHERE was_duplicate_of IS NOT NULL AND now_duplicate_of IS NULL
+    UNION
+    -- A changed membership also changes the owner's country/city union. Refresh
+    -- owners even when this indexing wave contains only the incoming copy.
+    SELECT j.id, COALESCE(j.posted_at, j.created_at)
+    FROM jobs j
+    WHERE j.id IN (
+        SELECT was_duplicate_of FROM flipped
+        UNION SELECT now_duplicate_of FROM flipped
+    )
+      AND j.closed_at IS NULL AND j.duplicate_of IS NULL AND NOT j.is_private
     ON CONFLICT (job_id) DO NOTHING
 )
 SELECT count(*)::bigint FROM flipped;

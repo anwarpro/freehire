@@ -1,4 +1,4 @@
-package main
+package jobdedup
 
 import (
 	"context"
@@ -8,7 +8,7 @@ import (
 	"github.com/strelov1/freehire/internal/platform/db"
 )
 
-// fakeFuzzyQuerier is the store slice collapseFuzzyDuplicatesForCompany needs, which is why
+// fakeFuzzyQuerier is the store slice ReconcileCompany needs, which is why
 // fuzzyDedupQuerier is an interface rather than *db.Queries. It records the marker write so a
 // test can assert what the pass DECIDED, not merely what it merged — the release path has no
 // other observable output.
@@ -17,10 +17,6 @@ type fakeFuzzyQuerier struct {
 	bodies map[int64]string
 	got    db.MarkFuzzyDuplicatesForCompanyParams
 	calls  int
-}
-
-func (f *fakeFuzzyQuerier) CompaniesWithFuzzyDedupCandidates(context.Context) ([]string, error) {
-	return []string{"acme"}, nil
 }
 
 func (f *fakeFuzzyQuerier) FuzzyDedupCandidateTitlesForCompany(context.Context, string) ([]db.FuzzyDedupCandidateTitlesForCompanyRow, error) {
@@ -60,7 +56,7 @@ func TestCollapseFuzzyForCompany_ReportsEveryConsideredRowAlongsideTheMerge(t *t
 		},
 	}
 
-	if _, err := collapseFuzzyDuplicatesForCompany(context.Background(), f, "acme"); err != nil {
+	if _, err := ReconcileCompany(context.Background(), f, "acme"); err != nil {
 		t.Fatalf("collapse: %v", err)
 	}
 	if got := sortedIDs(f.got.Candidates); !slices.Equal(got, []int64{1, 2}) {
@@ -81,7 +77,7 @@ func TestCollapseFuzzyForCompany_DivergedPostingsAreConsideredAndUnassigned(t *t
 		bodies: map[int64]string{1: bodyA, 2: bodyB},
 	}
 
-	if _, err := collapseFuzzyDuplicatesForCompany(context.Background(), f, "acme"); err != nil {
+	if _, err := ReconcileCompany(context.Background(), f, "acme"); err != nil {
 		t.Fatalf("collapse: %v", err)
 	}
 	if f.calls != 1 {
@@ -109,7 +105,7 @@ func TestCollapseFuzzyForCompany_AnOversizedBucketIsNotReportedAsConsidered(t *t
 	}
 	f := &fakeFuzzyQuerier{titles: titleRows(ids, "Customer Service Associate"), bodies: bodies}
 
-	if _, err := collapseFuzzyDuplicatesForCompany(context.Background(), f, "acme"); err != nil {
+	if _, err := ReconcileCompany(context.Background(), f, "acme"); err != nil {
 		t.Fatalf("collapse: %v", err)
 	}
 	if f.calls != 0 {

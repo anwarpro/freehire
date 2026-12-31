@@ -93,9 +93,6 @@ var privatePredicateExemptions = map[string]string{
 	"CompaniesWithRoleClusters":                "names the companies whose role clusters the pass recomputes",
 	"CompaniesWithAggregatorPostings":          "names the companies holding aggregator postings for the suppression pass",
 	"SuppressAggregatorDuplicatesForCompanies": "marks an aggregator posting a duplicate of the employer's own board row",
-	"CompaniesWithFuzzyDedupCandidates":        "names the companies the fuzzy pass considers",
-	"FuzzyDedupCandidateTitlesForCompany":      "the titles the fuzzy pass compares within one company",
-	"MarkFuzzyDuplicatesForCompany":            "writes duplicate_of_fuzzy for one company's candidates",
 	"DuplicateClosureGeoAll":                   "unions a closure's geography into its owner's facets — country/region/city codes, no posting",
 	"DuplicateClosureGeoFor":                   "the same union, for named owners",
 

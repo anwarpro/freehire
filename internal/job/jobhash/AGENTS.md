@@ -49,6 +49,7 @@ Pure functions over `db.UpsertJobParams` / `db.Job`; no I/O.
   `RoleFingerprint` feeds repost clustering.
 - `internal/job/ghost` (crosscheck.go) — `RoleKey` matches aggregator postings against the
   employer's own board titles.
-- `cmd/reindex` (fuzzy.go) — description-signature similarity for fuzzy role matching.
+- `internal/job/jobdedup` (fuzzy.go) — description-signature similarity for fuzzy role
+  matching, shared by full reindex and incremental search indexing.
 - `cmd/hydrate-adzuna-description`, `cmd/backfill-descriptions`, `cmd/backfill-echojobs` —
   `OfRow`/`RoleKey` for rewriting stored rows without breaking the change signal.
