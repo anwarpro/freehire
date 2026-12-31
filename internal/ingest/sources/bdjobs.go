@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/strelov1/freehire/internal/job/jobfacts"
 	"github.com/strelov1/freehire/internal/platform/htmltext"
 )
 
@@ -55,6 +56,7 @@ type bdjobsDetail struct {
 	Description  string `json:"JobDescription"`
 	Context      string `json:"Context"`
 	Requirements string `json:"AdditionJobRequirements"`
+	Experience   string `json:"experience"`
 	Education    string `json:"EducationRequirements"`
 	Benefits     string `json:"OtherBenefits"`
 	Location     string `json:"JobLocation"`
@@ -176,12 +178,13 @@ func (s bdjobs) detail(ctx context.Context, j Job) Job {
 	j.Title, j.Company = strings.TrimSpace(d.Title), strings.TrimSpace(d.Company)
 	j.Location = strings.TrimSpace(d.Location)
 	var body strings.Builder
-	for _, section := range [][2]string{{"Job context", d.Context}, {"Responsibilities", d.Description}, {"Requirements", d.Requirements}, {"Education", d.Education}, {"Benefits", d.Benefits}} {
+	for _, section := range [][2]string{{"Job context", d.Context}, {"Responsibilities", d.Description}, {"Experience", d.Experience}, {"Requirements", d.Requirements}, {"Education", d.Education}, {"Benefits", d.Benefits}} {
 		if strings.TrimSpace(htmltext.ToText(sanitizeHTML(section[1]))) != "" {
 			fmt.Fprintf(&body, "<h2>%s</h2>%s", section[0], section[1])
 		}
 	}
 	j.Description = sanitizeHTML(body.String())
+	j.ExperienceYearsMin = jobfacts.ExperienceYearsMin(d.Experience)
 	roleText := htmltext.ToText(sanitizeHTML(d.Description + d.Context + d.Requirements))
 	if j.Title == "" || j.Company == "" || strings.TrimSpace(roleText) == "" {
 		j.Unreadable = true // Includes image-only and inaccessible early-access adverts.

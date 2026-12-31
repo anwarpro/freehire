@@ -23,7 +23,7 @@ const (
 var unaskedFields = []string{
 	"work_mode", "employment_type",
 	"seniority", "english_level", "education_level",
-	"category", "experience_years_min", "posting_language",
+	"category", "experience_years_min", "experience_years_max", "posting_language",
 }
 
 // geoFields are dropped when the deterministic dictionary already pinned the job's

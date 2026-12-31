@@ -658,3 +658,46 @@ func TestDeadlineClosesProjectionBeforeSweep(t *testing.T) {
 		t.Fatal("lost earlier closure")
 	}
 }
+
+func TestExperienceCeilingRequiresMatchingSourceEvidence(t *testing.T) {
+	cases := []struct {
+		name, body      string
+		stored, wantMax int
+	}{
+		{"native range", "Experience: 2 to 4 years. Age 20 to 32 years.", 2, 4},
+		{"unknown stays unknown", "Experience: 2 to 4 years.", -1, -1},
+		{"conflicting stored floor", "Experience: 2 to 4 years.", 5, -1},
+		{"age only", "Age 20 to 32 years.", -1, -1},
+		{"genuine twenty plus", "20+ years of engineering experience.", 20, -1},
+		{"no upper bound", "2+ years of engineering experience.", 2, -1},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			// Raw model output must never supply an unsupported ceiling.
+			raw := []byte(`{"experience_years_min":2,"experience_years_max":32}`)
+			row := db.Job{ID: 1, PublicSlug: "experience-1", Description: c.body, Enrichment: raw}
+			if c.stored >= 0 {
+				row.ExperienceYearsMin = pgtype.Int4{Int32: int32(c.stored), Valid: true}
+			}
+			view, err := FromRow(row)
+			if err != nil {
+				t.Fatal(err)
+			}
+			e := view.Enrichment
+			if c.stored < 0 {
+				if e.ExperienceYearsMin != nil {
+					t.Fatal("invented minimum")
+				}
+			} else if e.ExperienceYearsMin == nil || *e.ExperienceYearsMin != c.stored {
+				t.Fatal("changed stored minimum")
+			}
+			if c.wantMax < 0 {
+				if e.ExperienceYearsMax != nil {
+					t.Fatal("invented ceiling")
+				}
+			} else if e.ExperienceYearsMax == nil || *e.ExperienceYearsMax != c.wantMax {
+				t.Fatal("lost source ceiling")
+			}
+		})
+	}
+}

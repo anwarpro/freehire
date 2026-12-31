@@ -102,6 +102,7 @@ type Enrichment struct {
 	// Requirements / qualifications.
 	Seniority          string   `json:"seniority,omitempty"`            // enum: SeniorityValues
 	ExperienceYearsMin *int     `json:"experience_years_min,omitempty"` // non-negative
+	ExperienceYearsMax *int     `json:"experience_years_max,omitempty"` // description-derived, never inferred from age
 	EnglishLevel       string   `json:"english_level,omitempty"`        // enum: EnglishLevelValues
 	EducationLevel     string   `json:"education_level,omitempty"`      // enum: EducationLevelValues
 	Skills             []string `json:"skills,omitempty"`               // normalized lowercase tokens
@@ -239,6 +240,10 @@ func (e *Enrichment) Sanitize() {
 	// Unlike salary, this one DOES take an absolute ceiling — a career has a length,
 	// and a currency does not. See maxExperienceYears for the readings it catches.
 	e.ExperienceYearsMin = believableYears(e.ExperienceYearsMin)
+	e.ExperienceYearsMax = believableYears(e.ExperienceYearsMax)
+	if e.ExperienceYearsMin == nil || (e.ExperienceYearsMax != nil && *e.ExperienceYearsMax < *e.ExperienceYearsMin) {
+		e.ExperienceYearsMax = nil
+	}
 }
 
 // believableYears drops a years-of-experience figure that is negative or past
