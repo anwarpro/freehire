@@ -105,7 +105,7 @@ func TestClusterBucket_SingletonIsNoop(t *testing.T) {
 func TestBucketByRole_GroupsOnNormalizedTitle(t *testing.T) {
 	judged, comparable := bucketByRole([]db.FuzzyDedupCandidateTitlesForCompanyRow{
 		{ID: 1, Title: "Senior Fullstack Engineer"},
-		{ID: 2, Title: "senior fullstack engineer - Kraków"},
+		{ID: 2, Title: "senior fullstack engineer - Kraków", Location: "Kraków, Poland"},
 		{ID: 3, Title: "Data Specialist"},
 	})
 
@@ -179,5 +179,24 @@ func TestClusterBucket_DoesNotMergeConflictingExperienceAtHighSimilarity(t *test
 	}
 	if got := clusterBucket([]fuzzyPosting{a, b}, fuzzyThreshold); len(got) != 0 {
 		t.Fatalf("conflicting requirements merged: %v", got)
+	}
+}
+
+func TestBucketByRole_PreservesDistinctShiftSpecialtyAndGrade(t *testing.T) {
+	rows := []db.FuzzyDedupCandidateTitlesForCompanyRow{
+		{ID: 1, Title: "Risk Specialist – Overnight Shift", Location: "New York"},
+		{ID: 2, Title: "Risk Specialist – Day Shift", Location: "New York"},
+		{ID: 3, Title: "Software Engineer - Python", Location: "London"},
+		{ID: 4, Title: "Software Engineer - Java", Location: "London"},
+		{ID: 5, Title: "Software Engineer - Senior", Location: "London"},
+		{ID: 6, Title: "Software Engineer - Junior", Location: "London"},
+	}
+	_, comparable := bucketByRole(rows)
+	if len(comparable) != 0 {
+		t.Fatalf("distinct suffixes share buckets: %v", comparable)
+	}
+	// A place mentioned in the title alone cannot waive a role qualifier.
+	if fuzzyRoleKey("Platform Engineer - London", "Paris") == fuzzyRoleKey("Platform Engineer", "Paris") {
+		t.Fatal("unconfirmed place suffix removed")
 	}
 }

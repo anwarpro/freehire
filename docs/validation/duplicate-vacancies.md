@@ -18,6 +18,11 @@ nonempty company, then reload its claimed rows and omit duplicates. Original row
 public slugs, descriptions and application/source URLs remain intact. The
 existing copies API resolves the duplicate closure, including the retained links.
 
+Title buckets preserve shift, specialty and seniority qualifiers. A trailing
+clause is removed only when the location dictionary recognizes it and the
+posting's own location also states it. This preserves verified per-city variants
+without collapsing Day Shift and Overnight Shift vacancies.
+
 The original 0.9 Jaccard rule remains. A second path recognizes substantial
 excerpts only within a company/title bucket and with:
 

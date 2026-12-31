@@ -44,3 +44,9 @@ var parens = regexp.MustCompile(`[()]`)
 func unwrapParens(title string) string {
 	return parens.ReplaceAllString(title, " ")
 }
+
+// FullRoleTitle normalizes visible title text and parentheses without discarding
+// trailing role qualifiers such as a shift, specialty or seniority grade.
+func FullRoleTitle(title string) string {
+	return normalizeRoleText(unwrapParens(title))
+}

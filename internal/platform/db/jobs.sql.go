@@ -1949,7 +1949,7 @@ func (q *Queries) FindOpenJobByURL(ctx context.Context, url string) (string, err
 }
 
 const fuzzyDedupCandidateTitlesForCompany = `-- name: FuzzyDedupCandidateTitlesForCompany :many
-SELECT id, title
+SELECT id, title, location
 FROM jobs
 WHERE company_slug = $1 AND closed_at IS NULL AND NOT is_private
   AND duplicate_of_aggregator IS NULL AND duplicate_of_role IS NULL
@@ -1957,8 +1957,9 @@ ORDER BY id
 `
 
 type FuzzyDedupCandidateTitlesForCompanyRow struct {
-	ID    int64  `json:"id"`
-	Title string `json:"title"`
+	ID       int64  `json:"id"`
+	Title    string `json:"title"`
+	Location string `json:"location"`
 }
 
 // The (id, title) of one company's open canonical postings — deliberately WITHOUT the
@@ -1981,7 +1982,7 @@ func (q *Queries) FuzzyDedupCandidateTitlesForCompany(ctx context.Context, compa
 	items := []FuzzyDedupCandidateTitlesForCompanyRow{}
 	for rows.Next() {
 		var i FuzzyDedupCandidateTitlesForCompanyRow
-		if err := rows.Scan(&i.ID, &i.Title); err != nil {
+		if err := rows.Scan(&i.ID, &i.Title, &i.Location); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

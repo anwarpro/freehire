@@ -5,6 +5,9 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"unicode"
+
+	"github.com/strelov1/freehire/internal/dict/location"
 
 	"github.com/strelov1/freehire/internal/job/jobfacts"
 	"github.com/strelov1/freehire/internal/job/jobhash"
@@ -117,9 +120,9 @@ type fuzzyPosting struct {
 // about compute. A bucket UNDER two, or a title that normalizes to nothing, IS judged — such a
 // row cannot cluster with anyone, and saying so is what frees a marker whose canon has closed.
 //
-// The key comes from jobhash.RoleKey, the same normalization the rest of the codebase groups roles
-// by, so a per-city variant lands on its base role here exactly as it does elsewhere. Deriving it
-// in Go rather than in SQL keeps one definition — a second copy in the query would drift.
+// A title suffix is discarded only when it is a recognized place also stated by
+// the posting's own location. Shift, specialty and grade suffixes remain identity.
+// Normalization stays in Go rather than introducing a second SQL definition.
 //
 // A title that normalizes to nothing yields no key, per RoleKey's contract: every blank title
 // would otherwise share one bucket and merge unrelated postings.
@@ -127,7 +130,7 @@ func bucketByRole(rows []db.FuzzyDedupCandidateTitlesForCompanyRow) (judged []in
 	buckets := make(map[string][]int64)
 	for _, row := range rows {
 		// The company is fixed for the whole call, so it adds nothing to the key here.
-		key := jobhash.RoleKey("", row.Title)
+		key := fuzzyRoleKey(row.Title, row.Location)
 		if key == "" {
 			judged = append(judged, row.ID)
 			continue
@@ -233,4 +236,30 @@ func newFuzzyPosting(id int64, title, description string) fuzzyPosting {
 		mailboxes[strings.ToLower(email)] = true
 	}
 	return fuzzyPosting{ID: id, Title: title, Signature: jobhash.DescriptionSignature(description), ExperienceMin: jobfacts.ExperienceYearsMin(description), Mailboxes: mailboxes}
+}
+
+func fuzzyRoleKey(title, rawLocation string) string {
+	full := jobhash.FullRoleTitle(title)
+	if full == "" {
+		return ""
+	}
+	base := strings.TrimPrefix(jobhash.RoleKey("", title), "\x1e")
+	if base == full {
+		return full
+	}
+	if !strings.HasPrefix(full, base) {
+		return full
+	}
+	suffix := strings.Trim(strings.TrimPrefix(full, base), " ,|@-–—")
+	geo := location.Parse(suffix)
+	if len(geo.Countries)+len(geo.Cities)+len(geo.Regions) == 0 {
+		return full
+	}
+	words := func(s string) string {
+		return strings.Join(strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsNumber(r) }), " ")
+	}
+	if !strings.Contains(" "+words(rawLocation)+" ", " "+words(suffix)+" ") {
+		return full
+	}
+	return base
 }
