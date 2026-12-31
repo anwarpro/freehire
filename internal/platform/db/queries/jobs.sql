@@ -2568,7 +2568,7 @@ WHERE id = ANY(sqlc.arg(ids)::bigint[])
 -- two owned columns rather than the derived duplicate_of. A row carrying this pass's OWN marker
 -- is offered again on purpose: it is the only way the pass can ever re-decide it, and without
 -- that a marker survives its canon closing, the descriptions diverging, and every later run.
-SELECT id, title
+SELECT id, title, location
 FROM jobs
 WHERE company_slug = sqlc.arg(company) AND closed_at IS NULL AND NOT is_private
   AND duplicate_of_aggregator IS NULL AND duplicate_of_role IS NULL
